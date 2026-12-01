@@ -1,0 +1,5 @@
+* @platform-mesh/node-maintainers
+
+# ownerless so renovate can auto-merge updates
+package-lock.json
+package.json
