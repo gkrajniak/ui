@@ -1,4 +1,4 @@
-import { PMEnvVariablesProvider } from './env-variables.provider';
+import { PMEnvVariablesProvider } from './env-variables.provider.js';
 
 describe('PMEnvVariablesProvider', () => {
   const originalEnv = process.env;

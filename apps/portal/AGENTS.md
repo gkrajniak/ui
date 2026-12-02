@@ -42,7 +42,7 @@ npm run start:server       # start backend with debug + watch
 ## Test Commands
 
 ```bash
-npm run test               # run frontend (Vitest) and backend (Jest) tests concurrently
+npm run test               # run frontend and backend tests (both Vitest) concurrently
 npm run test:ui            # frontend tests only
 npm run test:server        # backend tests only
 npm run test:cov           # run both with coverage
@@ -50,7 +50,7 @@ npm run test:cov:ui        # frontend coverage only
 npm run test:cov:server    # backend coverage only
 ```
 
-Frontend tests use **Vitest**. Backend tests use **Jest** (with ts-jest). Do not confuse the two — they have separate configs (`frontend/vitest.config.ts`, `backend/jest.config.ts`).
+Frontend and backend tests both use **Vitest**, with separate configs (`frontend/vitest.config.ts`, `backend/vitest.config.ts`). The backend config replaces `@openmfp/portal-server-lib` with the mock in `backend/__mocks__/@openmfp/portal-server-lib.js`.
 
 ## Lint & Format Commands
 
@@ -112,8 +112,7 @@ New frontend services belong in `frontend/src/app/services/`. New components bel
 - `strict: true` is enforced in both frontend and backend. No `any`, no non-null assertions without a documented reason.
 - Frontend and backend both target **ES2022**.
 - Backend uses `"type": "module"` (ESM). Use `import.meta.url` instead of `__dirname`/`__filename` where needed (pattern already established in `app.module.ts`).
-- Vitest globals (`describe`, `it`, `expect`, etc.) are available without imports in frontend tests.
-- Backend tests use explicit Jest imports via `@types/jest`.
+- Vitest globals (`describe`, `it`, `expect`, `vi`, etc.) are available without imports in frontend and backend tests.
 
 ### NestJS Backend
 

@@ -1,6 +1,6 @@
 import { AuthTokenData, CookiesService } from '@openmfp/portal-server-lib';
 import type { Request, Response } from 'express';
-import { PMCookiesService } from './cookies.service';
+import { PMCookiesService } from './cookies.service.js';
 
 describe('PMCookiesService', () => {
   const originalEnv = process.env;
@@ -18,14 +18,14 @@ describe('PMCookiesService', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv, BASE_DOMAINS_DEFAULT: 'example.com' };
-    response = { cookie: jest.fn(), clearCookie: jest.fn() } as any;
+    response = { cookie: vi.fn(), clearCookie: vi.fn() } as any;
     service = new PMCookiesService();
-    jest.spyOn(CookiesService.prototype, 'setAuthCookie');
-    jest.spyOn(CookiesService.prototype, 'removeAuthCookie');
+    vi.spyOn(CookiesService.prototype, 'setAuthCookie');
+    vi.spyOn(CookiesService.prototype, 'removeAuthCookie');
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   afterAll(() => {

@@ -229,7 +229,7 @@ Now every save in the library rebuilds it, pushes it into the portal's `.yalc/`,
 
 > **NOTE:** You should always add tests, if you are adding code to our repository.
 
-Run `npm test` to execute the unit tests via [Jest](https://jestjs.io/) in the root directory of the repository.
+Run `npm test` in the root directory of the repository to execute the frontend and backend unit tests via [Vitest](https://vitest.dev/).
 
 ## Releasing
 

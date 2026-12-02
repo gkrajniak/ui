@@ -8,6 +8,7 @@ import {
   providePortal,
 } from '@openmfp/portal-ui-lib';
 import {
+  CustomNodeProcessingServiceImpl,
   CustomRoutingConfigServiceImpl,
   HeaderBarConfigServiceImpl,
   LuigiExtendedGlobalContextConfigServiceImpl,
@@ -16,6 +17,7 @@ import {
   NodeContextProcessingServiceImpl,
   OpenPersistentPanelListener,
   UserProfileConfigServiceImpl,
+  errorComponentConfig,
 } from '@platform-mesh/portal-ui-lib/portal-options';
 import { routes } from './app/app.routes';
 import { PMAuthConfigService } from './app/services/pm-auth-config.service';
@@ -27,6 +29,8 @@ const portalOptions: PortalOptions = {
   nodeChangeHookConfigService: NodeChangeHookConfigServiceImpl,
   customMessageListeners: [OpenPersistentPanelListener],
   customGlobalNodesService: PMCustomGlobalNodesService,
+  customNodeProcessingService: CustomNodeProcessingServiceImpl,
+  errorComponentConfig,
   nodeContextProcessingService: NodeContextProcessingServiceImpl,
   luigiExtendedGlobalContextConfigService:
     LuigiExtendedGlobalContextConfigServiceImpl,
