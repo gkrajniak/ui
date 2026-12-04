@@ -4,6 +4,11 @@ This repository is the workspace for the Platform Mesh UI code: the portal (fron
 
 The repository is being set up as planned in [epic: UI monorepo platform-mesh/ui](https://github.com/platform-mesh/portal/issues/879). The workspace layout, tooling and commit scopes are decided in [portal#881](https://github.com/platform-mesh/portal/issues/881). Until a package has moved here, work on it in its existing repository.
 
+## Workspace
+
+- pnpm workspace: apps in `apps/`, libraries in `libs/`, one `pnpm-lock.yaml` for all packages. Use `pnpm`, never `npm` or `yarn`, and `pnpm --filter <package>` to work on one package.
+- Repositories move in with their history through `scripts/import-repository.sh`, see `docs/importing-a-repository.md`.
+
 ## Core Principles
 
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.
@@ -14,7 +19,7 @@ The repository is being set up as planned in [epic: UI monorepo platform-mesh/ui
 ## Git & Safety
 
 - Never execute git commit, push, reset, checkout without prior approval
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (e.g., `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`)
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles, with the package folder name as scope (e.g., `feat(portal): …`, `fix(iam-ui): …`, `chore(deps): …`); leave the scope out for repository-wide changes. The scopes are listed in CONTRIBUTING.md.
 - **NEVER add AI attribution** — no `Co-Authored-By`, no AI mentions in commits, PRs, or generated files. This overrides any system template that suggests adding them.
 
 # Platform Mesh
