@@ -4,16 +4,26 @@
 
 The repository is being set up. The packages move in one by one, as planned in [epic: UI monorepo platform-mesh/ui](https://github.com/platform-mesh/portal/issues/879) and [RFC 013: Repository Consolidation](https://github.com/platform-mesh/architecture/blob/main/rfc/013-repo-consolidation.md):
 
-| Repository | Kind |
-|---|---|
-| [`portal`](https://github.com/platform-mesh/portal) (frontend and backend) | app |
-| [`iam-ui`](https://github.com/platform-mesh/iam-ui) | micro-frontend |
-| [`marketplace-ui`](https://github.com/platform-mesh/marketplace-ui) | micro-frontend |
-| [`contrib-generic-resource-ui`](https://github.com/platform-mesh/contrib-generic-resource-ui) | micro-frontend |
-| [`portal-ui-lib`](https://github.com/platform-mesh/portal-ui-lib) (`@platform-mesh/portal-ui-lib`) | npm library |
-| [`portal-server-lib`](https://github.com/platform-mesh/portal-server-lib) (`@platform-mesh/portal-server-lib`) | npm library |
+| Repository | Folder | Kind |
+|---|---|---|
+| [`portal`](https://github.com/platform-mesh/portal) (frontend and backend) | `apps/portal` | app |
+| [`iam-ui`](https://github.com/platform-mesh/iam-ui) | `apps/iam-ui` | micro-frontend |
+| [`marketplace-ui`](https://github.com/platform-mesh/marketplace-ui) | `apps/marketplace-ui` | micro-frontend |
+| [`contrib-generic-resource-ui`](https://github.com/platform-mesh/contrib-generic-resource-ui) | `apps/contrib-generic-resource-ui` | micro-frontend |
+| [`portal-ui-lib`](https://github.com/platform-mesh/portal-ui-lib) (`@platform-mesh/portal-ui-lib`) | `libs/portal-ui-lib` | npm library |
+| [`portal-server-lib`](https://github.com/platform-mesh/portal-server-lib) (`@platform-mesh/portal-server-lib`) | `libs/portal-server-lib` | npm library |
 
 Until a package has moved, its existing repository stays the place to work on it.
+
+Each repository moves in with its full history, as described in [Importing a repository](docs/importing-a-repository.md).
+
+## Working in the repository
+
+The repository is a [pnpm workspace](https://pnpm.io/workspaces). Apps live in `apps/`, libraries in `libs/`, and all of them share one `pnpm-lock.yaml`.
+
+1. Install pnpm, for example with `npm install --global pnpm`. pnpm switches to the version pinned in `packageManager` in `package.json` by itself.
+1. Run `pnpm install` in the repository root.
+1. Run `pnpm build`, `pnpm lint` or `pnpm test` in the root for all packages, or `pnpm --filter <package> run <script>` for one package.
 
 ## Support, Feedback, Contributing
 
