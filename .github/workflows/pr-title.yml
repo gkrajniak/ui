@@ -1,0 +1,29 @@
+name: pr-title
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    uses: platform-mesh/.github/.github/workflows/job-pr-title.yml@3fd2ebc065b1d2a209f8fba3f6537501c66de97e # zizmor: ignore[stale-action-refs]
+    with:
+      scopes: >-
+        portal
+        iam-ui
+        marketplace-ui
+        contrib-generic-resource-ui
+        portal-ui-lib
+        portal-server-lib
+        deps

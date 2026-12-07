@@ -1,0 +1,91 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  affected:
+    name: Find affected packages
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    outputs:
+      packages: ${{ steps.affected.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install pnpm
+        run: npm install --global "$(jq -r .packageManager package.json)" # zizmor: ignore[adhoc-packages]
+
+      - name: Find affected packages
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          packages="$(scripts/affected-packages.sh "$BASE")"
+          echo "packages=${packages}" >> "$GITHUB_OUTPUT"
+          echo "Affected packages: ${packages}"
+
+  workspace:
+    name: Check workspace files
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-pnpm
+
+      - name: Check formatting
+        run: pnpm exec prettier --check . '!apps/**' '!libs/**'
+
+  package:
+    name: ${{ matrix.package.name }}
+    needs: affected
+    if: needs.affected.outputs.packages != '[]'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.affected.outputs.packages) }}
+    env:
+      PACKAGE: ${{ matrix.package.name }}
+      PACKAGE_PATH: ${{ matrix.package.path }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-pnpm
+
+      - name: Build dependencies
+        run: pnpm --filter "${PACKAGE}^..." run --if-present build
+
+      - name: Check formatting
+        run: pnpm exec prettier --check "${PACKAGE_PATH}"
+
+      - name: Lint
+        run: pnpm --filter "${PACKAGE}" run --if-present lint
+
+      - name: Test
+        run: pnpm --filter "${PACKAGE}" run --if-present test
+
+      - name: Build
+        run: pnpm --filter "${PACKAGE}" run --if-present build

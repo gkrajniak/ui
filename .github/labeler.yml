@@ -1,0 +1,23 @@
+portal:
+  - changed-files:
+      - any-glob-to-any-file: apps/portal/**
+
+iam-ui:
+  - changed-files:
+      - any-glob-to-any-file: apps/iam-ui/**
+
+marketplace-ui:
+  - changed-files:
+      - any-glob-to-any-file: apps/marketplace-ui/**
+
+contrib-generic-resource-ui:
+  - changed-files:
+      - any-glob-to-any-file: apps/contrib-generic-resource-ui/**
+
+portal-ui-lib:
+  - changed-files:
+      - any-glob-to-any-file: libs/portal-ui-lib/**
+
+portal-server-lib:
+  - changed-files:
+      - any-glob-to-any-file: libs/portal-server-lib/**
