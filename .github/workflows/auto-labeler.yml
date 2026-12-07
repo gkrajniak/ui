@@ -1,0 +1,37 @@
+name: auto-labeler
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-labeler-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  type:
+    uses: platform-mesh/.github/.github/workflows/job-auto-labeler.yml@3fd2ebc065b1d2a209f8fba3f6537501c66de97e # zizmor: ignore[stale-action-refs]
+    permissions:
+      contents: read # Needed to read repository contents
+      pull-requests: write # Needed to add labels to pull requests
+      issues: write # Needed to manage labels used by the auto-labeler
+
+  package:
+    name: Label changed packages
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read # Needed to read the labeler configuration
+      pull-requests: write # Needed to add labels to pull requests
+      issues: write # Needed to create package labels that don't exist yet
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          sync-labels: true

@@ -23,15 +23,15 @@ You are welcome to contribute with your pull requests. These steps explain the c
 
 The scope of a commit or pull request title is the folder name of the package it changes:
 
-| Scope | Folder |
-|---|---|
-| `portal` | `apps/portal` |
-| `iam-ui` | `apps/iam-ui` |
-| `marketplace-ui` | `apps/marketplace-ui` |
-| `contrib-generic-resource-ui` | `apps/contrib-generic-resource-ui` |
-| `portal-ui-lib` | `libs/portal-ui-lib` |
-| `portal-server-lib` | `libs/portal-server-lib` |
-| `deps` | dependency updates, as Renovate titles them |
+| Scope                         | Folder                                      |
+| ----------------------------- | ------------------------------------------- |
+| `portal`                      | `apps/portal`                               |
+| `iam-ui`                      | `apps/iam-ui`                               |
+| `marketplace-ui`              | `apps/marketplace-ui`                       |
+| `contrib-generic-resource-ui` | `apps/contrib-generic-resource-ui`          |
+| `portal-ui-lib`               | `libs/portal-ui-lib`                        |
+| `portal-server-lib`           | `libs/portal-server-lib`                    |
+| `deps`                        | dependency updates, as Renovate titles them |
 
 Leave the scope out for a change to the repository itself or to several packages at once, for example `ci: run the tests for changed packages only` or `chore: update the pnpm version`.
 

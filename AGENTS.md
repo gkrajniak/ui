@@ -8,6 +8,7 @@ The repository is being set up as planned in [epic: UI monorepo platform-mesh/ui
 
 - pnpm workspace: apps in `apps/`, libraries in `libs/`, one `pnpm-lock.yaml` for all packages. Use `pnpm`, never `npm` or `yarn`, and `pnpm --filter <package>` to work on one package.
 - Repositories move in with their history through `scripts/import-repository.sh`, see `docs/importing-a-repository.md`.
+- Packages extend the root configuration (`eslint.config.js`, `tsconfig.angular.json` or `tsconfig.node.json`, `vitest.shared.ts`, Prettier from `package.json`) instead of copying it, see `docs/shared-configuration.md`.
 
 ## Core Principles
 

@@ -1,10 +1,28 @@
 {
   "name": "platform-mesh-ui",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "build": "pnpm --recursive --if-present run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "pnpm --recursive --if-present run lint",
     "test": "pnpm --recursive --if-present run test"
+  },
+  "prettier": "@openmfp/config-prettier",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@openmfp/config-prettier": "0.9.5",
+    "@openmfp/eslint-config-typescript": "0.7.17",
+    "@trivago/prettier-plugin-sort-imports": "6.0.3",
+    "angular-eslint": "22.8.0",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-jest": "29.17.2",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   }
 }
