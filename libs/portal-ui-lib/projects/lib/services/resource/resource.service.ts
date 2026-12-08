@@ -27,11 +27,13 @@ import {
   stripTypename,
 } from '@platform-mesh/portal-ui-lib/utils';
 import { gql } from 'apollo-angular';
+import type {
+  Fields,
+  NestedField,
+  QueryBuilderOptions,
+  VariableOptions,
+} from 'gql-query-builder';
 import * as gqlBuilder from 'gql-query-builder';
-import Fields from 'gql-query-builder/build/Fields';
-import IQueryBuilderOptions from 'gql-query-builder/build/IQueryBuilderOptions';
-import NestedField from 'gql-query-builder/build/NestedField';
-import VariableOptions from 'gql-query-builder/build/VariableOptions';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
@@ -43,6 +45,12 @@ export interface ResourceRequestParams {
   entity: string;
   version: string;
   apiGroup?: string;
+}
+
+export interface ListOptions {
+  readFromParentKcpPath?: boolean;
+  pagination?: ResourcePagination;
+  variables?: VariableOptions;
 }
 
 @Injectable({
@@ -124,9 +132,14 @@ export class ResourceService {
     operation: string,
     fieldsOrRawQuery: any[] | string,
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean = false,
-    pagination?: ResourcePagination,
+    options: ListOptions = {},
   ): Observable<ResourceListResult | any> {
+    const {
+      readFromParentKcpPath = false,
+      pagination,
+      variables: extraVariables,
+    } = options;
+
     const isNamespaced = isNamespacedResource(nodeContext);
     const variables = {
       ...(isNamespaced && {
@@ -138,12 +151,14 @@ export class ResourceService {
       ...(pagination?.continue && {
         continue: { type: 'String', value: pagination?.continue },
       }),
+      ...extraVariables,
     };
 
     const resourceDefinition = nodeContext.resourceDefinition;
     if (!resourceDefinition) {
       return throwError(() => new Error('Resource definition is required'));
     }
+
     return fieldsOrRawQuery instanceof Array
       ? this.listWithFields(
           resourceDefinition,
@@ -229,8 +244,11 @@ export class ResourceService {
             }))
             .map((r) => ({
               ...r,
-              id: r.metadata.name,
-              isAvailable: this.isAvailable(r),
+              id: this.getResourceId(r),
+              isAvailable: this.isAvailable(
+                r,
+                resourceDefinition.availableWhenNotReady,
+              ),
               accessibleName: this.getAccessibleName(r),
             }));
           return { ...resourceListResult, items: processedResult };
@@ -238,8 +256,15 @@ export class ResourceService {
       );
   }
 
-  isAvailable(item: Resource) {
-    return !!item.ready && !item.metadata?.deletionTimestamp;
+  private getResourceId(resource: Resource) {
+    return `${resource.metadata.name}${resource.metadata.namespace ? '_' + resource.metadata.namespace : ''}`;
+  }
+
+  isAvailable(item: Resource, availableWhenNotReady = false) {
+    return (
+      (!!item.ready || availableWhenNotReady) &&
+      !item.metadata?.deletionTimestamp
+    );
   }
 
   getAccessibleName(item: Resource): string | undefined {
@@ -323,8 +348,11 @@ export class ResourceService {
               resource.object,
               nodeContext,
             );
-            resource.object.id = resource.object.metadata.name;
-            resource.object.isAvailable = this.isAvailable(resource.object);
+            resource.object.id = this.getResourceId(resource.object);
+            resource.object.isAvailable = this.isAvailable(
+              resource.object,
+              nodeContext.resourceDefinition?.availableWhenNotReady,
+            );
             resource.object.accessibleName = this.getAccessibleName(
               resource.object,
             );
@@ -494,11 +522,13 @@ export class ResourceService {
       );
   }
 
-  private getNamespace(
+  getNamespace(
     nodeContext: ResourceNodeContext,
     resource?: Resource,
   ): string | undefined {
-    if (nodeContext.namespaceId) {
+    // namespaceId can carry the '-all-' sentinel when the portal forwards the
+    // namespace selection; it is never a real namespace, so fall through.
+    if (nodeContext.namespaceId && nodeContext.namespaceId !== ALL_NAMESPACE) {
       return nodeContext.namespaceId;
     }
 
@@ -527,10 +557,10 @@ export class ResourceService {
 
   private calcQueryOptions(
     innerFields: Fields,
-    wrappers: Partial<Omit<IQueryBuilderOptions, 'fields'>>[],
-  ): IQueryBuilderOptions {
+    wrappers: Partial<Omit<QueryBuilderOptions, 'fields'>>[],
+  ): QueryBuilderOptions {
     const filteredWrappers = wrappers.filter(
-      (wrapper): wrapper is Omit<IQueryBuilderOptions, 'fields'> =>
+      (wrapper): wrapper is Omit<QueryBuilderOptions, 'fields'> =>
         !!wrapper?.operation,
     );
 
@@ -545,7 +575,7 @@ export class ResourceService {
 
     let fields = innerFields;
     let nextWrapper = filteredWrappers.pop() as Omit<
-      IQueryBuilderOptions,
+      QueryBuilderOptions,
       'fields'
     >;
 
@@ -573,8 +603,9 @@ export class ResourceService {
         ${query}
       `;
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       this.luigiCoreService.showAlert({
-        text: `Could not parse gql query: <br/><br/> ${query} <br/><br/> ${error.message}`,
+        text: `Could not parse gql query: <br/><br/> ${query} <br/><br/> ${message}`,
         type: 'error',
       });
       throw error;
@@ -594,7 +625,9 @@ export class ResourceService {
         params: ReadResourcesParams,
       ): Observable<ReadResourcesResult> => {
         const operation =
-          params.operation ?? nodeContext.resourceDefinition?.entityCollection ?? '';
+          params.operation ??
+          nodeContext.resourceDefinition?.entityCollection ??
+          '';
         const fields =
           params.fields ??
           nodeContext.resourceDefinition?.ui?.listView?.fields ??
@@ -604,13 +637,10 @@ export class ResourceService {
           continue: pagination.cursor,
         };
 
-        return this.list(
-          operation,
-          fields,
-          nodeContext,
-          params.readFromParentKcpPath ?? false,
-          resourcePagination,
-        ).pipe(
+        return this.list(operation, fields, nodeContext, {
+          readFromParentKcpPath: params.readFromParentKcpPath ?? false,
+          pagination: resourcePagination,
+        }).pipe(
           map((result: ResourceListResult): ReadResourcesResult => ({
             items: result?.items ?? [],
             nextCursor: result?.continue,
@@ -627,8 +657,8 @@ export class ResourceService {
           nodeContext.resourceDefinition?.entityCollection ?? '';
         const fields = Array.isArray(params.fields)
           ? params.fields
-          : (nodeContext.resourceDefinition?.ui?.listView?.fields as any[]) ??
-            [];
+          : ((nodeContext.resourceDefinition?.ui?.listView?.fields as any[]) ??
+            []);
 
         return this.resourceChangeSubscription(
           operation,

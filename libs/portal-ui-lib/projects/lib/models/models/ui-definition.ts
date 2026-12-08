@@ -1,9 +1,13 @@
-import { FormFieldDefinition, TableFieldDefinition } from '@openmfp/ngx';
+import {
+  ButtonSettings,
+  FieldFilterDefinition,
+  FormFieldDefinition,
+  TableFieldDefinition,
+} from '@openmfp/ngx';
 
 export type {
   ButtonSettings,
   CssRule,
-  CssRuleCondition,
   GenericResource,
   ModalSettings,
   PropertyField,
@@ -12,29 +16,58 @@ export type {
   ResourceFieldButtonClickEvent,
 } from '@openmfp/ngx';
 
-export type FieldDefinition = TableFieldDefinition &
-  Omit<FormFieldDefinition, 'name'> & {
+export type PlatformMeshFieldDefinition = TableFieldDefinition &
+  Omit<FormFieldDefinition, 'name' | 'label'> & {
+    label?: string;
     dynamicValuesDefinition?: {
       operation: string;
       gqlQuery: string;
+      gqlQueryVariables?: Record<string, string>;
       value: string;
       key: string;
     };
   };
 
+export const DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION =
+  'download-kubeconfig-from-secret-ref';
+
+/**
+ * `ButtonSettings` plus the extra data the kubeconfig download needs. Used
+ * inside `UiView.actions[].uiSettings.buttonSettings`.
+ */
+export interface DownloadKubeconfigFromSecretRefButtonSettings extends ButtonSettings {
+  action: typeof DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION;
+  /** Resource property holding the referenced Secret name. */
+  resourceProperty: string;
+  /** Secret `data` key to download; defaults to `kubeconfig`. */
+  dataKey?: string;
+  /** Download filename; defaults to `kubeconfig.yaml`. */
+  filename?: string;
+  /**
+   * Resource property holding the Secret namespace; falls back to the
+   * resource's own namespace, then the node context namespace.
+   */
+  namespaceProperty?: string;
+}
+
 export interface UiView {
-  actions?: FieldDefinition[];
-  fields?: FieldDefinition[];
-  resourceDescription?: FieldDefinition;
-  resourceTitle?: FieldDefinition;
+  actions?: PlatformMeshFieldDefinition[];
+  fields?: PlatformMeshFieldDefinition[];
+  resourceDescription?: PlatformMeshFieldDefinition;
+  resourceTitle?: PlatformMeshFieldDefinition;
   backgroundImageUrl?: string;
 }
 
 export interface UIDefinition {
   logoUrl?: string;
-  listView?: UiView;
+  listView?: ListView;
   createView?: UiView;
   detailView?: DetailView;
+}
+
+export interface ListView extends UiView {
+  filters?: FieldFilterDefinition[];
+  baselineFilters?: FieldFilterDefinition[];
 }
 
 export interface DetailView extends UiView {

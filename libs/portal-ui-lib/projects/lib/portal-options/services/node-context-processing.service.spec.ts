@@ -3,11 +3,13 @@ import { PortalLuigiNode } from '../models/luigi-node';
 import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.service';
 import { NodeContextProcessingServiceImpl } from './node-context-processing.service';
 import { TestBed } from '@angular/core/testing';
-import { AccountInfo } from '@platform-mesh/portal-ui-lib/models';
+import { AccountInfo, PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfoService,
+  InstancePermissionsService,
   OrganizationReadyService,
 } from '@platform-mesh/portal-ui-lib/services';
+import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import { of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -17,6 +19,8 @@ describe('NodeContextProcessingServiceImpl', () => {
   let crdGatewayKcpPatchResolver: MockedObject<CrdGatewayKcpPatchResolver>;
   let accountInfoService: MockedObject<AccountInfoService>;
   let organizationReadyService: MockedObject<OrganizationReadyService>;
+  let instancePermissionsService: MockedObject<InstancePermissionsService>;
+  let luigiCoreService: MockedObject<LuigiCoreService>;
 
   const mockEntityId = 'entity-123';
   const mockKind = 'account';
@@ -46,6 +50,15 @@ describe('NodeContextProcessingServiceImpl', () => {
     crdGatewayKcpPatchResolver = mock<CrdGatewayKcpPatchResolver>();
     accountInfoService = mock<AccountInfoService>();
     organizationReadyService = mock<OrganizationReadyService>();
+    instancePermissionsService = mock<InstancePermissionsService>();
+    luigiCoreService = mock<LuigiCoreService>();
+
+    // Default: checkInstance returns an empty array
+    instancePermissionsService.checkInstance.mockReturnValue(of([]));
+    // Default: routing().getSearchParams() returns empty object
+    luigiCoreService.routing.mockReturnValue({
+      getSearchParams: () => ({}),
+    } as any);
 
     mockEntityNode = {
       defineEntity: {
@@ -73,6 +86,11 @@ describe('NodeContextProcessingServiceImpl', () => {
           provide: OrganizationReadyService,
           useValue: organizationReadyService,
         },
+        {
+          provide: InstancePermissionsService,
+          useValue: instancePermissionsService,
+        },
+        { provide: LuigiCoreService, useValue: luigiCoreService },
       ],
     });
 
@@ -380,6 +398,286 @@ describe('NodeContextProcessingServiceImpl', () => {
       );
 
       expect(mockContext.entityKind).toBe(differentKind);
+    });
+  });
+
+  describe('accamulatePortalPermissions', () => {
+    it('uses ctx.portalPermissions as base when it already exists', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        portalPermissions: { pods: ['get'] },
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions?.pods).toEqual(['get']);
+    });
+
+    it('falls back to empty object when ctx.portalPermissions is absent', async () => {
+      const ctx: PortalNodeContext = { ...mockContext };
+      delete ctx.portalPermissions;
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toBeDefined();
+    });
+
+    it('merges ctx.nodesPermissions into portalPermissions', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        nodesPermissions: [
+          { resource: 'pods', actions: ['get', 'list'] },
+          { resource: 'services', actions: ['get'] },
+        ],
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toEqual({
+        pods: ['get', 'list'],
+        services: ['get'],
+      });
+    });
+
+    it('leaves portalPermissions as empty object when ctx.nodesPermissions is absent', async () => {
+      const ctx: PortalNodeContext = { ...mockContext };
+      delete ctx.nodesPermissions;
+      delete ctx.portalPermissions;
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toEqual({});
+    });
+
+    it('sets ctx.portalPermissions with the merged result', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        portalPermissions: { secrets: ['get'] },
+        nodesPermissions: [{ resource: 'pods', actions: ['list'] }],
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toEqual({
+        secrets: ['get'],
+        pods: ['list'],
+      });
+    });
+
+    it('overrides an existing resource entry with new actions', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        portalPermissions: { pods: ['get'] },
+        nodesPermissions: [{ resource: 'pods', actions: ['get', 'list', 'create'] }],
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions?.pods).toEqual(['get', 'list', 'create']);
+    });
+
+    it('processNodeContext sets portalPermissions on ctx when nodesPermissions is present', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        nodesPermissions: [{ resource: 'namespaces', actions: ['list'] }],
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toEqual({ namespaces: ['list'] });
+    });
+  });
+
+  describe('getEntityPermissions', () => {
+    const makePermissionsDefinition = (overrides: Partial<PermissionsDefinition> = {}): PermissionsDefinition => ({
+      group: 'core.k8s.io',
+      resource: 'clusters',
+      entityActions: ['get', 'update', 'delete'],
+      resourceActions: ['create'],
+      entityContextKey: 'entityName',
+      ...overrides,
+    });
+
+    it('does nothing when ctx has no resourceDefinition', async () => {
+      const ctx: PortalNodeContext = { ...mockContext };
+      delete (ctx as any).resourceDefinition;
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(instancePermissionsService.checkInstance).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when resourceDefinition has no permissionsDefinition', async () => {
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(instancePermissionsService.checkInstance).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when ctx[entityContextKey] resolves to a falsy value', async () => {
+      // Use a key that processNodeContext does NOT populate ('customKey'),
+      // so it remains undefined when getEntityPermissions reads it.
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: makePermissionsDefinition({ entityContextKey: 'customKey' as any }),
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(instancePermissionsService.checkInstance).not.toHaveBeenCalled();
+    });
+
+    it('calls checkInstance with permissionsDefinition and the resolved name', async () => {
+      // entityContextKey = 'entityName'; processNodeContext sets ctx.entityName = mockEntityId
+      // before getEntityPermissions runs, so name resolves to mockEntityId
+      const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(instancePermissionsService.checkInstance).toHaveBeenCalledWith(
+        expect.objectContaining({ entityName: mockEntityId }),
+        pd,
+        expect.objectContaining({ name: mockEntityId }),
+      );
+    });
+
+    it('passes namespace from routing().getSearchParams() to checkInstance', async () => {
+      luigiCoreService.routing.mockReturnValue({
+        getSearchParams: () => ({ namespace: 'default' }),
+      } as any);
+
+      const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(instancePermissionsService.checkInstance).toHaveBeenCalledWith(
+        expect.any(Object),
+        pd,
+        { name: mockEntityId, namespace: 'default' },
+      );
+    });
+
+    it('treats the all-namespaces selection as no namespace', async () => {
+      luigiCoreService.routing.mockReturnValue({
+        getSearchParams: () => ({ namespace: '-all-' }),
+      } as any);
+
+      const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.namespaceId).toBeUndefined();
+      expect(instancePermissionsService.checkInstance).toHaveBeenCalledWith(
+        expect.any(Object),
+        pd,
+        { name: mockEntityId, namespace: undefined },
+      );
+    });
+
+    it('sets ctx.namespaceId from the selected namespace', async () => {
+      luigiCoreService.routing.mockReturnValue({
+        getSearchParams: () => ({ namespace: 'team-a' }),
+      } as any);
+
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'HttpBin',
+          entityCollection: 'HttpBins',
+          version: 'v1alpha1',
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.namespaceId).toBe('team-a');
+    });
+
+    it('merges returned permissions into ctx.portalPermissions keyed by permissionKey', async () => {
+      instancePermissionsService.checkInstance.mockReturnValue(
+        of([
+          { resource: 'clusters', name: mockEntityId, actions: ['get', 'update'] },
+        ]),
+      );
+
+      const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+        } as any,
+      };
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      // permissionKey({ resource: 'clusters', name: mockEntityId }) = 'clusters/entity-123'
+      expect(ctx.portalPermissions?.[`clusters/${mockEntityId}`]).toEqual(['get', 'update']);
+    });
+
+    it('initialises portalPermissions to {} when undefined before merging instance permissions', async () => {
+      instancePermissionsService.checkInstance.mockReturnValue(
+        of([{ resource: 'clusters', name: mockEntityId, actions: ['get'] }]),
+      );
+
+      const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
+      const ctx: PortalNodeContext = {
+        ...mockContext,
+        resourceDefinition: {
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+        } as any,
+      };
+      delete (ctx as any).portalPermissions;
+
+      await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
+
+      expect(ctx.portalPermissions).toBeDefined();
+      expect(ctx.portalPermissions?.[`clusters/${mockEntityId}`]).toEqual(['get']);
     });
   });
 });

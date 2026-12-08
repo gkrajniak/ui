@@ -411,8 +411,8 @@ describe('ResourceService', () => {
                 Testkinds: {
                   resourceVersion: '123',
                   items: [
-                    { name: 'res1', metadata: { uid: 'uid1' } },
-                    { name: 'res2', metadata: { uid: 'uid2' } },
+                    { name: 'res1', metadata: { name: 'res1', uid: 'uid1' } },
+                    { name: 'res2', metadata: { name: 'res2', uid: 'uid2' } },
                   ],
                 },
               },
@@ -431,16 +431,22 @@ describe('ResourceService', () => {
       expect(results[0]).toEqual({
         items: [
           {
+            accessibleName: undefined,
+            id: 'res1',
             isAvailable: true,
             metadata: {
+              name: 'res1',
               uid: 'uid1',
             },
             name: 'res1',
             ready: true,
           },
           {
+            accessibleName: undefined,
+            id: 'res2',
             isAvailable: true,
             metadata: {
+              name: 'res2',
               uid: 'uid2',
             },
             name: 'res2',
@@ -831,9 +837,8 @@ describe('ResourceService', () => {
       );
 
       const res = await firstValueFrom(
-        service.list('myList', ['name'], namespacedNodeContext, false, {
-          limit: 5,
-          continue: undefined,
+        service.list('myList', ['name'], namespacedNodeContext, {
+          pagination: { limit: 5, continue: undefined },
         }),
       );
       expect(res.continue).toBe('token-abc');
@@ -857,9 +862,8 @@ describe('ResourceService', () => {
       );
 
       await firstValueFrom(
-        service.list('myList', ['name'], namespacedNodeContext, false, {
-          limit: 5,
-          continue: 'token-123',
+        service.list('myList', ['name'], namespacedNodeContext, {
+          pagination: { limit: 5, continue: 'token-123' },
         }),
       );
       expect(mockApollo.query).toHaveBeenCalled();
@@ -882,7 +886,9 @@ describe('ResourceService', () => {
       );
 
       await firstValueFrom(
-        service.list('myList', ['name'], namespacedNodeContext, true),
+        service.list('myList', ['name'], namespacedNodeContext, {
+          readFromParentKcpPath: true,
+        }),
       );
       expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
         namespacedNodeContext,
@@ -927,6 +933,48 @@ describe('ResourceService', () => {
         service.list('myList', ['name', 'status'], contextWithReadyCondition),
       );
       expect(res.items[0].ready).toBe(true);
+    });
+
+    it('should keep listed resources available while not ready when configured', async () => {
+      const contextWithNotReadyAccess: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          availableWhenNotReady: true,
+          readyCondition: {
+            jsonPathExpression: '$.status.ready',
+            property: 'status.ready',
+          },
+        },
+      };
+
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    {
+                      name: 'res1',
+                      metadata: { uid: 'uid1' },
+                      status: { ready: false },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name', 'status'], contextWithNotReadyAccess),
+      );
+      expect(res.items[0]).toEqual(
+        expect.objectContaining({ ready: false, isAvailable: true }),
+      );
     });
 
     it('should determine ready status from conditions when readyCondition is not defined', async () => {
@@ -1190,6 +1238,48 @@ describe('ResourceService', () => {
         ),
       );
       expect(res?.object.ready).toBe(true);
+    });
+
+    it('should keep subscribed resources available while not ready when configured', async () => {
+      const contextWithNotReadyAccess: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          availableWhenNotReady: true,
+          readyCondition: {
+            jsonPathExpression: '$.status.ready',
+            property: 'status.ready',
+          },
+        },
+      };
+
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'MODIFIED',
+              object: {
+                name: 'res1',
+                metadata: { uid: 'uid1' },
+                status: { ready: false },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name', 'status'],
+          contextWithNotReadyAccess,
+          '123',
+          false,
+        ),
+      );
+      expect(res?.object).toEqual(
+        expect.objectContaining({ ready: false, isAvailable: true }),
+      );
     });
 
     it('should set ready status on subscription object using conditions', async () => {
@@ -1732,6 +1822,41 @@ describe('ResourceService', () => {
 
         expect(result).toBeUndefined();
       });
+
+      it('should fall through to the search params when namespaceId is the -all- sentinel', () => {
+        service['luigiCoreService'].routing = vi.fn(() => ({
+          getSearchParams: () => ({ namespace: 'search-namespace' }),
+        }));
+
+        const result = service['getNamespace']({
+          ...namespacedNodeContext,
+          namespaceId: ALL_NAMESPACE,
+        });
+
+        expect(result).toBe('search-namespace');
+      });
+
+      it('should prefer the resource namespace when namespaceId is the -all- sentinel', () => {
+        const result = service['getNamespace'](
+          { ...namespacedNodeContext, namespaceId: ALL_NAMESPACE },
+          { metadata: { name: 'r', namespace: 'resource-namespace' } } as any,
+        );
+
+        expect(result).toBe('resource-namespace');
+      });
+
+      it('should return undefined when namespaceId and the search params both carry -all-', () => {
+        service['luigiCoreService'].routing = vi.fn(() => ({
+          getSearchParams: () => ({ namespace: ALL_NAMESPACE }),
+        }));
+
+        const result = service['getNamespace']({
+          ...namespacedNodeContext,
+          namespaceId: ALL_NAMESPACE,
+        });
+
+        expect(result).toBeUndefined();
+      });
     });
 
     describe('normalizeGqlBuilderVariables', () => {
@@ -2067,9 +2192,8 @@ describe('ResourceService', () => {
       );
 
       await firstValueFrom(
-        service.list('myList', ['name'], namespacedNodeContext, false, {
-          limit: 10,
-          continue: 'prev-token',
+        service.list('myList', ['name'], namespacedNodeContext, {
+          pagination: { limit: 10, continue: 'prev-token' },
         }),
       );
       const queryCall = mockApollo.query.mock.calls[0][0];
@@ -2098,13 +2222,7 @@ describe('ResourceService', () => {
       );
 
       await firstValueFrom(
-        service.list(
-          'myList',
-          ['name'],
-          namespacedNodeContext,
-          false,
-          undefined,
-        ),
+        service.list('myList', ['name'], namespacedNodeContext, {}),
       );
       const queryCall = mockApollo.query.mock.calls[0][0];
       expect(queryCall.variables.limit).toBeUndefined();
@@ -2383,6 +2501,15 @@ describe('ResourceService', () => {
       expect(service.isAvailable(resource)).toBe(false);
     });
 
+    it('isAvailable: should return true for a not-ready resource when explicitly enabled', () => {
+      const resource = {
+        ready: false,
+        metadata: { name: 'res1' },
+      } as any;
+
+      expect(service.isAvailable(resource, true)).toBe(true);
+    });
+
     it('isAvailable: should return false when resource has a deletionTimestamp', () => {
       const resource = {
         ready: true,
@@ -2393,6 +2520,18 @@ describe('ResourceService', () => {
       } as any;
 
       expect(service.isAvailable(resource)).toBe(false);
+    });
+
+    it('isAvailable: should keep a deleting resource unavailable when not-ready access is enabled', () => {
+      const resource = {
+        ready: false,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
+        },
+      } as any;
+
+      expect(service.isAvailable(resource, true)).toBe(false);
     });
 
     it('getAccessibleName: should return undefined string for a healthy, ready resource', () => {

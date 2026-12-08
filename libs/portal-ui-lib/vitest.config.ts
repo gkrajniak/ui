@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globals: true,
+    sequence: { shuffle: true },
     environment: 'jsdom',
     setupFiles: ['./test-stubs/local-storage.ts'],
     environmentOptions: {
@@ -18,7 +19,7 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: /^gridstack(\/.+)?$/, replacement: '/test-stubs/empty.js' },
+      { find: /^gridstack(\/.+)?$/, replacement: '/test-stubs/gridstack.js' },
     ],
   },
 });

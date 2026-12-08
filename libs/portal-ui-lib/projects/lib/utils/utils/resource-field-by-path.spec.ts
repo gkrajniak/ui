@@ -1,16 +1,12 @@
+import {
+  decodeBase64,
+  encodeBase64,
+  getResourceValueByJsonPath,
+} from './resource-field-by-path';
 import type {
   PropertyField,
   Resource,
 } from '@platform-mesh/portal-ui-lib/models';
-
-vi.mock('jsonpath', () => {
-  const query = vi.fn();
-  return {
-    __esModule: true,
-    default: { query },
-    query,
-  };
-});
 
 describe('getResourceValueByJsonPath', () => {
   const mockResource: Resource = {
@@ -18,33 +14,11 @@ describe('getResourceValueByJsonPath', () => {
     spec: { value: 'test-value', nested: { field: 'nested-value' } },
   } as any;
 
-  let getResourceValueByJsonPath: (
-    resource: Resource,
-    field: {
-      jsonPathExpression?: string;
-      property?: string | string[];
-      propertyField?: PropertyField;
-    },
-  ) => any;
-
-  let encodeBase64: (s: string) => string;
-  let decodeBase64: (s: string) => string;
-
-  let jsonpath: any;
-
-  beforeEach(async () => {
-    vi.resetModules();
-
-    const jp = await import('jsonpath');
-    jsonpath = (jp as any).default ?? jp;
-
-    const mod = await import('./resource-field-by-path');
-    getResourceValueByJsonPath = mod.getResourceValueByJsonPath;
-    encodeBase64 = mod.encodeBase64;
-    decodeBase64 = mod.decodeBase64;
-
-    vi.clearAllMocks();
-  });
+  const resourceWithData = (data: unknown): Resource =>
+    ({
+      ...mockResource,
+      spec: { ...mockResource.spec, data },
+    }) as Resource;
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -70,44 +44,30 @@ describe('getResourceValueByJsonPath', () => {
   });
 
   it('should query resource using jsonPathExpression', () => {
-    vi.mocked(jsonpath.query).mockReturnValue(['test-result']);
-
     const result = getResourceValueByJsonPath(mockResource, {
       jsonPathExpression: 'spec.value',
     });
 
-    expect(jsonpath.query).toHaveBeenCalledWith(mockResource, '$.spec.value');
-    expect(result).toBe('test-result');
+    expect(result).toBe('test-value');
   });
 
   it('should query resource using jsonPathExpression when "$." is already provided', () => {
-    vi.mocked(jsonpath.query).mockReturnValue(['test-result']);
-
     const result = getResourceValueByJsonPath(mockResource, {
       jsonPathExpression: '$.spec.value',
     });
 
-    expect(jsonpath.query).toHaveBeenCalledWith(mockResource, '$.spec.value');
-    expect(result).toBe('test-result');
+    expect(result).toBe('test-value');
   });
 
   it('should query resource using property', () => {
-    vi.mocked(jsonpath.query).mockReturnValue(['property-result']);
-
     const result = getResourceValueByJsonPath(mockResource, {
       property: 'metadata.name',
     });
 
-    expect(jsonpath.query).toHaveBeenCalledWith(
-      mockResource,
-      '$.metadata.name',
-    );
-    expect(result).toBe('property-result');
+    expect(result).toBe('test-resource');
   });
 
   it('should return undefined when query result is empty', () => {
-    vi.mocked(jsonpath.query).mockReturnValue([]);
-
     const result = getResourceValueByJsonPath(mockResource, {
       property: 'nonexistent',
     });
@@ -117,14 +77,13 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should apply propertyField transform when provided', () => {
     const mockValue = { key1: 'value1', key2: 'value2' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
     const propertyField: PropertyField = {
       key: 'key1',
       transform: ['uppercase'],
     };
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField,
     });
@@ -134,9 +93,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle none existing transform', () => {
     const mockValue = { text: 'hello world' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['notknown' as any] },
     });
@@ -146,9 +104,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle uppercase transform', () => {
     const mockValue = { text: 'hello world' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['uppercase'] },
     });
@@ -158,9 +115,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle lowercase transform', () => {
     const mockValue = { text: 'HELLO WORLD' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['lowercase'] },
     });
@@ -170,9 +126,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle capitalize transform', () => {
     const mockValue = { text: 'hello' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['capitalize'] },
     });
@@ -182,9 +137,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle multiple transforms', () => {
     const mockValue = { text: 'HELLO WORLD' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['lowercase', 'capitalize'] },
     });
@@ -194,9 +148,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle encode transform', () => {
     const mockValue = { text: 'test' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['encode'] },
     });
@@ -211,9 +164,8 @@ describe('getResourceValueByJsonPath', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const mockValue = { text: 'test-value' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['encode'] },
     });
@@ -224,9 +176,8 @@ describe('getResourceValueByJsonPath', () => {
   it('should handle decode transform', () => {
     const encoded = encodeBase64('test');
     const mockValue = { text: encoded };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['decode'] },
     });
@@ -236,9 +187,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should return original value when transform fails', () => {
     const mockValue = { text: 'invalid-base64!!!' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['decode'] },
     });
@@ -248,9 +198,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle null value in transform', () => {
     const mockValue = { text: null };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['uppercase'] },
     });
@@ -260,9 +209,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should handle undefined value in transform', () => {
     const mockValue = { text: undefined };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: ['uppercase'] },
     });
@@ -272,9 +220,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should return value when no transform is provided', () => {
     const mockValue = { text: 'no-transform' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text' },
     });
@@ -284,9 +231,8 @@ describe('getResourceValueByJsonPath', () => {
 
   it('should return value when transform is empty array', () => {
     const mockValue = { text: 'empty-transform' };
-    vi.mocked(jsonpath.query).mockReturnValue([mockValue]);
 
-    const result = getResourceValueByJsonPath(mockResource, {
+    const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
       propertyField: { key: 'text', transform: [] },
     });
@@ -296,17 +242,6 @@ describe('getResourceValueByJsonPath', () => {
 });
 
 describe('encodeBase64', () => {
-  let encodeBase64: (s: string) => string;
-  let decodeBase64: (s: string) => string;
-
-  beforeEach(async () => {
-    vi.resetModules();
-    const mod = await import('./resource-field-by-path');
-    encodeBase64 = mod.encodeBase64;
-    decodeBase64 = mod.decodeBase64;
-    vi.clearAllMocks();
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -359,17 +294,6 @@ describe('encodeBase64', () => {
 });
 
 describe('decodeBase64', () => {
-  let encodeBase64: (s: string) => string;
-  let decodeBase64: (s: string) => string;
-
-  beforeEach(async () => {
-    vi.resetModules();
-    const mod = await import('./resource-field-by-path');
-    encodeBase64 = mod.encodeBase64;
-    decodeBase64 = mod.decodeBase64;
-    vi.clearAllMocks();
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });

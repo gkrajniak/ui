@@ -75,7 +75,6 @@ describe('OpenSearchService', () => {
       const request: OpenSearchRequest = {
         q: 'foo',
         resource: 'testkinds',
-        filter: 'metadata.name=res1',
         limit: 5,
         cursor: 'prev',
       };
@@ -100,15 +99,17 @@ describe('OpenSearchService', () => {
       );
     });
 
-    it('should throw and alert when openSearchApiUrl is missing', () => {
+    it('should emit an error and alert when openSearchApiUrl is missing', async () => {
       const ctx = {
         ...baseContext,
         portalContext: { crdGatewayApiUrl: 'x' },
       } as any;
 
-      expect(() =>
-        service.listResources(ctx, { q: 'a' } as OpenSearchRequest),
-      ).toThrow();
+      await expect(
+        firstValueFrom(service.listResources(ctx, { q: 'a' })),
+      ).rejects.toThrow(
+        'OPENMFP_PORTAL_CONTEXT_OPEN_SEARCH_API_URL env variable is missing!',
+      );
       expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
         text: expect.stringContaining('OPENMFP_PORTAL_CONTEXT_OPEN_SEARCH_API_URL'),
         type: 'error',
@@ -147,7 +148,7 @@ describe('OpenSearchService', () => {
 
       const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
       expect(params.get('resource')).toBe('testkinds');
-      expect(params.get('q')).toBe('');
+      expect(params.get('q')).toBe('*');
     });
 
     it('should handle a missing resourceDefinition gracefully when no resource is given', async () => {
@@ -186,6 +187,131 @@ describe('OpenSearchService', () => {
       expect(events).toEqual([]);
       expect(completed).toBe(true);
       expect(subscribed).toBe(EMPTY);
+    });
+
+    /**
+     * The adapter forwards the caller's `filter: "field=value"` shape as the
+     * search API's native `filter.<field>=<value>` query param, leaving `q` as
+     * the free-text term. These tests pin the wire shape end to end so a
+     * regression (e.g. someone folding filters back into `q`) fails loudly.
+     */
+    describe('filter → filter.<field> query param', () => {
+      it('sends the filter as filter.<field>=<value> and leaves q untouched', async () => {
+        mockHttpClient.get.mockReturnValue(
+          of({ results: [], source: 'os', nextCursor: '' }) as any,
+        );
+
+        await firstValueFrom(
+          service.asReadResources().list(
+            baseContext,
+            {},
+            { q: 'oprt', resource: 'testkinds', filter: 'metadata.namespace=default' },
+          ),
+        );
+
+        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        expect(params.get('q')).toBe('oprt');
+        expect(params.get('filter.metadata.namespace')).toBe('default');
+        // The filter is not folded into q, and there is no bare `filter` param.
+        expect(params.get('q')).not.toContain('AND');
+        expect(params.has('filter')).toBe(false);
+      });
+
+      it('sends filter.<field> even when q is empty (q defaults to "*")', async () => {
+        mockHttpClient.get.mockReturnValue(
+          of({ results: [], source: 'os', nextCursor: '' }) as any,
+        );
+
+        await firstValueFrom(
+          service.asReadResources().list(
+            baseContext,
+            {},
+            { q: '', resource: 'testkinds', filter: 'metadata.namespace=default' },
+          ),
+        );
+
+        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        expect(params.get('q')).toBe('*');
+        expect(params.get('filter.metadata.namespace')).toBe('default');
+      });
+
+      it('sends only q when filter is absent', async () => {
+        mockHttpClient.get.mockReturnValue(
+          of({ results: [], source: 'os', nextCursor: '' }) as any,
+        );
+
+        await firstValueFrom(
+          service.asReadResources().list(
+            baseContext,
+            {},
+            { q: 'oprt', resource: 'testkinds' },
+          ),
+        );
+
+        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        expect(params.get('q')).toBe('oprt');
+        expect(params.has('filter')).toBe(false);
+      });
+
+      it('preserves reserved characters verbatim in the filter value', async () => {
+        // No Lucene escaping any more — `kube-system` is sent as-is because
+        // exact-match filters are a separate param, not part of the query DSL.
+        mockHttpClient.get.mockReturnValue(
+          of({ results: [], source: 'os', nextCursor: '' }) as any,
+        );
+
+        await firstValueFrom(
+          service.asReadResources().list(
+            baseContext,
+            {},
+            { q: '', resource: 'testkinds', filter: 'metadata.namespace=kube-system' },
+          ),
+        );
+
+        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        expect(params.get('filter.metadata.namespace')).toBe('kube-system');
+      });
+    });
+  });
+
+  /**
+   * Direct unit tests for the filter-string parser. The adapter-level tests
+   * above cover the happy path; these lock down edge cases (malformed filter,
+   * empty inputs, values containing `=`). `parseFilter` is a private method, so
+   * it's invoked through the instance.
+   */
+  describe('parseFilter', () => {
+    const parse = (filter: string | undefined) =>
+      (service as any).parseFilter(filter) as Record<string, string>;
+
+    it('returns an empty object when the filter is undefined', () => {
+      expect(parse(undefined)).toEqual({});
+    });
+
+    it('parses "field=value" into a single-entry map', () => {
+      expect(parse('k=v')).toEqual({ k: 'v' });
+    });
+
+    it('treats a filter without `=` as absent', () => {
+      expect(parse('nofilter')).toEqual({});
+    });
+
+    it('treats an empty-field filter as absent', () => {
+      expect(parse('=v')).toEqual({});
+    });
+
+    it('treats an empty-value filter as absent', () => {
+      expect(parse('k=')).toEqual({});
+    });
+
+    it('splits on the FIRST `=` so values may contain `=`', () => {
+      expect(parse('k=v=w')).toEqual({ k: 'v=w' });
+    });
+
+    it('keeps reserved characters in the value verbatim', () => {
+      expect(parse('metadata.namespace=kube-system')).toEqual({
+        'metadata.namespace': 'kube-system',
+      });
     });
   });
 

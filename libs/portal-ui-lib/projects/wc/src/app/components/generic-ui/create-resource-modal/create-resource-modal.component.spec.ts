@@ -2,7 +2,7 @@ import { CreateResourceModal } from './create-resource-modal.component';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DeclarativeForm } from '@openmfp/ngx';
-import { FieldDefinition } from '@platform-mesh/portal-ui-lib/models';
+import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
 import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
 import { of } from 'rxjs';
 import { mock } from 'vitest-mock-extended';
@@ -12,7 +12,7 @@ describe('CreateResourceModalComponent', () => {
   let fixture: ComponentFixture<CreateResourceModal>;
   let resourceService: ReturnType<typeof mock<ResourceService>>;
 
-  const testFields: FieldDefinition[] = [
+  const testFields: PlatformMeshFieldDefinition[] = [
     { property: 'metadata.name', required: true, label: 'Name' },
     { property: 'spec.description', required: false, label: 'Description' },
   ];
@@ -124,7 +124,7 @@ describe('CreateResourceModalComponent', () => {
     });
 
     it('should set validation: onChange on other required fields', async () => {
-      const requiredFields: FieldDefinition[] = [
+      const requiredFields: PlatformMeshFieldDefinition[] = [
         { property: 'spec.type', required: true, label: 'Type' },
         { property: 'spec.description', required: false, label: 'Description' },
       ];
@@ -164,6 +164,21 @@ describe('CreateResourceModalComponent', () => {
       expect(nameField?.disabled).toBe(false);
     });
 
+    it('should disable spec.alias when opened for edit', async () => {
+      fixture.componentRef.setInput('fields', [
+        { property: 'spec.alias', required: true, label: 'Alias' },
+        { property: 'spec.displayName', label: 'Display name' },
+      ]);
+      await component.open({
+        metadata: { name: 'test2' },
+        spec: { alias: 'test2', displayName: 'test-dex-dex-dex' },
+      } as any);
+      const aliasField = component
+        .formFields()
+        .find((f) => f.name === 'spec.alias');
+      expect(aliasField?.disabled).toBe(true);
+    });
+
     it('should not disable spec.description in edit mode', async () => {
       await component.open({ metadata: { name: 'existing' } } as any);
       const descField = component
@@ -184,6 +199,17 @@ describe('CreateResourceModalComponent', () => {
     });
 
     it('should not append a metadata.namespace field for cluster-scoped resources', async () => {
+      await component.open();
+      const nsField = component
+        .formFields()
+        .find((f) => f.name === 'metadata.namespace');
+      expect(nsField).toBeUndefined();
+    });
+
+    it('should not append a metadata.namespace field when a namespace is already resolved', async () => {
+      resourceService.getNamespace.mockReturnValue('default');
+      fixture.componentRef.setInput('context', namespacedContext);
+      fixture.detectChanges();
       await component.open();
       const nsField = component
         .formFields()
@@ -216,11 +242,92 @@ describe('CreateResourceModalComponent', () => {
         'v1.Namespaces.items',
         'query { v1 { Namespaces { items { metadata { name } } } } }',
         namespacedContext,
+        { variables: {} },
       );
     });
 
+    it('resolves dynamicValuesDefinition.gqlQueryVariables (context placeholder + literal) and passes them to list', async () => {
+      resourceService.list.mockReturnValue(of([]));
+
+      const ctx: any = {
+        resourceDefinition: { scope: 'Namespaced' },
+        namespaceId: 'team-a',
+        portalContext: { crdGatewayApiUrl: 'http://example.com' },
+      };
+      const fieldsWithVars: PlatformMeshFieldDefinition[] = [
+        {
+          property: 'spec.region',
+          label: 'Region',
+          required: true,
+          dynamicValuesDefinition: {
+            operation: 'inventory.v1alpha1.Regions.items',
+            gqlQuery:
+              'query ($namespace: String, $provider: String) { inventory { v1alpha1 { Regions(namespace: $namespace, provider: $provider) { items { metadata { name } } } } } }',
+            value: 'metadata.name',
+            key: 'metadata.name',
+            gqlQueryVariables: {
+              namespace: '{context.namespaceId}',
+              provider: 'aws',
+            },
+          },
+        },
+      ];
+
+      fixture.componentRef.setInput('fields', fieldsWithVars);
+      fixture.componentRef.setInput('context', ctx);
+      fixture.detectChanges();
+      await component.open();
+
+      const call = resourceService.list.mock.calls.find(
+        (c) => c[0] === 'inventory.v1alpha1.Regions.items',
+      )!;
+      expect(call[3]).toEqual({
+        variables: {
+          namespace: { type: 'String', value: 'team-a' },
+          provider: { type: 'String', value: 'aws' },
+        },
+      });
+    });
+
+    it('wraps each gqlQueryVariable as a String-typed list variable', async () => {
+      resourceService.list.mockReturnValue(of([]));
+
+      const ctx: any = {
+        resourceDefinition: { scope: 'Namespaced' },
+        namespaceId: 'team-a',
+        portalContext: { crdGatewayApiUrl: 'http://example.com' },
+      };
+      const fieldsWithVars: PlatformMeshFieldDefinition[] = [
+        {
+          property: 'spec.region',
+          label: 'Region',
+          dynamicValuesDefinition: {
+            operation: 'inventory.v1alpha1.Regions.items',
+            gqlQuery: 'query ($namespace: String) { x }',
+            value: 'metadata.name',
+            key: 'metadata.name',
+            gqlQueryVariables: {
+              namespace: '{context.namespaceId}',
+            },
+          },
+        },
+      ];
+
+      fixture.componentRef.setInput('fields', fieldsWithVars);
+      fixture.componentRef.setInput('context', ctx);
+      fixture.detectChanges();
+      await component.open();
+
+      const call = resourceService.list.mock.calls.find(
+        (c) => c[0] === 'inventory.v1alpha1.Regions.items',
+      )!;
+      expect(call[3]).toEqual({
+        variables: { namespace: { type: 'String', value: 'team-a' } },
+      });
+    });
+
     it('should store static values from field.values in formField.values', async () => {
-      const staticFields: FieldDefinition[] = [
+      const staticFields: PlatformMeshFieldDefinition[] = [
         {
           property: 'spec.type',
           label: 'Type',
@@ -273,12 +380,12 @@ describe('CreateResourceModalComponent', () => {
       await component.open({ metadata: { name: 'existing' } } as any);
       const spy = vi.spyOn(component.updateResource, 'emit');
       component.onFormSubmit({
-        'metadata.name': 'existing',
-        'spec.description': 'updated',
+        metadata: { name: 'existing' },
+        spec: { description: 'updated' },
       });
       expect(spy).toHaveBeenCalledWith({
-        'metadata.name': 'existing',
-        'spec.description': 'updated',
+        metadata: { name: 'existing' },
+        spec: { description: 'updated' },
       });
     });
 
@@ -294,6 +401,47 @@ describe('CreateResourceModalComponent', () => {
       const spy = vi.spyOn(component.resource, 'emit');
       component.onFormSubmit({ 'metadata.name': 'existing' });
       expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should omit empty write-only fields on edit submit', async () => {
+      const fieldsWithSecret: PlatformMeshFieldDefinition[] = [
+        { property: 'metadata.name', required: true, label: 'Name' },
+        {
+          property: 'spec.oidc.clientSecret',
+          label: 'Client secret',
+          writeOnly: true,
+        },
+      ];
+      fixture.componentRef.setInput('fields', fieldsWithSecret);
+      await component.open({ metadata: { name: 'existing' } } as any);
+      const spy = vi.spyOn(component.updateResource, 'emit');
+      component.onFormSubmit({
+        metadata: { name: 'existing' },
+        spec: { oidc: { clientSecret: '' } },
+      });
+      expect(spy).toHaveBeenCalledWith({ metadata: { name: 'existing' } });
+    });
+
+    it('should keep non-empty write-only fields on edit submit', async () => {
+      const fieldsWithSecret: PlatformMeshFieldDefinition[] = [
+        { property: 'metadata.name', required: true, label: 'Name' },
+        {
+          property: 'spec.oidc.clientSecret',
+          label: 'Client secret',
+          writeOnly: true,
+        },
+      ];
+      fixture.componentRef.setInput('fields', fieldsWithSecret);
+      await component.open({ metadata: { name: 'existing' } } as any);
+      const spy = vi.spyOn(component.updateResource, 'emit');
+      component.onFormSubmit({
+        metadata: { name: 'existing' },
+        spec: { oidc: { clientSecret: 'new-secret' } },
+      });
+      expect(spy).toHaveBeenCalledWith({
+        metadata: { name: 'existing' },
+        spec: { oidc: { clientSecret: 'new-secret' } },
+      });
     });
   });
 
@@ -377,6 +525,29 @@ describe('CreateResourceModalComponent', () => {
         value: 'desc',
       });
       // Both changes are retained; valid name means form is valid
+      expect(component.isFormValid()).toBe(true);
+    });
+
+    it('should not require empty write-only fields in edit mode', async () => {
+      const fieldsWithSecret: PlatformMeshFieldDefinition[] = [
+        { property: 'metadata.name', required: true, label: 'Name' },
+        {
+          property: 'spec.oidc.clientSecret',
+          label: 'Client secret',
+          inputType: 'Password',
+          required: true,
+          writeOnly: true,
+        },
+      ];
+      fixture.componentRef.setInput('fields', fieldsWithSecret);
+      await component.open({ metadata: { name: 'existing' } } as any);
+
+      component.onFieldChange({
+        fieldProperty: 'spec.oidc.clientSecret',
+        value: '',
+      });
+
+      expect(component.fieldErrors()['spec.oidc.clientSecret']).toBeNull();
       expect(component.isFormValid()).toBe(true);
     });
   });

@@ -1,6 +1,8 @@
+import { downloadFile } from '../../../utils/download-file';
+import { executeButtonAction } from '../../../utils/field-definition.utils';
 import { processGroupFields } from '../../../utils/proccess-fields';
-import { CreateResourceModal } from '../list-view/create-resource-modal/create-resource-modal.component';
-import { DeleteResourceModal } from '../list-view/delete-resource-confirmation-modal/delete-resource-modal.component';
+import { CreateResourceModal } from '../create-resource-modal/create-resource-modal.component';
+import { DeleteResourceModal } from '../delete-resource-confirmation-modal/delete-resource-modal.component';
 import { ResourceLogo } from '../resource-logo/resource-logo.component';
 import { AVAILABLE_CARDS, CARDS, SECTIONS } from './cards';
 import { DashboardConfigService } from './dashboard-config.service';
@@ -19,38 +21,59 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { IllustratedMessage } from '@fundamental-ngx/ui5-webcomponents-fiori/illustrated-message';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
 import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
   ButtonSettings,
   CardConfig,
   Dashboard,
+  EN_DEFAULTS,
   ResourceField,
   SectionConfig,
 } from '@openmfp/ngx';
-import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
+import {
+  ALL_NAMESPACE,
+  DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION,
+  PlatformMeshFieldDefinition,
+  Resource,
+} from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfoService,
   ErrorHandlerService,
   GatewayService,
+  KubeconfigSecretService,
   ResourceNodeContext,
   ResourceRequestParams,
   ResourceService,
+  isDownloadKubeconfigButtonSettings,
 } from '@platform-mesh/portal-ui-lib/services';
 import {
   generateGraphQLFields,
+  generateGraphQLReadFields,
   getResourceValueByJsonPath,
+  isNamespacedResource,
+  permissionKey,
 } from '@platform-mesh/portal-ui-lib/utils';
-import { firstValueFrom } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import '@ui5/webcomponents-fiori/dist/illustrations/NoEntries.js';
+import '@ui5/webcomponents-fiori/dist/illustrations/UnableToLoad.js';
+import { Subject, Subscription, firstValueFrom } from 'rxjs';
+import { take, takeUntil } from 'rxjs/operators';
+
+type ResourceReadState =
+  'loading' | 'ready' | 'error' | 'not-found' | 'redirecting';
 
 @Component({
   selector: 'pm-detail-view',
   standalone: true,
   imports: [
     NgTemplateOutlet,
+    IllustratedMessage,
+    Button,
     Label,
     ResourceField,
     CreateResourceModal,
@@ -67,9 +90,17 @@ export class DetailView {
   private resourceService = inject(ResourceService);
   private accountInfoService = inject(AccountInfoService);
   private gatewayService = inject(GatewayService);
+  private kubeconfigSecretService = inject(KubeconfigSecretService);
   private errorHandlerService = inject(ErrorHandlerService);
   private dashboardConfigService = inject(DashboardConfigService);
   private destroyRef = inject(DestroyRef);
+  private resourceReadGeneration = 0;
+  private resourceReadSubscription?: Subscription;
+  private readonly readContext = signal<ResourceNodeContext | undefined>(
+    undefined,
+  );
+  private readonly readState = signal<ResourceReadState>('loading');
+  private readonly cancelKubeconfigRead = new Subject<void>();
   protected readonly getResourceValueByJsonPath = getResourceValueByJsonPath;
   private createModal = viewChild<CreateResourceModal>('createModal');
   private deleteModal = viewChild<DeleteResourceModal>('deleteModal');
@@ -77,6 +108,31 @@ export class DetailView {
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
   resource = signal<Resource | undefined>(undefined);
+  protected readonly viewState = computed(() =>
+    this.effectiveContext() === this.readContext()
+      ? this.readState()
+      : 'loading',
+  );
+
+  // A detail view addresses exactly one resource, so the '-all-' namespace
+  // selection can never satisfy its reads or mutations. When no real
+  // namespace resolves from the context or the ?namespace param, recover it
+  // from the route's namespaceId path param.
+  protected effectiveContext = computed<ResourceNodeContext>(() => {
+    const context = this.context();
+    if (
+      !isNamespacedResource(context) ||
+      this.resourceService.getNamespace(context)
+    ) {
+      return context;
+    }
+    const routeNamespace = (
+      this.LuigiClient().getPathParams?.() as Record<string, string> | undefined
+    )?.namespaceId;
+    return routeNamespace && routeNamespace !== ALL_NAMESPACE
+      ? { ...context, namespaceId: routeNamespace }
+      : context;
+  });
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
   defaultTitle = computed(
@@ -98,25 +154,52 @@ export class DetailView {
       this.defaultDescription(),
   );
 
-  resourceFields = computed(
+  resourceDetailFields = computed(
     () => this.resourceDefinition()?.ui?.detailView?.fields ?? [],
+  );
+  resourceCreateEditFields = computed(
+    () => this.resourceDefinition()?.ui?.createView?.fields ?? [],
   );
   resourceId = computed(() => this.context().resourceId);
   workspacePath = computed(() =>
     this.gatewayService.resolveKcpPath(this.context()),
   );
-  viewFields = computed(() => processGroupFields(this.resourceFields()));
+  viewFields = computed(() => processGroupFields(this.resourceDetailFields()));
   showDownloadKubeconfig = computed(
     () =>
       this.resourceDefinition()?.ui?.detailView?.showDownloadKubeconfig ??
       false,
   );
+  configuredActions = computed<PlatformMeshFieldDefinition[]>(() => {
+    // Content configuration is runtime JSON, so guard the shape.
+    const actions = this.resourceDefinition()?.ui?.detailView?.actions;
+    return Array.isArray(actions)
+      ? actions.filter(
+          (action) =>
+            !!action?.uiSettings?.buttonSettings &&
+            (!action.requirePermission ||
+              this.canDoAction(action.requirePermission)),
+        )
+      : [];
+  });
   isDownloadingKubeConfig = signal(false);
   isDemoEnabled = computed(() =>
     this.LuigiClient().getActiveFeatureToggles().includes('neoNephosDemo'),
   );
 
-  dashboardConfig = computed(() => {
+  private isNamespaced = computed(() => isNamespacedResource(this.context()));
+  private instancePermissions = computed(() => {
+    // The permission key must mirror how the host seeded portalPermissions
+    // (namespace from the raw context, not the route-repaired one), or the
+    // lookup misses and action gating silently falls open.
+    return this.permissionsFor(
+      this.resourceId(),
+      this.resourceService.getNamespace(this.context()),
+    );
+  });
+
+  customActions = computed(() => {
+    if (this.viewState() !== 'ready' || !this.resource()) return [];
     const customActions: ButtonSettings[] = [];
 
     if (this.showDownloadKubeconfig()) {
@@ -130,28 +213,62 @@ export class DetailView {
     }
 
     if (this.resource()) {
-      customActions.push(
-        { action: 'edit', text: 'Edit', icon: 'edit', design: 'Default' },
-        {
+      if (this.canDoAction('update')) {
+        customActions.push({
+          action: 'edit',
+          text: 'Edit',
+          icon: 'edit',
+          design: 'Default',
+        });
+      }
+
+      if (this.canDoAction('delete')) {
+        customActions.push({
           action: 'delete',
           text: 'Delete',
           icon: 'delete',
           design: 'Negative',
-        },
-      );
+        });
+      }
     }
 
+    customActions.push(
+      ...this.configuredActions()
+        .filter((action) => {
+          const buttonSettings = action.uiSettings?.buttonSettings;
+          return (
+            !isDownloadKubeconfigButtonSettings(buttonSettings) ||
+            this.kubeconfigSecretService.isSecretReferenceAvailable(
+              buttonSettings,
+              this.resource(),
+              this.effectiveContext(),
+            )
+          );
+        })
+        .flatMap((action) => action.uiSettings?.buttonSettings ?? []),
+    );
+
+    return customActions;
+  });
+
+  i18n = computed(() => {
+    return {
+      ...EN_DEFAULTS,
+      title: this.resourceTitleDefinition(),
+      description: this.resourceDescriptionDefinition(),
+    };
+  });
+
+  dashboardConfig = computed(() => {
     const backgroundImageUrl = this.isDemoEnabled()
       ? ''
-      : (this.resourceDefinition()?.ui?.detailView?.backgroundImageUrl ??
-        '/assets/pm_background.png');
+      : this.resourceDefinition()?.ui?.detailView?.backgroundImageUrl;
 
     return {
       title: this.resourceTitleDefinition(),
       description: this.resourceDescriptionDefinition(),
-      editable: true,
+      editable: false || this.isDemoEnabled(),
       backgroundImageUrl,
-      customActions,
     };
   });
 
@@ -188,26 +305,38 @@ export class DetailView {
     event: MouseEvent;
     action: ButtonSettings;
   }): void {
+    if (this.viewState() !== 'ready' || !this.resource()) return;
     const resource = this.resource();
     switch (action.action) {
+      case DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION:
+        void this.downloadKubeconfigFromSecretRef(action);
+        break;
       case 'download-kubeconfig':
         this.downloadKubeConfig();
         break;
       case 'edit':
-        if (resource) this.openEditResourceModal(event, resource);
+        if (resource) this.openEditResourceModal(event);
         break;
       case 'delete':
         if (resource) this.openDeleteResourceModal(event, resource);
+        break;
+      default:
+        this.executeConfiguredAction(action, resource);
         break;
     }
   }
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       this.readResource();
+      onCleanup(() => this.resourceReadSubscription?.unsubscribe());
     });
 
     this.destroyRef.onDestroy(() => {
+      this.resourceReadGeneration += 1;
+      this.cancelKubeconfigRead.next();
+      this.cancelKubeconfigRead.complete();
+
       // Safety net — the dashboard's `unsavedChangesChange` does not fire on
       // teardown, so explicitly clear Luigi's dirty flag to avoid leaving the
       // shell locked on stale state if this view is destroyed mid-edit.
@@ -236,7 +365,22 @@ export class DetailView {
     );
   }
 
-  private readResource(): void {
+  private readResource() {
+    this.resourceReadSubscription?.unsubscribe();
+    this.resourceReadGeneration += 1;
+    const generation = this.resourceReadGeneration;
+    const context = this.effectiveContext();
+    const isCurrentRead = () =>
+      generation === this.resourceReadGeneration &&
+      context === this.effectiveContext();
+    this.cancelKubeconfigRead.next();
+
+    // A custom element can be reused with a different workspace or resource.
+    // Drop the previous payload before resolving the new context so actions
+    // can never combine an old Secret reference with a new workspace path.
+    this.resource.set(undefined);
+    this.readContext.set(context);
+    this.readState.set('loading');
     const resourceDefinition = this.getResourceDefinition();
     const fields = this.getDetailViewQueryFields();
 
@@ -252,25 +396,48 @@ export class DetailView {
       throw new Error('Resource ID is not defined');
     }
 
-    this.resourceService
+    this.resourceReadSubscription = this.resourceService
       .read(
         resourceId,
         params,
         fields,
-        this.context(),
+        context,
         params.entity.toLowerCase() === 'account',
       )
-      .pipe(
-        tap((resource) => {
-          if (resource?.metadata?.deletionTimestamp) {
-            this.errorHandlerService.handleResourcePendingDeletion(resource);
-          }
-        }),
-      )
       .subscribe({
-        next: (result) => this.resource.set(result),
-        error: (error) => this.errorHandlerService.handleError(error),
+        next: (result) => {
+          if (!isCurrentRead()) return;
+          if (result?.metadata?.deletionTimestamp) {
+            this.readState.set('redirecting');
+            this.errorHandlerService.handleResourcePendingDeletion(result);
+            return;
+          }
+          this.resource.set(result ?? undefined);
+          this.readState.set(result ? 'ready' : 'not-found');
+        },
+        error: (error) => {
+          if (!isCurrentRead()) return;
+          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
+            this.readState.set('redirecting');
+            this.errorHandlerService.handleError(error);
+          } else {
+            this.readState.set('error');
+          }
+        },
+        complete: () => {
+          if (isCurrentRead() && untracked(this.readState) === 'loading') {
+            this.readState.set('not-found');
+          }
+        },
       });
+    return this.resourceReadSubscription;
+  }
+
+  retryRead() {
+    const state = untracked(this.viewState);
+    if (state === 'error' || state === 'not-found') {
+      this.readResource();
+    }
   }
 
   navigateToParent() {
@@ -301,9 +468,27 @@ export class DetailView {
     this.deleteModal()?.open(resourceToDelete);
   }
 
-  openEditResourceModal(event: MouseEvent, resource: Resource) {
+  openEditResourceModal(event: MouseEvent) {
     event.stopPropagation?.();
-    this.createModal()?.open(resource);
+    const resourceDefinition = this.getResourceDefinition();
+    // The edit form works on createView.fields, which the detail read does
+    // not fetch - refetch the resource with exactly that selection so the
+    // form is prefilled with current values.
+    const fields = generateGraphQLReadFields(this.resourceCreateEditFields());
+
+    this.resourceService
+      .read(
+        this.getResourceId(),
+        resourceDefinition,
+        fields,
+        this.effectiveContext(),
+        resourceDefinition.entity.toLowerCase() === 'account',
+      )
+      .pipe(take(1))
+      .subscribe({
+        next: (resource) => void this.createModal()?.open(resource),
+        error: (error) => this.errorHandlerService.handleError(error),
+      });
   }
 
   delete(resource: Resource) {
@@ -319,7 +504,7 @@ export class DetailView {
       .delete(
         resourceToDelete,
         resourceDefinition,
-        this.context(),
+        this.effectiveContext(),
         resourceDefinition.entity.toLowerCase() === 'account',
       )
       .subscribe({
@@ -342,7 +527,7 @@ export class DetailView {
   update(resource: Resource) {
     const resourceDefinition = this.getResourceDefinition();
     const resourceId = this.getResourceId();
-    const fields = generateGraphQLFields(this.resourceFields());
+    const fields = generateGraphQLReadFields(this.resourceCreateEditFields());
     const resourceToUpdate: Resource = {
       ...resource,
       metadata: { name: resourceId },
@@ -352,7 +537,7 @@ export class DetailView {
       .update(
         resourceToUpdate,
         resourceDefinition,
-        this.context(),
+        this.effectiveContext(),
         resourceDefinition.entity.toLowerCase() === 'account',
         fields,
       )
@@ -394,20 +579,62 @@ export class DetailView {
       };
 
       const kubeConfig = kubeConfigTemplate(kubeconfigProps);
-      const blob = new Blob([kubeConfig], { type: 'application/plain' });
-      const url = URL.createObjectURL(blob);
-
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'kubeconfig.yaml';
-      a.click();
-
-      URL.revokeObjectURL(url);
-    } catch (error) {
+      downloadFile(kubeConfig, 'kubeconfig.yaml', 'application/yaml');
+    } catch (error: unknown) {
       void this.LuigiClient()
         .uxManager()
         .showAlert({
-          text: `Failed to download kubeconfig: ${error.message}`,
+          text: `Failed to download kubeconfig: ${this.getErrorMessage(error)}`,
+          type: 'error',
+        });
+    } finally {
+      this.isDownloadingKubeConfig.set(false);
+    }
+  }
+
+  async downloadKubeconfigFromSecretRef(buttonSettings: ButtonSettings) {
+    if (this.isDownloadingKubeConfig() || this.viewState() !== 'ready') {
+      return;
+    }
+
+    const resource = this.resource();
+    const context = this.effectiveContext();
+    const resourceReadGeneration = this.resourceReadGeneration;
+
+    try {
+      this.isDownloadingKubeConfig.set(true);
+      const kubeconfig = await firstValueFrom(
+        this.kubeconfigSecretService
+          .readKubeconfig(buttonSettings, resource, context)
+          .pipe(takeUntil(this.cancelKubeconfigRead)),
+      );
+
+      if (
+        resourceReadGeneration !== this.resourceReadGeneration ||
+        context !== this.effectiveContext() ||
+        resource !== this.resource()
+      ) {
+        return;
+      }
+
+      downloadFile(
+        kubeconfig.contents,
+        kubeconfig.filename,
+        'application/yaml',
+      );
+    } catch (error: unknown) {
+      if (
+        resourceReadGeneration !== this.resourceReadGeneration ||
+        context !== this.effectiveContext() ||
+        resource !== this.resource()
+      ) {
+        return;
+      }
+
+      void this.LuigiClient()
+        .uxManager()
+        .showAlert({
+          text: `Failed to download kubeconfig: ${this.getErrorMessage(error)}`,
           type: 'error',
         });
     } finally {
@@ -431,7 +658,7 @@ export class DetailView {
 
   private getDetailViewQueryFields() {
     const resourceDefinition = this.getResourceDefinition();
-    const additionalFields: FieldDefinition[] = [
+    const additionalFields: PlatformMeshFieldDefinition[] = [
       { property: 'metadata.deletionTimestamp' },
     ];
 
@@ -441,12 +668,31 @@ export class DetailView {
       );
     }
 
+    if (this.isNamespaced()) {
+      additionalFields.push({ property: 'metadata.namespace' });
+    }
+
     if (resourceDefinition.ui?.detailView?.resourceTitle) {
       additionalFields.push(resourceDefinition.ui.detailView.resourceTitle);
     }
 
+    this.configuredActions().forEach((action) => {
+      if (
+        isDownloadKubeconfigButtonSettings(action.uiSettings?.buttonSettings)
+      ) {
+        additionalFields.push(
+          ...this.kubeconfigSecretService.secretReferenceQueryFields(
+            action.uiSettings?.buttonSettings,
+          ),
+        );
+      }
+    });
+
+    // The query covers exactly what the detail view renders
+    // (ui.detailView.fields); createView is a separate field set and is not
+    // part of the detail read.
     return generateGraphQLFields(
-      this.resourceFields().concat(additionalFields),
+      this.resourceDetailFields().concat(additionalFields),
     );
   }
 
@@ -462,6 +708,61 @@ export class DetailView {
     }
 
     return resourceId;
+  }
+
+  private canDoAction(action: string): boolean {
+    return this.instancePermissions()?.includes(action) ?? true;
+  }
+
+  private permissionsFor(
+    name: string | undefined,
+    namespace: string | undefined,
+  ): string[] | undefined {
+    return this.context().portalPermissions?.[
+      permissionKey({
+        resource: this.getResourceDefinition()?.permissionsDefinition?.resource,
+        name,
+        namespace,
+      })
+    ];
+  }
+
+  private configuredActionFor(
+    buttonSettings: ButtonSettings,
+  ): PlatformMeshFieldDefinition | undefined {
+    // The dashboard returns the exact ButtonSettings object it received. The
+    // enclosing field is still needed to resolve a dynamic path/reference.
+    return this.configuredActions().find(
+      (action) => action.uiSettings?.buttonSettings === buttonSettings,
+    );
+  }
+
+  private executeConfiguredAction(
+    buttonSettings: ButtonSettings,
+    resource: Resource | undefined,
+  ): void {
+    const action = this.configuredActionFor(buttonSettings);
+    if (!action) {
+      this.showConfiguredActionError();
+      return;
+    }
+
+    try {
+      executeButtonAction(this.LuigiClient(), action, resource);
+    } catch {
+      this.showConfiguredActionError();
+    }
+  }
+
+  private showConfiguredActionError(): void {
+    void this.LuigiClient().uxManager().showAlert({
+      text: 'Configured action could not be executed',
+      type: 'error',
+    });
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   protected dashboardConfigurationChanged(config: {

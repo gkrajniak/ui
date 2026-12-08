@@ -1,10 +1,15 @@
 import { executeButtonAction } from '../../../../utils/field-definition.utils';
-import { addSearchParams } from '../../../../utils/set-search-params';
+import {
+  expandCollectionEntries,
+  toFormFields,
+} from '../../../../utils/to-form-fields';
+import { addSearchParams } from '../../../../utils/url-params';
 import {
   K8S_NAME_ERROR,
   K8S_NAME_RE,
   ResourceFieldNames,
-} from '../create-resource-modal/create-resource-modal.consts';
+} from '../../create-resource-modal/create-resource-modal.consts';
+import { InstancePermissionsStore } from '../../store/instance-permissions-store.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,21 +20,24 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
   DeclarativeTableCard,
+  DeleteResourceConfirmationConfig,
   FormFieldChangeEvent,
-  FormFieldDefinition,
   FormFieldErrors,
   ResourceFieldButtonClickEvent,
   TableCardConfig,
   TableCardFormState,
+  TableErrorConfig,
 } from '@openmfp/ngx';
+import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
-  FieldDefinition,
+  PlatformMeshFieldDefinition,
   Resource,
   ResourceListResult,
   ResourceSubscriptionResult,
@@ -42,19 +50,25 @@ import {
 import {
   buildResourcePath,
   generateGraphQLFields,
+  getValueByPath,
   isNamespacedResource,
   mergeListWithSubscriptionResult,
+  permissionKey,
+  resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'pm-resource-table-card',
   standalone: true,
+  providers: [InstancePermissionsStore],
   imports: [DeclarativeTableCard],
   templateUrl: './resource-table-card.component.html',
   styles: `
     mfp-declarative-table-card {
       opacity: 80%;
+      padding-bottom: 5rem;
     }
   `,
   encapsulation: ViewEncapsulation.Emulated,
@@ -63,6 +77,7 @@ import { finalize } from 'rxjs/operators';
 export class ResourceTableCard {
   private resourceService = inject(ResourceService);
   private errorHandlerService = inject(ErrorHandlerService);
+  protected instancePermissionsStore = inject(InstancePermissionsStore);
   private destroyRef = inject(DestroyRef);
 
   LuigiClient = input.required<LuigiClient>();
@@ -72,6 +87,9 @@ export class ResourceTableCard {
     viewChild.required<DeclarativeTableCard<Resource>>(DeclarativeTableCard);
 
   resources = signal<Resource[]>([]);
+  tableResources = computed(() =>
+    this.resources().map((r) => ({ ...r, id: this.generateResourceId(r) })),
+  );
   resourceDefinition = computed(() => this.context().resourceDefinition);
   hasUiCreateViewFields = computed(
     () => !!this.resourceDefinition()?.ui?.createView?.fields?.length,
@@ -96,7 +114,6 @@ export class ResourceTableCard {
 
     return columns;
   });
-
   totalItemsCount = computed(
     () => this.resources().length + this.remainingItemCount(),
   );
@@ -104,6 +121,9 @@ export class ResourceTableCard {
   remainingItemCount = signal<number>(0);
   hasMore = signal<boolean>(false);
   resourceVersion = signal<string | undefined>(undefined);
+  loading = signal<boolean>(false);
+  protected listError = signal<TableErrorConfig | null>(null);
+  protected watchError = signal<TableErrorConfig | null>(null);
 
   private createFieldErrors = signal<FormFieldErrors>({});
   createFormState = computed<TableCardFormState>(() => ({
@@ -112,7 +132,11 @@ export class ResourceTableCard {
 
   createFormFields = computed(() => {
     let fields = this.resourceDefinition()?.ui?.createView?.fields || [];
-    if (this.hasUiCreateViewFields() && this.isNamespaced()) {
+    if (
+      this.hasUiCreateViewFields() &&
+      this.isNamespaced() &&
+      !this.resourceService.getNamespace(this.context())
+    ) {
       fields = [
         ...fields,
         {
@@ -127,43 +151,95 @@ export class ResourceTableCard {
     return fields;
   });
 
-  config = computed<TableCardConfig>(() => {
+  config = computed<TableCardConfig<Resource>>(() => {
     return {
+      header: this.resourceDefinition()?.entityCollection,
       tableConfig: {
         fields: this.columns(),
         totalItemsCount: this.totalItemsCount(),
         paginationLimit: this.paginationLimit(),
         hasMore: this.hasMore(),
       },
-      ...(this.hasUiCreateViewFields() && {
-        createResourceFormConfig: {
-          fields: this.toFormFields(this.createFormFields()),
-        },
-      }),
+      ...(this.hasUiCreateViewFields() &&
+        this.canDo('create') && {
+          createResourceFormConfig: {
+            fields: () =>
+              toFormFields(this.createFormFields(), {
+                disabled: (field) => false,
+                resolveDynamicValues: (field) =>
+                  this.resolveDynamicValues(field),
+              }),
+          },
+        }),
+      deleteResourceConfirmationConfig: (r) => this.getDeleteConfig(r),
     };
   });
 
   private isNamespaced = computed(() => isNamespacedResource(this.context()));
   private currentContinueToken: string | undefined = undefined;
-  private isLoadingList = false;
+  private listSubscription?: Subscription;
+  private lastListWasInitialLoad = true;
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       this.currentContinueToken = undefined;
+      this.resources.set([]);
+      this.resourceVersion.set(undefined);
+      this.remainingItemCount.set(0);
+      this.hasMore.set(false);
+      this.listError.set(null);
+      this.watchError.set(null);
       this.list(true);
+      onCleanup(() => this.listSubscription?.unsubscribe());
     });
 
     effect((onCleanup) => {
       const version = this.resourceVersion();
       if (!version) return;
+      if (untracked(this.watchError)) return;
+      if (!this.canDo('watch')) return;
       const sub = this.subscribeToResourceChange(version);
       onCleanup(() => sub.unsubscribe());
     });
+
+    effect(() => {
+      const rows = this.resources();
+      const rd = this.resourceDefinition();
+
+      if (!rd?.permissionsDefinition?.entityActions.length || !rows.length) {
+        return;
+      }
+
+      const namespaced = this.isNamespaced();
+      const instances = rows.map((r) => ({
+        name: r.metadata.name,
+        namespace: namespaced ? r.metadata.namespace : undefined,
+      }));
+      this.instancePermissionsStore.sync(
+        this.context(),
+        rd.permissionsDefinition!,
+        instances,
+      );
+    });
+  }
+
+  private async resolveDynamicValues(
+    field: PlatformMeshFieldDefinition,
+  ): Promise<string[] | undefined> {
+    const def = field.dynamicValuesDefinition;
+    if (!def) return undefined;
+    const resources = await firstValueFrom(
+      this.resourceService.list(def.operation, def.gqlQuery, this.context()),
+    );
+    return (resources as Resource[])
+      .map((r) => getValueByPath(r, def.value) as string)
+      .filter(Boolean);
   }
 
   private subscribeToResourceChange(version: string) {
     const fields = this.getListQueryFields();
-    const resourceDefinition = this.context().resourceDefinition!;
+    const context = this.context();
+    const resourceDefinition = context.resourceDefinition!;
     const queryOperation = buildResourcePath({
       apiGroup: resourceDefinition.apiGroup,
       version: resourceDefinition.version,
@@ -174,20 +250,22 @@ export class ResourceTableCard {
       .resourceChangeSubscription(
         queryOperation,
         fields,
-        this.context(),
+        context,
         version,
         false,
       )
       .subscribe({
         next: (value) => {
-          if (!value) return;
+          if (!value || context !== this.context()) return;
           this.mergeResourcesWithSubscriptionResult(value);
         },
-        error: (_error) => {
-          this.LuigiClient().uxManager().showAlert({
-            text: 'Error while updating list with new data. To see new updates, refresh the page.',
-            type: 'error',
-          });
+        error: (error) => {
+          if (context !== this.context()) return;
+          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
+            this.errorHandlerService.handleError(error);
+          } else {
+            this.watchError.set(this.mapError(error));
+          }
         },
       });
   }
@@ -209,34 +287,43 @@ export class ResourceTableCard {
   }
 
   list(isInitialLoad: boolean = false) {
-    if (this.isLoadingList) return;
-    this.isLoadingList = true;
+    if (!this.canDo('list')) return;
+    if (untracked(this.loading)) return;
+    this.lastListWasInitialLoad = isInitialLoad;
+    this.listError.set(null);
+    this.loading.set(true);
 
     const fields = this.getListQueryFields();
     const resourceDefinition = this.getResourceDefinition();
+    const context = this.context();
     const queryOperation = buildResourcePath({
       apiGroup: resourceDefinition.apiGroup,
       version: resourceDefinition.version,
       entity: resourceDefinition.entityCollection,
     }) as string;
 
-    this.resourceService
-      .list(queryOperation, fields, this.context(), false, {
-        limit: this.paginationLimit(),
-        continue: this.currentContinueToken,
+    this.listSubscription = this.resourceService
+      .list(queryOperation, fields, context, {
+        pagination: {
+          limit: this.paginationLimit(),
+          continue: this.currentContinueToken,
+        },
       })
       .pipe(
-        finalize(() => (this.isLoadingList = false)),
+        finalize(() => {
+          this.loading.set(false);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (result: ResourceListResult) => {
+          if (context !== this.context()) return;
           if (isInitialLoad) {
             this.resources.set(result.items ?? []);
           } else {
             this.resources.update((values) => {
-              const map = new Map(values.map((i) => [i.metadata.name, i]));
-              (result.items ?? []).forEach((i) => map.set(i.metadata.name, i));
+              const map = new Map(values.map((i) => [i.id, i]));
+              (result.items ?? []).forEach((i) => map.set(i.id, i));
               return [...map.values()];
             });
           }
@@ -246,9 +333,30 @@ export class ResourceTableCard {
           this.remainingItemCount.set(result.remainingItemCount || 0);
         },
         error: (error) => {
-          this.errorHandlerService.handleError(error);
+          if (context !== this.context()) return;
+          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
+            this.errorHandlerService.handleError(error);
+          } else {
+            this.listError.set(this.mapError(error));
+          }
         },
       });
+  }
+
+  retryList() {
+    if (untracked(this.loading)) return;
+    if (untracked(this.watchError)) {
+      this.currentContinueToken = undefined;
+      this.resourceVersion.set(undefined);
+      this.hasMore.set(false);
+      this.remainingItemCount.set(0);
+      this.watchError.set(null);
+      this.list(true);
+      return;
+    }
+    if (untracked(this.listError)) {
+      this.list(this.lastListWasInitialLoad);
+    }
   }
 
   private mergeResourcesWithSubscriptionResult(
@@ -256,10 +364,17 @@ export class ResourceTableCard {
   ) {
     this.resources.set(
       mergeListWithSubscriptionResult(this.resources(), subscriptionResult, {
-        getItemKey: (item) => item.metadata?.name,
+        getItemKey: (item) => item.id,
         mapSubscriptionObjectToItem: (object) => object,
       }),
     );
+  }
+
+  private mapError(error: any): TableErrorConfig {
+    return {
+      message: error.message,
+      withRetryButton: true,
+    };
   }
 
   navigateToResource(resource: Resource) {
@@ -274,9 +389,18 @@ export class ResourceTableCard {
       throw new Error('Resource name is not defined');
     }
 
+    if (this.isNamespaced() && !resource.metadata.namespace) {
+      this.LuigiClient().uxManager().showAlert({
+        text: 'Resource namespace is not known',
+        type: 'error',
+      });
+      throw new Error('Resource namespace is not defined');
+    }
+
     addSearchParams({
       namespace: this.isNamespaced() ? resource.metadata.namespace : undefined,
     });
+
     this.LuigiClient().linkManager().navigate(resource.metadata.name);
   }
 
@@ -284,7 +408,7 @@ export class ResourceTableCard {
     executeButtonAction(this.LuigiClient(), event.field, event.resource);
   }
 
-  onCreateFieldChange(event: FormFieldChangeEvent): void {
+  async onCreateFieldChange(event: FormFieldChangeEvent) {
     const name = event.fieldProperty;
     const value = String(event.value ?? '').trim();
     let error: string | null = null;
@@ -296,7 +420,7 @@ export class ResourceTableCard {
         error = K8S_NAME_ERROR;
       }
     } else {
-      const field = this.toFormFields(this.createFormFields()).find(
+      const field = (await toFormFields(this.createFormFields())).find(
         (f) => f.name === name,
       );
       if (field?.required && !value) {
@@ -309,8 +433,12 @@ export class ResourceTableCard {
 
   onCreateSubmit(value: Resource): void {
     const resourceDefinition = this.getResourceDefinition();
+    const expanded = expandCollectionEntries(
+      value as Record<string, unknown>,
+      this.createFormFields(),
+    ) as Resource;
     this.resourceService
-      .create(value, resourceDefinition, this.context())
+      .create(expanded, resourceDefinition, this.context())
       .subscribe({
         next: (result) => {
           this.createFieldErrors.set({});
@@ -320,30 +448,18 @@ export class ResourceTableCard {
       });
   }
 
-  private toFormFields(fields: FieldDefinition[]): FormFieldDefinition[] {
-    return (fields || []).map((field) => {
-      if (typeof field.property !== 'string') {
-        throw new Error(
-          `Form field property must be a string, got: ${JSON.stringify(field.property)}`,
-        );
-      }
-
-      const formField: FormFieldDefinition = {
-        name: field.property,
-        label: field.label,
-        required: field.required,
-        values: field.values as string[] | undefined,
-      };
-
-      if (
-        field.required ||
-        field.property === ResourceFieldNames.MetadataName
-      ) {
-        formField.validation = 'onChange';
-      }
-
-      return formField;
-    });
+  delete(resource: Resource): void {
+    this.resourceService
+      .delete(resource, this.getResourceDefinition(), this.context())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.tableCard().closeDeleteDialog();
+        },
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
+      });
   }
 
   private getListQueryFields() {
@@ -364,5 +480,40 @@ export class ResourceTableCard {
       throw new Error('Resource definition is not defined');
     }
     return resourceDefinition;
+  }
+
+  private generateResourceId(resource: Resource): string {
+    const resourceDefinition = this.getResourceDefinition();
+
+    return permissionKey({
+      resource: resourceDefinition.permissionsDefinition?.resource,
+      name: resource.metadata.name,
+      namespace: resource.metadata.namespace,
+    });
+  }
+
+  private canDo(verb: string): boolean {
+    return resourceActionAllowed(
+      this.context().portalPermissions,
+      this.resourceDefinition()?.permissionsDefinition?.resource,
+      verb,
+    );
+  }
+
+  private getDeleteConfig(
+    resource: Resource,
+  ): DeleteResourceConfirmationConfig {
+    const resourceDefinition = this.getResourceDefinition();
+    const name = resource.metadata?.name?.toLowerCase() ?? '';
+    return {
+      title: `Delete ${name}`,
+      message: `<p>Are you sure you want to delete ${resourceDefinition?.entity} <b>${name}</b>?</p>
+        <p class="dialog__message--critical">This action <b>cannot</b> be undone.</p>
+        <p>Please type <b>${name}</b> to confirm:</p>`,
+      confirmationText: name,
+      confirmationPlaceholder: 'Type name',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+    };
   }
 }
