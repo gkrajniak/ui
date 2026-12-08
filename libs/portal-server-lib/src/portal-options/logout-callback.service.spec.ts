@@ -137,7 +137,7 @@ describe('PMLogoutService', () => {
         post_logout_redirect_uri: 'https://example.com',
       },
     } as unknown as Request;
-    const result = (service as any).logoutWithIdToken(
+    const result = service['logoutWithIdToken'](
       request,
       'https://kc/logout',
       'client-id',
@@ -152,7 +152,7 @@ describe('PMLogoutService', () => {
       query: { post_logout_redirect_uri: 'https://example.com' },
     } as unknown as Request;
 
-    const result = (service as any).logoutWithIdToken(
+    const result = service['logoutWithIdToken'](
       request,
       'https://kc/logout',
       'client-id',
@@ -167,7 +167,7 @@ describe('PMLogoutService', () => {
   it('logoutWithIdToken should omit an absent post logout redirect uri', () => {
     const request = { query: {} } as unknown as Request;
 
-    const result = (service as any).logoutWithIdToken(
+    const result = service['logoutWithIdToken'](
       request,
       'https://kc/logout',
       'client-id',

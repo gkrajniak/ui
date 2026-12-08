@@ -2,6 +2,7 @@ import { RequestContext } from '../pm-request-context-provider.js';
 import { PermissionsProxyService } from '../services/permissions/permissions-proxy.service.js';
 import { ContentConfigurationServiceProvidersService } from './content-configuration-service-providers.service.js';
 import { welcomeNodeConfig } from './models/welcome-node-config.js';
+import { LuigiNode } from '@openmfp/portal-server-lib';
 import { GraphQLClient } from 'graphql-request';
 import type { Mock, Mocked } from 'vitest';
 
@@ -31,7 +32,7 @@ describe('ContentConfigurationServiceProvidersService', () => {
     service = new ContentConfigurationServiceProvidersService(
       permissionsProxyService,
     );
-    mockClient = new GraphQLClient('') as any;
+    mockClient = new GraphQLClient('') as Mocked<GraphQLClient>;
     (GraphQLClient as Mock).mockImplementation(function () {
       return mockClient;
     });
@@ -104,24 +105,16 @@ describe('ContentConfigurationServiceProvidersService', () => {
   );
 
   it('throws if context organization is missing', async () => {
-    const badContext = { ...context, organization: undefined } as any;
+    const badContext = {
+      ...context,
+      organization: undefined,
+    } as unknown as RequestContext;
     await expect(
       service.getServiceProviders('token', ['entity'], badContext),
     ).rejects.toThrow('Context with organization is required');
   });
 
   it('returns welcome node config when on the base domain', async () => {
-    context.isSubDomain = false;
-    const result = await service.getServiceProviders(
-      'token',
-      ['entity'],
-      context,
-    );
-
-    expect(result).toEqual(welcomeNodeConfig);
-  });
-
-  it('throws if context organization is missing', async () => {
     context.isSubDomain = false;
     const result = await service.getServiceProviders(
       'token',
@@ -369,11 +362,14 @@ describe('ContentConfigurationServiceProvidersService', () => {
       context,
     );
 
-    const childNode =
-      result.rawServiceProviders[0].contentConfiguration[0].luigiConfigFragment
-        .data.nodes[0].children[0];
+    const [contentConfiguration] =
+      result.rawServiceProviders[0].contentConfiguration ?? [];
+    const childNode = (
+      contentConfiguration.luigiConfigFragment.data.nodes[0]
+        .children as LuigiNode[]
+    )[0];
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(childNode.pathSegment).toBe(':2_core_platform-mesh_io_accountId');
   });
 

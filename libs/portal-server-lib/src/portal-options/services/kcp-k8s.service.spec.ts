@@ -1,6 +1,12 @@
 import { K8sRequestContext, K8sResourceDescriptor } from '../models/k8s.js';
 import { KcpKubernetesService } from './kcp-k8s.service.js';
 import type { Request } from 'express';
+import type { Mock } from 'vitest';
+
+interface MiddlewareRequestContext {
+  setUrl: Mock;
+  setHeaderParam?: Mock;
+}
 
 const mockListClusterCustomObject = vi.fn();
 const mockReadNamespacedSecret = vi.fn();
@@ -40,7 +46,7 @@ vi.mock('../utils/domain.js', () => ({
 
 vi.mock('@kubernetes/client-node/dist/gen/middleware.js', () => ({
   PromiseMiddlewareWrapper: class {
-    constructor(public options: any) {}
+    constructor(public options: unknown) {}
   },
 }));
 
@@ -181,8 +187,8 @@ describe('KcpKubernetesService', () => {
     it('builds URL with organization and account from query', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc-1' } as any,
-        headers: { host: 'kcp.api.example.com' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc-1' },
+        headers: { host: 'kcp.api.example.com' },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -196,8 +202,8 @@ describe('KcpKubernetesService', () => {
       process.env.KCP_URL = 'https://my.com:6676';
 
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc-1' } as any,
-        headers: { host: 'kcp.api.example.com' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc-1' },
+        headers: { host: 'kcp.api.example.com' },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -209,8 +215,8 @@ describe('KcpKubernetesService', () => {
     it('omits port for standard port 80', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
-        headers: { host: 'kcp.api.example.com:80' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
+        headers: { host: 'kcp.api.example.com:80' },
       });
       expect(svc.getKcpWorkspacePublicUrl(req)).toBe(
         'https://kcp.api.example.com/clusters/root:orgs:org-1:acc',
@@ -220,11 +226,11 @@ describe('KcpKubernetesService', () => {
     it('omits port for standard port 443', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
         headers: {
           'x-forwarded-port': '443',
           host: 'kcp.api.example.com',
-        } as any,
+        },
       });
       expect(svc.getKcpWorkspacePublicUrl(req)).toBe(
         'https://kcp.api.example.com/clusters/root:orgs:org-1:acc',
@@ -234,8 +240,8 @@ describe('KcpKubernetesService', () => {
     it('omits port when no port provided', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
-        headers: { host: 'kcp.api.example.com' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
+        headers: { host: 'kcp.api.example.com' },
       });
       expect(svc.getKcpWorkspacePublicUrl(req)).toBe(
         'https://kcp.api.example.com/clusters/root:orgs:org-1:acc',
@@ -245,11 +251,11 @@ describe('KcpKubernetesService', () => {
     it('appends non-standard port from x-forwarded-port', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
         headers: {
           'x-forwarded-port': '8443',
           host: 'kcp.api.example.com',
-        } as any,
+        },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -261,11 +267,11 @@ describe('KcpKubernetesService', () => {
     it('handles x-forwarded-port as array', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
         headers: {
           'x-forwarded-port': ['9000', '8000'],
           host: 'kcp.api.example.com',
-        } as any,
+        },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -277,8 +283,8 @@ describe('KcpKubernetesService', () => {
     it('falls back to port from host header when x-forwarded-port not present', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
-        headers: { host: 'kcp.api.example.com:3000' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
+        headers: { host: 'kcp.api.example.com:3000' },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -291,8 +297,8 @@ describe('KcpKubernetesService', () => {
       process.env.FRONTEND_PORT = '4200';
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
-        headers: { host: 'kcp.api.example.com' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
+        headers: { host: 'kcp.api.example.com' },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -305,11 +311,11 @@ describe('KcpKubernetesService', () => {
       process.env.FRONTEND_PORT = '5000';
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: { 'core_platform-mesh_io_account': 'acc' } as any,
+        query: { 'core_platform-mesh_io_account': 'acc' },
         headers: {
           'x-forwarded-port': '8080',
           host: 'kcp.api.example.com',
-        } as any,
+        },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -321,8 +327,8 @@ describe('KcpKubernetesService', () => {
     it('builds URL without account when not in query', () => {
       const svc = new KcpKubernetesService();
       const req = makeReq({
-        query: {} as any,
-        headers: { host: 'kcp.api.example.com' } as any,
+        query: {},
+        headers: { host: 'kcp.api.example.com' },
       });
 
       const url = svc.getKcpWorkspacePublicUrl(req);
@@ -369,7 +375,7 @@ describe('KcpKubernetesService', () => {
         'core_platform-mesh_io_account': 'acc1',
       };
 
-      let postResult: any;
+      let postResult: unknown;
       mockListClusterCustomObject.mockImplementation(async (_gvr, options) => {
         const middleware = options.middleware[0];
         const mockContext = {
@@ -398,7 +404,7 @@ describe('KcpKubernetesService', () => {
         'core_platform-mesh_io_account': 'acc1',
       };
 
-      let capturedContext: any;
+      let capturedContext: MiddlewareRequestContext | undefined;
       mockListClusterCustomObject.mockImplementation(
         async (gvrParam, options) => {
           const middleware = options.middleware[0];
@@ -413,7 +419,7 @@ describe('KcpKubernetesService', () => {
 
       await svc.listClusterCustomObject(gvr, context);
 
-      expect(capturedContext.setUrl).toHaveBeenCalledWith(
+      expect(capturedContext?.setUrl).toHaveBeenCalledWith(
         'https://kcp.example.com/clusters/root:orgs:org1:acc1/apis/batch/v1/jobs/test-job',
       );
     });
@@ -430,7 +436,7 @@ describe('KcpKubernetesService', () => {
         organization: 'org2',
       };
 
-      let capturedContext: any;
+      let capturedContext: MiddlewareRequestContext | undefined;
       mockListClusterCustomObject.mockImplementation(
         async (gvrParam, options) => {
           const middleware = options.middleware[0];
@@ -445,7 +451,7 @@ describe('KcpKubernetesService', () => {
 
       await svc.listClusterCustomObject(gvr, context);
 
-      expect(capturedContext.setUrl).toHaveBeenCalledWith(
+      expect(capturedContext?.setUrl).toHaveBeenCalledWith(
         'https://kcp.example.com/clusters/root:orgs:org2/apis/core/v1/pods/my-pod',
       );
     });
@@ -491,7 +497,7 @@ describe('KcpKubernetesService', () => {
       };
       const token = 'my-secret-token';
 
-      let capturedContext: any;
+      let capturedContext: MiddlewareRequestContext | undefined;
       mockListClusterCustomObject.mockImplementation(
         async (gvrParam, options) => {
           const middleware = options.middleware[0];
@@ -511,7 +517,7 @@ describe('KcpKubernetesService', () => {
         token,
       );
 
-      expect(capturedContext.setHeaderParam).toHaveBeenCalledWith(
+      expect(capturedContext?.setHeaderParam).toHaveBeenCalledWith(
         'Authorization',
         'Bearer my-secret-token',
       );
@@ -530,7 +536,7 @@ describe('KcpKubernetesService', () => {
         'core_platform-mesh_io_account': 'rbac-acc',
       };
 
-      let capturedContext: any;
+      let capturedContext: MiddlewareRequestContext | undefined;
       mockListClusterCustomObject.mockImplementation(
         async (gvrParam, options) => {
           const middleware = options.middleware[0];
@@ -550,7 +556,7 @@ describe('KcpKubernetesService', () => {
         'token',
       );
 
-      expect(capturedContext.setUrl).toHaveBeenCalledWith(
+      expect(capturedContext?.setUrl).toHaveBeenCalledWith(
         'https://kcp.example.com/services/contentconfigurations/clusters/root:orgs:rbac-org:rbac-acc/apis/rbac.authorization.k8s.io/v1/roles',
       );
     });
@@ -615,7 +621,7 @@ describe('KcpKubernetesService', () => {
     it('uses correct workspace URL in middleware', async () => {
       const svc = new KcpKubernetesService();
 
-      let capturedContext: any;
+      let capturedContext: MiddlewareRequestContext | undefined;
       mockReadNamespacedSecret.mockImplementation(async (params, options) => {
         const middleware = options.middleware[0];
         const mockContext = {
@@ -632,7 +638,7 @@ describe('KcpKubernetesService', () => {
 
       await svc.getClientSecret('portal-client-secret-url-org-url-org');
 
-      expect(capturedContext.setUrl).toHaveBeenCalledWith(
+      expect(capturedContext?.setUrl).toHaveBeenCalledWith(
         'https://kcp.example.com/clusters/root:orgs/api/v1/namespaces/default/secrets/portal-client-secret-url-org-url-org',
       );
     });
@@ -641,7 +647,7 @@ describe('KcpKubernetesService', () => {
       const svc = new KcpKubernetesService();
       const orgName = 'post-org';
 
-      let postResult: any;
+      let postResult: unknown;
       mockReadNamespacedSecret.mockImplementation(async (_params, options) => {
         const middleware = options.middleware[0];
         const mockContext = {

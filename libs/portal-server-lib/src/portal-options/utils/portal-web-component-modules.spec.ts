@@ -154,7 +154,7 @@ describe('normalizePortalWebComponentModules', () => {
     'preserves explicitly configured type %o',
     (type) => {
       const config = configuration([
-        node({ webcomponent: { selfRegistered: true, type } }),
+        node({ webcomponent: { selfRegistered: true, type } } as LuigiNode),
       ]);
       normalizePortalWebComponentModules(config);
       expect(config.luigiConfigFragment.data.nodes[0].webcomponent).toEqual({
@@ -260,9 +260,11 @@ describe('normalizePortalWebComponentModules', () => {
     { luigiConfigFragment: {} },
     { luigiConfigFragment: { data: { nodes: null } } },
   ])('ignores absent node structures %o', (value) => {
-    expect(() =>
-      normalizePortalWebComponentModules(value as ContentConfiguration),
-    ).not.toThrow();
+    expect(() => {
+      normalizePortalWebComponentModules(
+        value as unknown as ContentConfiguration,
+      );
+    }).not.toThrow();
   });
 
   it('preserves malformed scalar nodes without reading their properties', () => {

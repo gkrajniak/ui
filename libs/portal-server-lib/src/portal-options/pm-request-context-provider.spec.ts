@@ -1,7 +1,7 @@
 import { PMRequestContextProvider } from './pm-request-context-provider.js';
 import { getOrganization } from './utils/domain.js';
 import { PortalContextProviderImpl } from '@openmfp/portal-server-lib';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { Mock } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -49,7 +49,7 @@ describe('PMRequestContextProvider', () => {
       query: { account: 'acc-123', extra: '1' },
       hostname: 'org1.example.com',
     } as unknown as Request;
-    const res = new Response();
+    const res = {} as Response;
 
     const result = await provider.getContextValues(req, res);
 

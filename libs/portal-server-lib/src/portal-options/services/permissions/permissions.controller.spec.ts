@@ -7,6 +7,7 @@ import { PermissionsController } from './permissions.controller.js';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HeaderParserService } from '@openmfp/portal-server-lib';
+import type { Request } from 'express';
 import type { Mocked } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 

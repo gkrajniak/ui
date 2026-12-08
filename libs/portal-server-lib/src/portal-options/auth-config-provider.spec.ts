@@ -8,6 +8,14 @@ import type { Request } from 'express';
 import type { Mocked } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+type OIDC = Awaited<ReturnType<DiscoveryService['getOIDC']>>;
+interface AuthConfigErrorResponse {
+  message: string;
+  error: string;
+}
+
+const failedOidcDiscovery = null as unknown as OIDC;
+
 vi.mock('@kubernetes/client-node', () => {
   const mockReadNamespacedSecret = vi.fn();
   class KubeConfig {
@@ -154,7 +162,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should fall back to default auth URLs when OIDC discovery fails', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
 
       const mockIdpConfig: IdentityProviderConfiguration = {
         status: {
@@ -181,7 +189,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should throw HttpException when oauthServerUrl is missing', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.AUTH_SERVER_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -209,7 +217,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should throw HttpException when oauthTokenUrl is missing', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.TOKEN_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -278,7 +286,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should include error details in HttpException', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.AUTH_SERVER_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -297,16 +305,17 @@ describe('PMAuthConfigProvider', () => {
       );
       kcpKubernetesService.getClientSecret.mockResolvedValue('secret-org1');
 
-      try {
-        await provider.getAuthConfig(mockRequest);
-        expect.fail('Should have thrown HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        const response = (error as HttpException).getResponse() as any;
-        expect(response.message).toBe('Default auth configuration incomplete.');
-        expect(response.error).toContain("oauthServerUrl: ''");
-        expect(response.error).toContain('has client secret: true');
-      }
+      const error = await provider
+        .getAuthConfig(mockRequest)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      const response = (
+        error as HttpException
+      ).getResponse() as AuthConfigErrorResponse;
+      expect(response.message).toBe('Default auth configuration incomplete.');
+      expect(response.error).toContain("oauthServerUrl: ''");
+      expect(response.error).toContain('has client secret: true');
     });
 
     it('should call getDiscoveryEndpoint with request', async () => {
@@ -437,7 +446,7 @@ describe('PMAuthConfigProvider', () => {
         token_endpoint: undefined,
         issuer: undefined,
         end_session_endpoint: undefined,
-      } as any);
+      } as unknown as OIDC);
 
       const mockIdpConfig: IdentityProviderConfiguration = {
         status: {
@@ -476,15 +485,19 @@ describe('PMAuthConfigProvider', () => {
       kcpKubernetesService.listClusterCustomObject.mockResolvedValue(
         mockIdpConfig,
       );
-      kcpKubernetesService.getClientSecret.mockResolvedValue(null as any);
+      kcpKubernetesService.getClientSecret.mockResolvedValue(
+        null as unknown as string,
+      );
 
-      try {
-        await provider.getAuthConfig(mockRequest);
-        expect.fail('Should have thrown');
-      } catch (error) {
-        const response = (error as HttpException).getResponse() as any;
-        expect(response.error).toContain('has client secret: false');
-      }
+      const error = await provider
+        .getAuthConfig(mockRequest)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      const response = (
+        error as HttpException
+      ).getResponse() as AuthConfigErrorResponse;
+      expect(response.error).toContain('has client secret: false');
     });
   });
 

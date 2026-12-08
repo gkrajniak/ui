@@ -2,7 +2,7 @@ import { PMPortalContextService } from './pm-portal-context.service.js';
 import { KcpKubernetesService } from './services/kcp-k8s.service.js';
 import { getOrganization } from './utils/domain.js';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import type { Request, Response } from 'express';
 import process from 'node:process';
 import type { Mocked } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -36,7 +36,8 @@ describe('PMPortalContextService', () => {
   let service: PMPortalContextService;
   let kcpKubernetesServiceMock: Mocked<KcpKubernetesService>;
   const mockedGetDomainAndOrganization = vi.mocked(getOrganization);
-  let mockRequest: any;
+  let mockRequest: { hostname: string };
+  const mockResponse = {} as Response;
 
   beforeEach(async () => {
     kcpKubernetesServiceMock = mock();
@@ -55,7 +56,7 @@ describe('PMPortalContextService', () => {
       hostname: 'test.example.com',
     };
 
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockReturnValue(undefined);
   });
 
   afterEach(() => {
@@ -73,7 +74,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {},
     );
 
@@ -85,7 +86,7 @@ describe('PMPortalContextService', () => {
   it('should return empty context when no environment variables match prefix', async () => {
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {},
     );
 
@@ -99,7 +100,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {
         crdGatewayApiUrl:
           'https://${org-subdomain}api.example.com/${org-name}/graphql',
@@ -122,7 +123,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       { iamServiceApiUrl: 'https://${org-subdomain}example.com/iam/graphql' },
     );
 
@@ -138,7 +139,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {
         crdGatewayApiUrl:
           'https://${org-subdomain}api.example.com/${org-name}/graphql',
@@ -153,7 +154,7 @@ describe('PMPortalContextService', () => {
   it('should handle undefined crdGatewayApiUrl gracefully', async () => {
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       { otherKey: 'value' },
     );
 

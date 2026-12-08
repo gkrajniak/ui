@@ -1,10 +1,11 @@
-import { K8sRequestContext, K8sResourceDescriptor } from '../models/k8s.js';
+import { K8sResourceDescriptor } from '../models/k8s.js';
+import { RequestContext } from '../pm-request-context-provider.js';
 import { KcpKubernetesService } from '../services/kcp-k8s.service.js';
 import { PermissionsProxyService } from '../services/permissions/permissions-proxy.service.js';
 import { KubernetesServiceProvidersService } from './kubernetes-service-providers.service.js';
 import { welcomeNodeConfig } from './models/welcome-node-config.js';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
+import { ContentConfiguration, LuigiNode } from '@openmfp/portal-server-lib';
 import type { Mocked } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -40,10 +41,10 @@ describe('KubernetesServiceProvidersService', () => {
 
   const mockToken = 'test-token-123';
   const mockEntities = ['test-entity'];
-  const mockContext: K8sRequestContext = {
+  const mockContext: RequestContext = {
     organization: 'test-org',
     isSubDomain: true,
-  } as K8sRequestContext;
+  };
 
   beforeEach(async () => {
     kcpKubernetesServiceMock = mock<KcpKubernetesService>();
@@ -151,7 +152,11 @@ describe('KubernetesServiceProvidersService', () => {
 
     it('should throw error when token is null', async () => {
       await expect(
-        service.getServiceProviders(null as any, mockEntities, mockContext),
+        service.getServiceProviders(
+          null as unknown as string,
+          mockEntities,
+          mockContext,
+        ),
       ).rejects.toThrow('Token is required');
     });
 
@@ -171,7 +176,10 @@ describe('KubernetesServiceProvidersService', () => {
     });
 
     it('should throw error when organization is null', async () => {
-      const context = { isSubDomain: true, organization: null } as any;
+      const context = {
+        isSubDomain: true,
+        organization: null,
+      } as unknown as RequestContext;
 
       await expect(
         service.getServiceProviders(mockToken, mockEntities, context),
@@ -182,7 +190,7 @@ describe('KubernetesServiceProvidersService', () => {
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
         {
           items: null,
-        } as any,
+        },
       );
 
       const result = await service.getServiceProviders(
@@ -196,7 +204,7 @@ describe('KubernetesServiceProvidersService', () => {
 
     it('should return empty array when items is undefined', async () => {
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        {} as any,
+        {},
       );
 
       const result = await service.getServiceProviders(
@@ -230,7 +238,7 @@ describe('KubernetesServiceProvidersService', () => {
       };
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        mockResponse as any,
+        mockResponse,
       );
 
       const result = await service.getServiceProviders(
@@ -270,7 +278,7 @@ describe('KubernetesServiceProvidersService', () => {
       };
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        mockResponse as any,
+        mockResponse,
       );
 
       const result = await service.getServiceProviders(
@@ -311,7 +319,7 @@ describe('KubernetesServiceProvidersService', () => {
       };
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        mockResponse as any,
+        mockResponse,
       );
 
       const result = await service.getServiceProviders(
@@ -351,7 +359,7 @@ describe('KubernetesServiceProvidersService', () => {
       };
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        mockResponse as any,
+        mockResponse,
       );
 
       const result = await service.getServiceProviders(
@@ -374,7 +382,7 @@ describe('KubernetesServiceProvidersService', () => {
     it('should call kubernetes service with correct GVR', async () => {
       const mockResponse = { items: [] };
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
-        mockResponse as any,
+        mockResponse,
       );
 
       await service.getServiceProviders(mockToken, mockEntities, mockContext);
@@ -396,10 +404,10 @@ describe('KubernetesServiceProvidersService', () => {
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace
         .mockRejectedValueOnce(error)
-        .mockResolvedValueOnce(mockResponse as any);
+        .mockResolvedValueOnce(mockResponse);
 
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      vi.spyOn(console, 'log').mockReturnValue(undefined);
       vi.spyOn(global, 'setTimeout');
 
       await service.getServiceProviders(mockToken, mockEntities, mockContext);
@@ -418,10 +426,10 @@ describe('KubernetesServiceProvidersService', () => {
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace
         .mockRejectedValueOnce(error)
-        .mockResolvedValueOnce(mockResponse as any);
+        .mockResolvedValueOnce(mockResponse);
 
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      vi.spyOn(console, 'log').mockReturnValue(undefined);
 
       await service.getServiceProviders(mockToken, mockEntities, mockContext);
 
@@ -438,9 +446,7 @@ describe('KubernetesServiceProvidersService', () => {
         error,
       );
 
-      const consoleSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'error').mockReturnValue(undefined);
 
       await service.getServiceProviders(mockToken, mockEntities, mockContext);
 
@@ -455,7 +461,7 @@ describe('KubernetesServiceProvidersService', () => {
         error,
       );
 
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
 
       await service.getServiceProviders(mockToken, mockEntities, mockContext);
 
@@ -484,10 +490,10 @@ describe('KubernetesServiceProvidersService', () => {
 
       kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace
         .mockRejectedValueOnce(error)
-        .mockResolvedValueOnce(mockResponse as any);
+        .mockResolvedValueOnce(mockResponse);
 
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      vi.spyOn(console, 'log').mockReturnValue(undefined);
 
       const result = await service.getServiceProviders(
         mockToken,
@@ -624,11 +630,14 @@ describe('KubernetesServiceProvidersService', () => {
       accountPath: 'acc1',
     });
 
-    const childNode =
-      res.rawServiceProviders[0].contentConfiguration[0].luigiConfigFragment
-        .data.nodes[0].children[0];
+    const [contentConfiguration] =
+      res.rawServiceProviders[0].contentConfiguration ?? [];
+    const childNode = (
+      contentConfiguration.luigiConfigFragment.data.nodes[0]
+        .children as LuigiNode[]
+    )[0];
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(childNode.pathSegment).toBe(':2_core_platform-mesh_io_accountId');
   });
 
