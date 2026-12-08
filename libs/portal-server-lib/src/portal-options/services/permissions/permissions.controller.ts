@@ -1,7 +1,16 @@
-import { Body, Controller, Post, Req, UnauthorizedException } from '@nestjs/common';
-import { HeaderParserService } from '@openmfp/portal-server-lib';
-import { AuthorizationRequest, Permission } from './models/permissions.model.js';
+import {
+  AuthorizationRequest,
+  Permission,
+} from './models/permissions.model.js';
 import { PermissionsProxyService } from './permissions-proxy.service.js';
+import {
+  Body,
+  Controller,
+  Post,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { HeaderParserService } from '@openmfp/portal-server-lib';
 
 @Controller('rest/permissions')
 export class PermissionsController {

@@ -1,5 +1,3 @@
-import { Injectable } from '@nestjs/common';
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
 import { extractResourceDefinitions } from '../../utils/extract-resource-definitions.util.js';
 import { AuthzWebhookService } from './adapters/authz-webhook.service.js';
 import {
@@ -7,6 +5,8 @@ import {
   Permission,
   PermissionsDefinition,
 } from './models/permissions.model.js';
+import { Injectable } from '@nestjs/common';
+import { ContentConfiguration } from '@openmfp/portal-server-lib';
 
 @Injectable()
 export class PermissionsProxyService {

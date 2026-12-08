@@ -47,8 +47,8 @@ export class PMPortalContextService implements PortalContextProvider {
           )
         : url;
 
-    Object.keys(portalContext).map(k=> portalContext[k] = replacePlaceholders(
-      portalContext[k]
-    ))
+    Object.keys(portalContext).map(
+      (k) => (portalContext[k] = replacePlaceholders(portalContext[k])),
+    );
   }
 }

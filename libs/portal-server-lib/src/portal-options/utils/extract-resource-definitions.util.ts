@@ -1,5 +1,5 @@
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
 import { PermissionsDefinition } from '../services/permissions/models/permissions.model.js';
+import { ContentConfiguration } from '@openmfp/portal-server-lib';
 
 export interface ResourceDefinitionLocal {
   entity: string;
@@ -19,8 +19,7 @@ function collectFromNodes(
 ): void {
   for (const node of nodes) {
     const rd = node.context?.['resourceDefinition'] as
-      | ResourceDefinitionLocal
-      | undefined;
+      ResourceDefinitionLocal | undefined;
 
     if (rd?.entity !== undefined && rd.permissionsDefinition !== undefined) {
       const existing = acc.get(rd.entity);

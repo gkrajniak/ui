@@ -1,11 +1,14 @@
-import { UnauthorizedException } from '@nestjs/common';
-import { HeaderParserService } from '@openmfp/portal-server-lib';
-import { Test, TestingModule } from '@nestjs/testing';
-import { mock } from 'vitest-mock-extended';
-import { PermissionsController } from './permissions.controller.js';
+import {
+  AuthorizationRequest,
+  Permission,
+} from './models/permissions.model.js';
 import { PermissionsProxyService } from './permissions-proxy.service.js';
-import { AuthorizationRequest, Permission } from './models/permissions.model.js';
+import { PermissionsController } from './permissions.controller.js';
+import { UnauthorizedException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { HeaderParserService } from '@openmfp/portal-server-lib';
 import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 function makeBody(
   overrides: Partial<AuthorizationRequest> = {},
@@ -67,7 +70,10 @@ describe('PermissionsController', () => {
     it('overrides any token present in the body with the header token', async () => {
       proxyService.checkResourceInstance.mockResolvedValue([]);
 
-      await controller.checkResource(request, makeBody({ token: 'body-token' }));
+      await controller.checkResource(
+        request,
+        makeBody({ token: 'body-token' }),
+      );
 
       const passedReq = proxyService.checkResourceInstance.mock.calls[0][0];
       expect(passedReq.token).toBe('header-token');
@@ -117,8 +123,18 @@ describe('PermissionsController', () => {
 
     it('returns multiple Permission entries from proxy', async () => {
       const permissions: Permission[] = [
-        { resource: 'HttpBin', namespace: 'default', name: 'bin-1', actions: ['get'] },
-        { resource: 'HttpBin', namespace: 'other', name: 'bin-2', actions: ['delete'] },
+        {
+          resource: 'HttpBin',
+          namespace: 'default',
+          name: 'bin-1',
+          actions: ['get'],
+        },
+        {
+          resource: 'HttpBin',
+          namespace: 'other',
+          name: 'bin-2',
+          actions: ['delete'],
+        },
       ];
       proxyService.checkResourceInstance.mockResolvedValue(permissions);
 

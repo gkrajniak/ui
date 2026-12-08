@@ -3,9 +3,9 @@ import { KcpKubernetesService } from './services/kcp-k8s.service.js';
 import { getOrganization } from './utils/domain.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
-import { mock } from 'vitest-mock-extended';
 import process from 'node:process';
 import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 vi.mock('@kubernetes/client-node', () => {
   class KubeConfig {
@@ -103,7 +103,7 @@ describe('PMPortalContextService', () => {
       {
         crdGatewayApiUrl:
           'https://${org-subdomain}api.example.com/${org-name}/graphql',
-        newApiUrl: 'https://${org-subdomain}example.com/${org-name}/service'
+        newApiUrl: 'https://${org-subdomain}example.com/${org-name}/service',
       },
     );
 

@@ -2,8 +2,8 @@ import { PMRequestContextProvider } from './pm-request-context-provider.js';
 import { getOrganization } from './utils/domain.js';
 import { PortalContextProviderImpl } from '@openmfp/portal-server-lib';
 import type { Request } from 'express';
-import { mock } from 'vitest-mock-extended';
 import type { Mock } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 vi.mock('@kubernetes/client-node', () => {
   class KubeConfig {

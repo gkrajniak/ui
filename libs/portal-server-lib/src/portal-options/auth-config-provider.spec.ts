@@ -5,8 +5,8 @@ import * as domainUtils from './utils/domain.js';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { DiscoveryService } from '@openmfp/portal-server-lib';
 import type { Request } from 'express';
-import { mock } from 'vitest-mock-extended';
 import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 vi.mock('@kubernetes/client-node', () => {
   const mockReadNamespacedSecret = vi.fn();
@@ -59,11 +59,9 @@ describe('PMAuthConfigProvider', () => {
       TOKEN_URL_DEFAULT: 'https://default-auth.com/token',
     };
 
-    vi
-      .spyOn(domainUtils, 'getDiscoveryEndpoint')
-      .mockReturnValue(
-        'https://oidc.example.com/.well-known/openid-configuration',
-      );
+    vi.spyOn(domainUtils, 'getDiscoveryEndpoint').mockReturnValue(
+      'https://oidc.example.com/.well-known/openid-configuration',
+    );
     vi.spyOn(domainUtils, 'getOrganization').mockReturnValue('org1');
 
     discoveryService.getOIDC.mockResolvedValue(mockOidcDiscovery);

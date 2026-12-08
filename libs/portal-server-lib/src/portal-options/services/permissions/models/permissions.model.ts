@@ -49,7 +49,9 @@ export interface SubjectAccessReview {
 }
 
 export interface IAuthzService {
-  checkActionsForResource(req: AuthorizationRequest): Promise<Permission[] | undefined>;
+  checkActionsForResource(
+    req: AuthorizationRequest,
+  ): Promise<Permission[] | undefined>;
   checkActionsForInstance(
     req: AuthorizationRequest,
   ): Promise<Permission[] | undefined>;

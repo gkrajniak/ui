@@ -78,8 +78,7 @@ export class KcpKubernetesService {
     account?: string,
     workspacePath?: string,
   ) {
-    const path =
-      workspacePath || buildWorkspacePath([organization, account]);
+    const path = workspacePath || buildWorkspacePath([organization, account]);
     return new URL(`${this.baseUrl.origin}/clusters/${path}`);
   }
 

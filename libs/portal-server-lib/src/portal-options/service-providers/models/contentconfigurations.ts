@@ -7,7 +7,7 @@ export interface ContentConfigurationsResponse {
 }
 
 export interface ContentConfigurationResponse {
-    metadata: { name: string; labels?: Record<string, string>; };
-    spec: { remoteConfiguration?: { url?: string; }; };
-    status: { configurationResult?: string; };
+  metadata: { name: string; labels?: Record<string, string> };
+  spec: { remoteConfiguration?: { url?: string } };
+  status: { configurationResult?: string };
 }

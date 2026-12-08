@@ -1,9 +1,14 @@
+import { buildWorkspacePath } from '../../../utils/build-workspace-path.util.js';
+import {
+  AuthorizationRequest,
+  IAuthzService,
+  Permission,
+  SubjectAccessReview,
+} from '../models/permissions.model.js';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { firstValueFrom } from 'rxjs';
-import { buildWorkspacePath } from '../../../utils/build-workspace-path.util.js';
-import { AuthorizationRequest, IAuthzService, Permission, SubjectAccessReview } from '../models/permissions.model.js';
 
 // Server default for the cluster-path extra key (flag --webhook-cluster-path-key,
 // see rebac-authz-webhook pkg/config/config.go).
@@ -40,7 +45,10 @@ export class AuthzWebhookService implements IAuthzService {
     const clusterPath = buildWorkspacePath([req.organization, req.accountPath]);
 
     const items: SubjectAccessReview[] = [];
-    const correlationMap = new Map<string, { resource: string; verb: string }>();
+    const correlationMap = new Map<
+      string,
+      { resource: string; verb: string }
+    >();
 
     for (const check of req.checks) {
       for (const verb of check.actions) {

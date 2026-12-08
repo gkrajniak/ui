@@ -1,6 +1,6 @@
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
 import { PermissionsDefinition } from '../services/permissions/models/permissions.model.js';
 import { extractResourceDefinitions } from './extract-resource-definitions.util.js';
+import { ContentConfiguration } from '@openmfp/portal-server-lib';
 
 function makeCC(
   nodes: ContentConfiguration['luigiConfigFragment']['data']['nodes'] = [],

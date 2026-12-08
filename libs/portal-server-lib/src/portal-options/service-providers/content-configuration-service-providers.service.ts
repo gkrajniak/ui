@@ -1,10 +1,3 @@
-import { Injectable } from '@nestjs/common';
-import {
-  ContentConfiguration,
-  ServiceProviderResponse,
-  ServiceProviderService,
-} from '@openmfp/portal-server-lib';
-import { GraphQLClient } from 'graphql-request';
 import { RequestContext } from '../pm-request-context-provider.js';
 import { PermissionsProxyService } from '../services/permissions/permissions-proxy.service.js';
 import { processContentConfigurationForAccountHierarchy } from '../utils/account-hierarchy-resolver.js';
@@ -12,6 +5,13 @@ import { normalizePortalWebComponentModules } from '../utils/portal-web-componen
 import { contentConfigurationsQuery } from './contentconfigurations-query.js';
 import { ContentConfigurationQueryResponse } from './models/contentconfigurations.js';
 import { welcomeNodeConfig } from './models/welcome-node-config.js';
+import { Injectable } from '@nestjs/common';
+import {
+  ContentConfiguration,
+  ServiceProviderResponse,
+  ServiceProviderService,
+} from '@openmfp/portal-server-lib';
+import { GraphQLClient } from 'graphql-request';
 
 @Injectable()
 export class ContentConfigurationServiceProvidersService implements ServiceProviderService {
@@ -117,12 +117,13 @@ export class ContentConfigurationServiceProvidersService implements ServiceProvi
             }
           });
 
-      const nodesPermissions = await this.permissionsProxyService.resolvePermissions(
-        token,
-        context.organization,
-        accountPath ?? '',
-        contentConfigurations,
-      );
+      const nodesPermissions =
+        await this.permissionsProxyService.resolvePermissions(
+          token,
+          context.organization,
+          accountPath ?? '',
+          contentConfigurations,
+        );
 
       return {
         rawServiceProviders: [

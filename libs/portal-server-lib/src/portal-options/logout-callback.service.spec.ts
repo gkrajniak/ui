@@ -54,9 +54,7 @@ describe('PMLogoutService', () => {
       clientSecret: 'secret',
       endSessionUrl: 'https://keycloak/logout',
     });
-    (cookiesService.getAuthCookie as Mock).mockReturnValue(
-      'refresh-token',
-    );
+    (cookiesService.getAuthCookie as Mock).mockReturnValue('refresh-token');
     (httpService.post as Mock).mockReturnValue(of({ data: {} }));
 
     await service.handleLogout(mockRequest, mockResponse);
@@ -95,15 +93,12 @@ describe('PMLogoutService', () => {
       clientSecret: 'secret',
       endSessionUrl: 'https://keycloak/logout',
     });
-    (cookiesService.getAuthCookie as Mock).mockReturnValue(
-      'refresh-token',
-    );
+    (cookiesService.getAuthCookie as Mock).mockReturnValue('refresh-token');
     (httpService.post as Mock).mockReturnValue(of({ data: {} }));
 
     await service.handleLogout(mockRequest, mockResponse);
 
-    const body = (httpService.post as Mock).mock
-      .calls[0][1] as URLSearchParams;
+    const body = (httpService.post as Mock).mock.calls[0][1] as URLSearchParams;
     expect(body.get('refresh_token')).toBe('refresh-token');
     expect(body.get('client_secret')).toBeNull();
     expect(body.get('client_id')).toBeNull();
@@ -123,9 +118,7 @@ describe('PMLogoutService', () => {
       clientSecret: 'secret',
       endSessionUrl: 'https://keycloak/logout',
     });
-    (cookiesService.getAuthCookie as Mock).mockReturnValue(
-      'refresh-token',
-    );
+    (cookiesService.getAuthCookie as Mock).mockReturnValue('refresh-token');
     (httpService.post as Mock).mockReturnValue(
       throwError(() => new Error('Network error')),
     );

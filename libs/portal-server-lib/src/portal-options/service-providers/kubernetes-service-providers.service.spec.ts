@@ -5,8 +5,8 @@ import { KubernetesServiceProvidersService } from './kubernetes-service-provider
 import { welcomeNodeConfig } from './models/welcome-node-config.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ContentConfiguration } from '@openmfp/portal-server-lib';
-import { mock } from 'vitest-mock-extended';
 import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 const listClusterCustomObject = vi.fn();
 
@@ -71,7 +71,10 @@ describe('KubernetesServiceProvidersService', () => {
   });
 
   describe('getServiceProviders', () => {
-    it.each([{ entities: [] }, { entities: ['core_platform-mesh_io_account'] }])(
+    it.each([
+      { entities: [] },
+      { entities: ['core_platform-mesh_io_account'] },
+    ])(
       'normalizes built-in and provider bundle nodes for entity selection %o',
       async ({ entities }) => {
         const portalOrigin = 'https://portal.example.test';
@@ -107,7 +110,10 @@ describe('KubernetesServiceProvidersService', () => {
         kcpKubernetesServiceMock.listClusterCustomObjectInKcpVirtualWorkspace.mockResolvedValue(
           {
             items: [
-              { status: { configurationResult: JSON.stringify(config) }, spec: {} },
+              {
+                status: { configurationResult: JSON.stringify(config) },
+                spec: {},
+              },
             ],
           },
         );
@@ -117,7 +123,8 @@ describe('KubernetesServiceProvidersService', () => {
           entities,
           mockContext,
         );
-        const normalized = result.rawServiceProviders[0].contentConfiguration[0];
+        const normalized =
+          result.rawServiceProviders[0].contentConfiguration[0];
         expect(
           normalized.luigiConfigFragment.data.nodes.map(
             (node) => node.webcomponent,
@@ -128,12 +135,11 @@ describe('KubernetesServiceProvidersService', () => {
           { selfRegistered: true },
           undefined,
         ]);
-        expect(permissionsProxyServiceMock.resolvePermissions).toHaveBeenCalledWith(
-          mockToken,
-          mockContext.organization,
-          '',
-          [normalized],
-        );
+        expect(
+          permissionsProxyServiceMock.resolvePermissions,
+        ).toHaveBeenCalledWith(mockToken, mockContext.organization, '', [
+          normalized,
+        ]);
       },
     );
 
@@ -521,7 +527,10 @@ describe('KubernetesServiceProvidersService', () => {
       },
     );
 
-    const svc = new KubernetesServiceProvidersService(kcpKubernetesServiceMock, permissionsProxyServiceMock);
+    const svc = new KubernetesServiceProvidersService(
+      kcpKubernetesServiceMock,
+      permissionsProxyServiceMock,
+    );
     const res = await svc.getServiceProviders('token', ['main'], {
       organization: 'org',
       isSubDomain: true,
@@ -555,7 +564,10 @@ describe('KubernetesServiceProvidersService', () => {
       },
     );
 
-    const svc = new KubernetesServiceProvidersService(kcpKubernetesServiceMock, permissionsProxyServiceMock);
+    const svc = new KubernetesServiceProvidersService(
+      kcpKubernetesServiceMock,
+      permissionsProxyServiceMock,
+    );
     const res = await svc.getServiceProviders('token', ['main'], {
       organization: 'org',
       isSubDomain: true,
@@ -602,7 +614,10 @@ describe('KubernetesServiceProvidersService', () => {
       },
     );
 
-    const svc = new KubernetesServiceProvidersService(kcpKubernetesServiceMock, permissionsProxyServiceMock);
+    const svc = new KubernetesServiceProvidersService(
+      kcpKubernetesServiceMock,
+      permissionsProxyServiceMock,
+    );
     const res = await svc.getServiceProviders('token', ['main'], {
       organization: 'org',
       isSubDomain: true,
@@ -638,7 +653,10 @@ describe('KubernetesServiceProvidersService', () => {
       },
     );
 
-    const svc = new KubernetesServiceProvidersService(kcpKubernetesServiceMock, permissionsProxyServiceMock);
+    const svc = new KubernetesServiceProvidersService(
+      kcpKubernetesServiceMock,
+      permissionsProxyServiceMock,
+    );
     const res = await svc.getServiceProviders('token', ['main'], {
       organization: 'org',
       isSubDomain: true,

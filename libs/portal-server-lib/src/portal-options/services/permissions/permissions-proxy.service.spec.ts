@@ -1,5 +1,3 @@
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
-import { mock } from 'vitest-mock-extended';
 import { AuthzWebhookService } from './adapters/authz-webhook.service.js';
 import {
   AuthorizationRequest,
@@ -7,7 +5,9 @@ import {
   PermissionsDefinition,
 } from './models/permissions.model.js';
 import { PermissionsProxyService } from './permissions-proxy.service.js';
+import { ContentConfiguration } from '@openmfp/portal-server-lib';
 import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 function makeCC(
   nodes: ContentConfiguration['luigiConfigFragment']['data']['nodes'] = [],

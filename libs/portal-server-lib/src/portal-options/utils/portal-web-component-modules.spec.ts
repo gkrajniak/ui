@@ -1,5 +1,5 @@
-import { ContentConfiguration, LuigiNode } from '@openmfp/portal-server-lib';
 import { normalizePortalWebComponentModules } from './portal-web-component-modules.js';
+import { ContentConfiguration, LuigiNode } from '@openmfp/portal-server-lib';
 
 const bundle = '/assets/platform-mesh-portal-ui-wc.js';
 const origin = 'https://portal.example.test';

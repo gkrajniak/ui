@@ -1,11 +1,11 @@
-import { HttpService } from '@nestjs/axios';
-import { Test, TestingModule } from '@nestjs/testing';
-import { of, throwError } from 'rxjs';
 import {
   AuthorizationRequest,
   SubjectAccessReview,
 } from '../models/permissions.model.js';
 import { AuthzWebhookService } from './authz-webhook.service.js';
+import { HttpService } from '@nestjs/axios';
+import { Test, TestingModule } from '@nestjs/testing';
+import { of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 
 // Build a valid JWT token with the given payload
@@ -164,13 +164,14 @@ describe('AuthzWebhookService', () => {
     });
 
     it('maps allowed:true results to Permission[] and excludes denied verbs', async () => {
-      httpService.post.mockImplementation((_url, items: SubjectAccessReview[]) =>
-        of({
-          data: [
-            { id: items[0].metadata.name, allowed: true },
-            { id: items[1].metadata.name, allowed: false },
-          ],
-        }),
+      httpService.post.mockImplementation(
+        (_url, items: SubjectAccessReview[]) =>
+          of({
+            data: [
+              { id: items[0].metadata.name, allowed: true },
+              { id: items[1].metadata.name, allowed: false },
+            ],
+          }),
       );
 
       const result = await service.checkActionsForResource(
@@ -181,13 +182,14 @@ describe('AuthzWebhookService', () => {
     });
 
     it('returns empty array when all verbs are denied', async () => {
-      httpService.post.mockImplementation((_url, items: SubjectAccessReview[]) =>
-        of({
-          data: items.map((item) => ({
-            id: item.metadata.name,
-            allowed: false,
-          })),
-        }),
+      httpService.post.mockImplementation(
+        (_url, items: SubjectAccessReview[]) =>
+          of({
+            data: items.map((item) => ({
+              id: item.metadata.name,
+              allowed: false,
+            })),
+          }),
       );
 
       const result = await service.checkActionsForResource(
@@ -390,13 +392,14 @@ describe('AuthzWebhookService', () => {
     });
 
     it('returns allowed verbs as Permission[]', async () => {
-      httpService.post.mockImplementation((_url, items: SubjectAccessReview[]) =>
-        of({
-          data: [
-            { id: items[0].metadata.name, allowed: true },
-            { id: items[1].metadata.name, allowed: false },
-          ],
-        }),
+      httpService.post.mockImplementation(
+        (_url, items: SubjectAccessReview[]) =>
+          of({
+            data: [
+              { id: items[0].metadata.name, allowed: true },
+              { id: items[1].metadata.name, allowed: false },
+            ],
+          }),
       );
 
       const result = await service.checkActionsForInstance(
@@ -414,13 +417,14 @@ describe('AuthzWebhookService', () => {
     });
 
     it('returns empty array when all verbs are denied (not undefined)', async () => {
-      httpService.post.mockImplementation((_url, items: SubjectAccessReview[]) =>
-        of({
-          data: items.map((item) => ({
-            id: item.metadata.name,
-            allowed: false,
-          })),
-        }),
+      httpService.post.mockImplementation(
+        (_url, items: SubjectAccessReview[]) =>
+          of({
+            data: items.map((item) => ({
+              id: item.metadata.name,
+              allowed: false,
+            })),
+          }),
       );
 
       const result = await service.checkActionsForInstance(

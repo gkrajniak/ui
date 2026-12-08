@@ -174,11 +174,15 @@ describe('updateAccountNodeChildren', () => {
     expect(childNode.defineEntity.additionalContextKeys[0]).toBe(
       ':2_core_platform-mesh_io_accountId',
     );
-    expect(childNode.context.customPath).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.context.customPath).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
     expect(childNode.context.nested[0].deepPath).toBe(
       ':2_core_platform-mesh_io_accountId',
     );
-    expect(childNode.navHeader.label).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.navHeader.label).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
   });
 
   it('should keep defineEntity.id controlled only by explicit assignment', () => {
@@ -207,7 +211,9 @@ describe('updateAccountNodeChildren', () => {
     const childNode = result.luigiConfigFragment.data.nodes[0]
       .children?.[0] as any;
 
-    expect(childNode.defineEntity.id).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.defineEntity.id).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
   });
 
   it('should not replace strings that only partially match previous pathSegment', () => {
@@ -238,7 +244,9 @@ describe('updateAccountNodeChildren', () => {
       .children?.[0] as any;
 
     expect(childNode.context.exact).toBe(':2_core_platform-mesh_io_accountId');
-    expect(childNode.context.partial).toBe(':core_platform-mesh_io_accountId:suffix');
+    expect(childNode.context.partial).toBe(
+      ':core_platform-mesh_io_accountId:suffix',
+    );
   });
 
   it('should not set pathSegment when previous pathSegment is missing', () => {

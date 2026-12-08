@@ -94,8 +94,8 @@ describe('ContentConfigurationServiceProvidersService', () => {
         context,
       );
       expect(
-        result.rawServiceProviders[0].contentConfiguration[0].luigiConfigFragment
-          .data.nodes[0].webcomponent,
+        result.rawServiceProviders[0].contentConfiguration[0]
+          .luigiConfigFragment.data.nodes[0].webcomponent,
       ).toEqual({
         selfRegistered: true,
         type: 'module',

@@ -1,6 +1,6 @@
 # Portal Server Library
 
-This library helps you to set up the backend application using @openmfp/portal-server-lib by providing the set of the required implementations 
+This library helps you to set up the backend application using @openmfp/portal-server-lib by providing the set of the required implementations
 in the scope of the Platform Mesh functionalities.
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/ui/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/ui)
@@ -12,13 +12,14 @@ in the scope of the Platform Mesh functionalities.
 $ pnpm install
 ```
 
-## Build 
+## Build
 
 ```bash
 $ pnpm --filter @platform-mesh/portal-server-lib build
 ```
 
 ## Running unit tests
+
 Run `pnpm --filter @platform-mesh/portal-server-lib test` to execute the unit tests via Vitest
 
 ## Requirements

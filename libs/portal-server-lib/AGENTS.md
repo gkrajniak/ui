@@ -84,30 +84,30 @@ All public exports go through `src/portal-options/index.ts`. Adding a new provid
 
 The library provides concrete NestJS injectable implementations of interfaces defined in `@openmfp/portal-server-lib`:
 
-| Class | Implements | Purpose |
-|---|---|---|
-| `PMAuthConfigProvider` | `AuthConfigService` | Reads OIDC client credentials from a KCP `IdentityProviderConfiguration` CR and resolves auth endpoints via OIDC discovery |
-| `PMPortalContextService` | `PortalContextProvider` | Injects `kcpWorkspaceUrl` and resolves `${org-subdomain}` / `${org-name}` placeholders in API URLs |
-| `PMRequestContextProvider` | `RequestContextProvider` | Builds per-request context with `organization`, `isSubDomain`, and forwarded query params |
-| `AccountEntityContextProvider` | `EntityContextProvider` | Returns the account ID and a fixed set of Platform Mesh policies from the Luigi context |
-| `PMLogoutService` | `LogoutCallback` | Revokes the Keycloak refresh token; falls back to id-token logout redirect |
-| `ContentConfigurationServiceProvidersService` | `ServiceProviderService` | Fetches `ContentConfiguration` CRs via the CRD Gateway GraphQL API |
-| `KubernetesServiceProvidersService` | `ServiceProviderService` | Fetches `ContentConfiguration` CRs directly from KCP virtual workspaces via `@kubernetes/client-node` |
+| Class                                         | Implements               | Purpose                                                                                                                    |
+| --------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `PMAuthConfigProvider`                        | `AuthConfigService`      | Reads OIDC client credentials from a KCP `IdentityProviderConfiguration` CR and resolves auth endpoints via OIDC discovery |
+| `PMPortalContextService`                      | `PortalContextProvider`  | Injects `kcpWorkspaceUrl` and resolves `${org-subdomain}` / `${org-name}` placeholders in API URLs                         |
+| `PMRequestContextProvider`                    | `RequestContextProvider` | Builds per-request context with `organization`, `isSubDomain`, and forwarded query params                                  |
+| `AccountEntityContextProvider`                | `EntityContextProvider`  | Returns the account ID and a fixed set of Platform Mesh policies from the Luigi context                                    |
+| `PMLogoutService`                             | `LogoutCallback`         | Revokes the Keycloak refresh token; falls back to id-token logout redirect                                                 |
+| `ContentConfigurationServiceProvidersService` | `ServiceProviderService` | Fetches `ContentConfiguration` CRs via the CRD Gateway GraphQL API                                                         |
+| `KubernetesServiceProvidersService`           | `ServiceProviderService` | Fetches `ContentConfiguration` CRs directly from KCP virtual workspaces via `@kubernetes/client-node`                      |
 
 `KcpKubernetesService` is the central Kubernetes client. It holds three API clients (service-account credentials, OIDC user, CoreV1) and handles KCP workspace path construction (`root:orgs:<org>:<account>`).
 
 ## Key Environment Variables
 
-| Variable | Used by |
-|---|---|
-| `KUBECONFIG_KCP` | `KcpKubernetesService` — path to kubeconfig for KCP |
-| `BASE_DOMAINS_DEFAULT` | `domain.ts`, `PMPortalContextService`, `KcpKubernetesService` |
-| `OIDC_CLIENT_ID_DEFAULT` | `domain.ts` — fallback org name on root domain |
-| `DISCOVERY_ENDPOINT` | `auth-config-provider.ts` — template with `${org-name}` placeholder |
-| `AUTH_SERVER_URL_DEFAULT` | `PMAuthConfigProvider` — fallback authorization endpoint |
-| `TOKEN_URL_DEFAULT` | `PMAuthConfigProvider` — fallback token endpoint |
-| `KCP_URL` | `KcpKubernetesService` — override for public KCP URL |
-| `FRONTEND_PORT` | `KcpKubernetesService` — port appended to public KCP URL |
+| Variable                  | Used by                                                             |
+| ------------------------- | ------------------------------------------------------------------- |
+| `KUBECONFIG_KCP`          | `KcpKubernetesService` — path to kubeconfig for KCP                 |
+| `BASE_DOMAINS_DEFAULT`    | `domain.ts`, `PMPortalContextService`, `KcpKubernetesService`       |
+| `OIDC_CLIENT_ID_DEFAULT`  | `domain.ts` — fallback org name on root domain                      |
+| `DISCOVERY_ENDPOINT`      | `auth-config-provider.ts` — template with `${org-name}` placeholder |
+| `AUTH_SERVER_URL_DEFAULT` | `PMAuthConfigProvider` — fallback authorization endpoint            |
+| `TOKEN_URL_DEFAULT`       | `PMAuthConfigProvider` — fallback token endpoint                    |
+| `KCP_URL`                 | `KcpKubernetesService` — override for public KCP URL                |
+| `FRONTEND_PORT`           | `KcpKubernetesService` — port appended to public KCP URL            |
 
 ## Code Conventions
 
