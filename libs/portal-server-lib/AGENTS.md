@@ -116,7 +116,7 @@ The library provides concrete NestJS injectable implementations of interfaces de
 - `"type": "module"` — all imports must use `.js` extensions (resolved to `.ts` at build time by NodeNext).
 - `module: "NodeNext"` and `moduleResolution: "NodeNext"` come from the workspace `tsconfig.node.json`, which `tsconfig.json` extends.
 - `emitDecoratorMetadata: true` and `experimentalDecorators: true` — required for NestJS DI.
-- No `strict: true` in tsconfig, but avoid `any` in new code. Match the style of surrounding code.
+- `strict` is on, as TypeScript 6 sets it by default. Avoid `any`; the workspace ESLint configuration reports it.
 
 ### NestJS
 

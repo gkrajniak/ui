@@ -25,8 +25,8 @@ export class PMAuthConfigProvider implements AuthConfigService {
 
     const { clientId, clientSecret } = await this.readClient(org);
 
-    const baseDomain = process.env['BASE_DOMAINS_DEFAULT'];
-    const oidc = await this.discoveryService.getOIDC(oidcUrl);
+    const baseDomain = process.env['BASE_DOMAINS_DEFAULT'] ?? '';
+    const oidc = oidcUrl ? await this.discoveryService.getOIDC(oidcUrl) : null;
     const oauthServerUrl =
       oidc?.authorization_endpoint ?? process.env['AUTH_SERVER_URL_DEFAULT'];
     const oauthTokenUrl =
@@ -62,7 +62,7 @@ export class PMAuthConfigProvider implements AuthConfigService {
   // Keycloak have no IdentityProviderConfiguration to read a client from.
   private async readClient(
     orgName: string,
-  ): Promise<{ clientId: string; clientSecret: string }> {
+  ): Promise<{ clientId: string; clientSecret: string | undefined }> {
     const staticClientId = process.env['OIDC_STATIC_CLIENT_ID'];
     if (staticClientId) {
       return {

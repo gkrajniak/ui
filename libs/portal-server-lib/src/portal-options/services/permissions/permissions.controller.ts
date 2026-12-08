@@ -11,6 +11,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { HeaderParserService } from '@openmfp/portal-server-lib';
+import type { Request } from 'express';
 
 @Controller('rest/permissions')
 export class PermissionsController {

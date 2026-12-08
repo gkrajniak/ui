@@ -583,6 +583,15 @@ describe('KcpKubernetesService', () => {
       );
     });
 
+    it('throws when the secret has no client_secret', async () => {
+      const svc = new KcpKubernetesService();
+      mockReadNamespacedSecret.mockResolvedValue({ data: {} });
+
+      await expect(svc.getClientSecret('secret-without-data')).rejects.toThrow(
+        'Secret secret-without-data has no client_secret',
+      );
+    });
+
     it('builds correct secret name and namespace', async () => {
       const svc = new KcpKubernetesService();
 
