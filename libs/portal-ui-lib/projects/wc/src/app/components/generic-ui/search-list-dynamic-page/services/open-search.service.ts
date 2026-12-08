@@ -28,7 +28,7 @@ export interface OpenSearchResult {
   totalCount?: number;
 }
 
-export interface OpenSearchResourceSource extends Record<any, unknown> {
+export interface OpenSearchResourceSource extends Record<string, unknown> {
   default_fields: Record<string, unknown>;
   filterable_fields: Record<string, unknown>;
   semantic_fields: Record<string, unknown>;

@@ -4,7 +4,7 @@ import {
 } from '@openmfp/portal-ui-lib';
 
 export class StaticSettingsConfigServiceImpl implements StaticSettingsConfigService {
-  getStaticSettingsConfig() {
+  async getStaticSettingsConfig() {
     const logo = 'assets/images/logo.png';
     const settings: LuigiStaticSettings = {
       header: {
@@ -19,6 +19,6 @@ export class StaticSettingsConfigServiceImpl implements StaticSettingsConfigServ
       },
     };
 
-    return settings as any;
+    return settings;
   }
 }

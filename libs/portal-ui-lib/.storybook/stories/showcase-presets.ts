@@ -292,7 +292,7 @@ export const CLUSTERS_RICH_DEFINITION: ResourceDefinition = {
           uiSettings: {
             displayAs: 'img',
             columnWidth: '48px',
-            cssCustomization: { maxHeight: '28px', maxWidth: '28px' } as any,
+            cssCustomization: { maxHeight: '28px', maxWidth: '28px' },
           },
         },
         // secret — masked value with show/hide toggle and copy button.

@@ -3,7 +3,7 @@ import { createCustomElement } from '@angular/elements';
 import { registerWebComponent } from '@luigi-project/client/luigi-element';
 
 export const registerLuigiWebComponent = (
-  component: Type<any>,
+  component: Type<unknown>,
   injector: Injector,
   url: string = getSrc(),
 ) => {
@@ -20,7 +20,7 @@ export const registerLuigiWebComponent = (
  * @param injector
  */
 export const registerLuigiWebComponents = (
-  components: Record<string, Type<any>>,
+  components: Record<string, Type<unknown>>,
   injector: Injector,
 ) => {
   const base = getSrc().split('#')[0];

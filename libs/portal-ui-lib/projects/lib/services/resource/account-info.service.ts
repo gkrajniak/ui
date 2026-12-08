@@ -7,6 +7,20 @@ import { AccountInfo } from '@platform-mesh/portal-ui-lib/models';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 
+type AccountInfoOidc = NonNullable<AccountInfo['spec']['oidc']>;
+
+interface AccountInfoQueryResult {
+  core_platform_mesh_io: {
+    v1alpha1: {
+      AccountInfo: Omit<AccountInfo, 'spec'> & {
+        spec: Omit<AccountInfo['spec'], 'oidc'> & {
+          oidc?: Omit<AccountInfoOidc, 'clients'> & { clients: string };
+        };
+      };
+    };
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -24,13 +38,13 @@ export class AccountInfoService {
 
     const request$ = this.apolloFactory
       .apollo(nodeContext)
-      .query<AccountInfo>({
+      .query<AccountInfoQueryResult>({
         query: accountInfoRead,
       })
       .pipe(
-        map((res: any) => {
-          const rawAccountInfo =
-            res.data.core_platform_mesh_io.v1alpha1.AccountInfo;
+        map((res): AccountInfo => {
+          const rawAccountInfo = (res.data as AccountInfoQueryResult)
+            .core_platform_mesh_io.v1alpha1.AccountInfo;
           const rawOidc = rawAccountInfo.spec.oidc;
 
           return {

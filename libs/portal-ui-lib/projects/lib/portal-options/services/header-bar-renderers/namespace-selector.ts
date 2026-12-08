@@ -61,7 +61,7 @@ export const createNamespaceSelector = (
   const popover = createElement(
     'ui5-popover',
     'pm-namespace-selector__popover',
-  ) as any;
+  ) as HTMLElement & { opener: HTMLElement; open: boolean };
   popover.setAttribute('placement', 'Bottom');
   popover.setAttribute('horizontal-align', 'Stretch');
   popover.setAttribute('hide-arrow', '');
@@ -132,9 +132,9 @@ export const createNamespaceSelector = (
   button.addEventListener('click', () => {
     popover.open = !popover.open;
   });
-  popover.addEventListener('open', () =>
-    button.setAttribute('aria-expanded', 'true'),
-  );
+  popover.addEventListener('open', () => {
+    button.setAttribute('aria-expanded', 'true');
+  });
   popover.addEventListener('close', () => {
     button.setAttribute('aria-expanded', 'false');
     search.value = '';

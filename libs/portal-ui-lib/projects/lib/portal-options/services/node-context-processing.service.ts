@@ -11,7 +11,6 @@ import {
   InstancePermissionsService,
   NamespaceService,
   OrganizationReadyService,
-  ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import {
   isNamespacedResource,

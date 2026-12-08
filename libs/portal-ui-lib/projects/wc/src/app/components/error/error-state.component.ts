@@ -16,10 +16,10 @@ import '@ui5/webcomponents-fiori/dist/illustrations/tnt/UnsuccessfulAuth.js';
 
 @Component({
   selector: 'pm-error-state',
+  imports: [ErrorView],
   standalone: true,
   templateUrl: './error-state.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorView],
 })
 export class ErrorState {
   private i18nService = inject(I18nService);
@@ -28,7 +28,7 @@ export class ErrorState {
   subtitle = input<string | undefined>();
   retryable = input(true);
   retryDisabled = input(false);
-  retry = output<void>();
+  readonly retry = output<void>();
 
   protected isSessionExpired = computed(() => this.code() === 401);
 

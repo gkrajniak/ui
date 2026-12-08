@@ -26,20 +26,21 @@ Dashboard.registerAngularComponents([ResourceTableCard]);
 
 @Component({
   selector: 'pm-list-view',
+  imports: [Dashboard, ErrorState],
   standalone: true,
   templateUrl: './list-view.component.html',
-  styleUrls: ['./list-view.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './list-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dashboard, ErrorState],
+  encapsulation: ViewEncapsulation.Emulated,
 })
 export class ListView {
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
 
   protected readFailure = signal<ResourceTableReadFailure | null>(null);
-  private onReadFailureChange = (failure: ResourceTableReadFailure | null) =>
+  private onReadFailureChange = (failure: ResourceTableReadFailure | null) => {
     this.readFailure.set(failure);
+  };
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
 

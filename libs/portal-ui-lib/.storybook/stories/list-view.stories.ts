@@ -20,11 +20,15 @@ import {
 import { I18nService } from '@openmfp/portal-ui-lib';
 import {
   ErrorHandlerService,
+  InstancePermissionsService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { InstancePermissionsService } from '@platform-mesh/portal-ui-lib/services';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import {
+  type Meta,
+  type StoryObj,
+  applicationConfig,
+  moduleMetadata,
+} from '@storybook/angular';
 
 // ---------------------------------------------------------------------------
 // Meta

@@ -29,7 +29,7 @@ export class InstancePermissionsStore {
   private instancePermissionsService = inject(InstancePermissionsService);
   private destroyRef = inject(DestroyRef);
 
-  private map = signal<{ [key: string]: string[] }>({});
+  private map = signal<Record<string, string[]>>({});
 
   public permissions = computed(() => this.map());
 
@@ -47,7 +47,9 @@ export class InstancePermissionsStore {
     this.instancePermissionsService
       .checkInstances(nodeContext, permissionsDefinition, toRequest)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.merge(res));
+      .subscribe((res) => {
+        this.merge(res);
+      });
   }
 
   missing(

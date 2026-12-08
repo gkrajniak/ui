@@ -1,7 +1,7 @@
 import { GatewayService } from './gateway.service';
 import { ResourceNodeContext } from './resource-node-context';
 import { HttpHeaders } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import {
   type ApolloClientOptions,
   ApolloLink,
@@ -41,10 +41,10 @@ class SSELink extends ApolloLink {
   }
 }
 
-const noopZone = {
-  run: (fn: any) => fn(),
-  runOutsideAngular: (fn: any) => fn(),
-} as any;
+const noopZone: Pick<NgZone, 'run' | 'runOutsideAngular'> = {
+  run: (fn) => fn(),
+  runOutsideAngular: (fn) => fn(),
+};
 
 // Long enough for an in-flight boot refresh to land, short enough to be
 // invisible next to a reload.
@@ -78,7 +78,7 @@ export class ApolloFactory {
     readFromParentKcpPath = false,
   ): Apollo =>
     new Apollo(
-      noopZone,
+      noopZone as NgZone,
       this.createApolloOptions(nodeContext, readFromParentKcpPath),
     );
 
@@ -135,10 +135,9 @@ export class ApolloFactory {
             complete: observer.complete.bind(observer),
             error: (error: unknown) => {
               if (!isRetry && isUnauthorized(error)) {
-                retryTimer = setTimeout(
-                  () => attempt(true),
-                  AUTH_RETRY_DELAY_MS,
-                );
+                retryTimer = setTimeout(() => {
+                  attempt(true);
+                }, AUTH_RETRY_DELAY_MS);
                 return;
               }
               observer.error(error);

@@ -7,7 +7,7 @@
 function resolvePlaceholders(
   value: string | undefined,
   prefix: string,
-  source: Record<string, any>,
+  source: object,
 ): string {
   if (typeof value !== 'string') return '';
 
@@ -15,7 +15,11 @@ function resolvePlaceholders(
   return value.replace(re, (match, path: string) => {
     const resolved = path
       .split('.')
-      .reduce<any>((acc, key) => (acc == null ? acc : acc[key]), source);
+      .reduce<unknown>(
+        (acc, key) =>
+          acc == null ? acc : (acc as Record<string, unknown>)[key],
+        source,
+      );
     return resolved == null ? match : String(resolved);
   });
 }
@@ -29,7 +33,7 @@ function resolvePlaceholders(
  */
 export function resolveContextPlaceholders(
   value: string | undefined,
-  ctx: Record<string, any>,
+  ctx: object,
 ): string {
   return resolvePlaceholders(value, 'context', ctx);
 }
@@ -44,8 +48,8 @@ export function resolveContextPlaceholders(
  */
 export function resolveAllPlaceholders(
   value: string | undefined,
-  resource: Record<string, any>,
-  ctx: Record<string, any>,
+  resource: object,
+  ctx: object,
 ): string {
   return resolvePlaceholders(
     resolvePlaceholders(value, 'resource', resource),

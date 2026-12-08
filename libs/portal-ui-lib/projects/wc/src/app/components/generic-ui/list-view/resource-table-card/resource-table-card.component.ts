@@ -71,9 +71,8 @@ export interface ResourceTableReadFailure {
 
 @Component({
   selector: 'pm-resource-table-card',
-  standalone: true,
-  providers: [InstancePermissionsStore],
   imports: [DeclarativeTableCard],
+  standalone: true,
   templateUrl: './resource-table-card.component.html',
   styles: `
     mfp-declarative-table-card {
@@ -81,8 +80,9 @@ export interface ResourceTableReadFailure {
       padding-bottom: 5rem;
     }
   `,
-  encapsulation: ViewEncapsulation.Emulated,
+  providers: [InstancePermissionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.Emulated,
 })
 export class ResourceTableCard {
   private resourceService = inject(ResourceService);
@@ -154,11 +154,15 @@ export class ResourceTableCard {
   }));
   private readonly createDependencies = new FormDependencyController(
     (field, values) => this.resolveDynamicValuesResult(field, values),
-    (update) => this.applyDependentUpdate(update, false),
+    (update) => {
+      this.applyDependentUpdate(update, false);
+    },
   );
   private readonly editDependencies = new FormDependencyController(
     (field, values) => this.resolveDynamicValuesResult(field, values),
-    (update) => this.applyDependentUpdate(update, true),
+    (update) => {
+      this.applyDependentUpdate(update, true);
+    },
   );
 
   createFormFields = computed(() => {
@@ -249,7 +253,12 @@ export class ResourceTableCard {
       const readError = this.listError() || this.watchError();
       this.readFailureChange()?.(
         readError
-          ? { code: readError.status!, retry: () => this.retryList() }
+          ? {
+              code: readError.status!,
+              retry: () => {
+                this.retryList();
+              },
+            }
           : null,
       );
     });
@@ -260,7 +269,9 @@ export class ResourceTableCard {
       if (untracked(this.watchError)) return;
       if (!this.canDo('watch')) return;
       const sub = this.subscribeToResourceChange(version);
-      onCleanup(() => sub.unsubscribe());
+      onCleanup(() => {
+        sub.unsubscribe();
+      });
     });
 
     effect(() => {
@@ -346,7 +357,9 @@ export class ResourceTableCard {
           ),
         getNamespace: (currentContext) =>
           this.resourceService.getNamespace(currentContext),
-        handleError: (error) => this.errorHandlerService.handleError(error),
+        handleError: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       },
     );
   }
@@ -419,7 +432,9 @@ export class ResourceTableCard {
           this.tableCard().closeEditDialog();
           console.debug('Resource updated', result);
         },
-        error: (error) => this.errorHandlerService.handleError(error),
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       });
   }
 
@@ -469,7 +484,7 @@ export class ResourceTableCard {
     this.list();
   }
 
-  list(isInitialLoad: boolean = false) {
+  list(isInitialLoad = false) {
     if (!this.canDo('list')) return;
     if (untracked(this.loading)) return;
     this.lastListWasInitialLoad = isInitialLoad;
@@ -549,10 +564,10 @@ export class ResourceTableCard {
     );
   }
 
-  private mapError(error: any): TableErrorConfig {
+  private mapError(error: unknown): TableErrorConfig {
     return {
       status: this.errorHandlerService.errorCode(error),
-      message: error.message,
+      message: (error as { message?: string }).message,
       withRetryButton: true,
     };
   }
@@ -625,7 +640,9 @@ export class ResourceTableCard {
           this.tableCard().closeCreateDialog();
           console.debug('Resource created', result);
         },
-        error: (error) => this.errorHandlerService.handleError(error),
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       });
   }
 
@@ -637,7 +654,9 @@ export class ResourceTableCard {
         next: () => {
           this.tableCard().closeDeleteDialog();
         },
-        error: (error) => this.errorHandlerService.handleError(error),
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       });
   }
 

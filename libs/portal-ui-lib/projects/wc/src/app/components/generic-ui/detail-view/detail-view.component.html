@@ -2,18 +2,18 @@
   <pm-error-state
     data-testid="generic-detail-view-error-state"
     [code]="readErrorCode()"
+    [retryDisabled]="showNamespaceSelection() && !selectedNamespace()"
+    [retryable]="canRetryRead()"
     [subtitle]="
       showNamespaceSelection() ? 'Select a namespace and try again.' : undefined
     "
-    [retryable]="canRetryRead()"
-    [retryDisabled]="showNamespaceSelection() && !selectedNamespace()"
     (retry)="retryRead()"
   >
     @if (showNamespaceSelection()) {
       <div class="namespace-selection">
         <ui5-select
-          data-testid="generic-detail-view-namespace-select"
           accessibleName="Namespace"
+          data-testid="generic-detail-view-namespace-select"
           (ui5Change)="selectNamespace($event)"
         >
           <ui5-option value="" [selected]="!selectedNamespace()"
@@ -21,35 +21,35 @@
           >
           @for (namespace of namespaces(); track namespace) {
             <ui5-option
-              [value]="namespace"
-              [selected]="namespace === selectedNamespace()"
               [attr.data-testid]="
                 'generic-detail-view-namespace-option-' + namespace
               "
+              [selected]="namespace === selectedNamespace()"
+              [value]="namespace"
               >{{ namespace }}</ui5-option
             >
           }
         </ui5-select>
         <ui5-button
+          accessibleName="Refresh namespaces"
           data-testid="generic-detail-view-namespace-refresh"
           icon="refresh"
           tooltip="Refresh namespaces"
-          accessibleName="Refresh namespaces"
           (click)="refreshNamespaces()"
-        ></ui5-button>
+        />
       </div>
     }
   </pm-error-state>
 } @else {
   <mfp-dashboard
-    [loading]="viewState() === 'loading'"
-    [loadingDelay]="0"
+    [availableCards]="availableCards()"
+    [cards]="cards()"
     [config]="dashboardConfig()"
     [customActions]="customActions()"
     [i18n]="i18n()"
+    [loading]="viewState() === 'loading'"
+    [loadingDelay]="0"
     [sections]="sections()"
-    [cards]="cards()"
-    [availableCards]="availableCards()"
     (actionButtonClick)="onActionButtonClick($event)"
     (saved)="dashboardConfigurationChanged($event)"
     (unsavedChangesChange)="setLuigiPageDirty($any($event))"
@@ -137,14 +137,14 @@
 
 <pm-resource-form-modal
   #createModal
+  [context]="effectiveContext()"
   [fields]="resourceCreateEditFields()"
   (updateResource)="update($event)"
-  [context]="effectiveContext()"
 />
 
 <mfp-delete-confirmation-dialog
-  [open]="deleteDialogOpen()"
   [config]="deleteConfig()"
-  (confirmed)="delete(resource()!)"
+  [open]="deleteDialogOpen()"
   (cancelled)="deleteDialogOpen.set(false)"
+  (confirmed)="delete(resource()!)"
 />

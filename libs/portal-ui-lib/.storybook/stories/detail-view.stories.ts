@@ -16,6 +16,7 @@ import {
   WITH_ACTIONS_CONTEXT,
 } from './showcase-presets';
 import { I18nService } from '@openmfp/portal-ui-lib';
+import { Resource } from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfoService,
   ErrorHandlerService,
@@ -24,8 +25,12 @@ import {
   KubeconfigSecretService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import {
+  type Meta,
+  type StoryObj,
+  applicationConfig,
+  moduleMetadata,
+} from '@storybook/angular';
 import { EMPTY, of } from 'rxjs';
 
 // ---------------------------------------------------------------------------
@@ -33,19 +38,19 @@ import { EMPTY, of } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 const NOT_FOUND_RESOURCE_SERVICE: Partial<ResourceService> = {
-  list: (_op: any, _fields: any, _ctx: any) =>
+  list: () =>
     of({
       items: [],
       resourceVersion: '1',
       continue: undefined,
       remainingItemCount: 0,
     }),
-  read: (_id: any, _params: any, _fields: any, _ctx: any) => of(null) as any,
+  read: () => of(null as unknown as Resource),
   resourceChangeSubscription: () => EMPTY,
-  create: () => of({}) as any,
-  update: () => of({}) as any,
-  delete: () => of({}) as any,
-  getNamespace: (ctx: any) => ctx?.namespaceId,
+  create: () => of({}) as ReturnType<ResourceService['create']>,
+  update: () => of({} as Resource),
+  delete: () => of({}) as ReturnType<ResourceService['delete']>,
+  getNamespace: (ctx) => ctx?.namespaceId,
   isAvailable: () => true,
 };
 

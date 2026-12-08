@@ -25,8 +25,12 @@ import {
   InstancePermissionsService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import {
+  type Meta,
+  type StoryObj,
+  applicationConfig,
+  moduleMetadata,
+} from '@storybook/angular';
 import { of, throwError } from 'rxjs';
 
 // ---------------------------------------------------------------------------
@@ -34,17 +38,17 @@ import { of, throwError } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 const SEARCH_DEFAULT_SERVICE: Partial<OpenSearchService> = {
-  listResources: (_ctx: any, _req: any) => of(CANNED_OPEN_SEARCH_RESULTS),
+  listResources: () => of(CANNED_OPEN_SEARCH_RESULTS),
 };
 
 const SEARCH_EMPTY_SERVICE: Partial<OpenSearchService> = {
-  listResources: (_ctx: any, _req: any) =>
+  listResources: () =>
     of({ results: [], totalCount: 0, source: 'mock', nextCursor: '' }),
 };
 
 /** Status 500 shows UnableToLoad + Retry. Status 403 shows tnt/UnsuccessfulAuth. */
 const SEARCH_ERROR_SERVICE: Partial<OpenSearchService> = {
-  listResources: (_ctx: any, _req: any) =>
+  listResources: () =>
     throwError(() => ({
       status: 500,
       message: 'Search failed',
@@ -53,7 +57,7 @@ const SEARCH_ERROR_SERVICE: Partial<OpenSearchService> = {
 };
 
 const SEARCH_PERMISSION_ERROR_SERVICE: Partial<OpenSearchService> = {
-  listResources: (_ctx: any, _req: any) =>
+  listResources: () =>
     throwError(() => ({
       status: 403,
       message: 'Search permission denied',
@@ -295,7 +299,7 @@ export const Paginated: Story = {
 // ---------------------------------------------------------------------------
 
 const SEARCH_RICH_SERVICE = {
-  listResources: (_ctx: any, _req: any) => of(CANNED_OPEN_SEARCH_RESULTS_RICH),
+  listResources: () => of(CANNED_OPEN_SEARCH_RESULTS_RICH),
 };
 
 export const RichColumns: Story = {

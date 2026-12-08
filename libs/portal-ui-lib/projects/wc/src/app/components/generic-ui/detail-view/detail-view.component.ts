@@ -79,7 +79,6 @@ const RESOURCE_PENDING_DELETION_ERROR_CODE = 422;
 
 @Component({
   selector: 'pm-detail-view',
-  standalone: true,
   imports: [
     NgTemplateOutlet,
     ErrorState,
@@ -93,10 +92,11 @@ const RESOURCE_PENDING_DELETION_ERROR_CODE = 422;
     ResourceLogo,
     Dashboard,
   ],
+  standalone: true,
   templateUrl: './detail-view.component.html',
   styleUrl: './detail-view.component.scss',
-  encapsulation: ViewEncapsulation.Emulated,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.Emulated,
 })
 export class DetailView {
   private resourceService = inject(ResourceService);
@@ -301,7 +301,7 @@ export class DetailView {
     return {
       title: this.resourceTitleDefinition(),
       description: this.resourceDescriptionDefinition(),
-      editable: false || this.isDemoEnabled(),
+      editable: this.isDemoEnabled(),
       backgroundImageUrl,
     };
   });
@@ -483,12 +483,15 @@ export class DetailView {
 
   protected refreshNamespaces() {
     this.namespaceService.list(this.effectiveContext()).subscribe({
-      next: (namespaces) => this.namespaces.set(namespaces),
-      error: (error) =>
+      next: (namespaces) => {
+        this.namespaces.set(namespaces);
+      },
+      error: (error) => {
         this.errorHandlerService.handleError(
           error,
           'Failed to read namespaces.',
-        ),
+        );
+      },
     });
   }
 
@@ -541,7 +544,9 @@ export class DetailView {
       .pipe(take(1))
       .subscribe({
         next: (resource) => void this.createModal()?.open(resource),
-        error: (error) => this.errorHandlerService.handleError(error),
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       });
   }
 
@@ -567,11 +572,12 @@ export class DetailView {
           console.debug('Resource deleted.');
           this.navigateToParent();
         },
-        error: (error) =>
+        error: (error) => {
           this.errorHandlerService.handleError(
             error,
             `Failure! Could not delete resource: ${resource.metadata.name}.`,
-          ),
+          );
+        },
       });
   }
 
@@ -594,7 +600,7 @@ export class DetailView {
         fields,
       )
       .subscribe({
-        next: (result: any) => {
+        next: (result) => {
           if (context !== this.effectiveContext()) {
             return;
           }
@@ -603,11 +609,12 @@ export class DetailView {
           this.createModal()?.close();
           console.debug('Resource updated', result);
         },
-        error: (error) =>
+        error: (error) => {
           this.errorHandlerService.handleError(
             error,
             `Failure! Could not update resource: ${resource.metadata.name}.`,
-          ),
+          );
+        },
       });
   }
 

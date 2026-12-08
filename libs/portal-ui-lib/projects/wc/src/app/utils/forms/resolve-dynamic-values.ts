@@ -25,7 +25,7 @@ export interface ResolveFieldDynamicValuesDeps {
     options?: {
       variables?: Record<string, { type: string; value: unknown }>;
     },
-  ) => Observable<unknown[]>;
+  ) => Observable<unknown>;
   getNamespace: (context: ResourceNodeContext) => string | undefined;
   handleError: (error: unknown) => void;
 }

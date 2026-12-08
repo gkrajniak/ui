@@ -9,7 +9,7 @@ import {
 export class LuigiExtendedGlobalContextConfigServiceImpl implements LuigiExtendedGlobalContextConfigService {
   private envConfigService = inject(EnvConfigService);
 
-  async createLuigiExtendedGlobalContext(): Promise<Record<string, any>> {
+  async createLuigiExtendedGlobalContext(): Promise<Record<string, string>> {
     const idpName = (await this.envConfigService.getEnvConfig()).idpName;
 
     if (idpName === 'welcome') {

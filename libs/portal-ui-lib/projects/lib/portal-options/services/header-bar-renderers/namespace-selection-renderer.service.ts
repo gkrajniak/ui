@@ -8,6 +8,7 @@ import {
   AuthService,
   LuigiCoreService,
   LuigiNode,
+  NodeItem,
   PortalConfig,
 } from '@openmfp/portal-ui-lib';
 import {
@@ -61,8 +62,8 @@ export class NamespaceSelectionRendererService {
   public create(portalConfig: PortalConfig) {
     return (
       containerElement: HTMLElement,
-      nodeItems: any[],
-      _clickHandler: any,
+      nodeItems: NodeItem[],
+      _clickHandler: (item: NodeItem) => void,
     ) => {
       const lastNode = nodeItems.at(-1)?.node as LuigiNode | undefined;
       const namespace = this.luigiCoreService
@@ -74,9 +75,9 @@ export class NamespaceSelectionRendererService {
         return containerElement;
       }
 
-      const selector = createNamespaceSelector((value) =>
-        this.changeNamespace(value),
-      );
+      const selector = createNamespaceSelector((value) => {
+        this.changeNamespace(value);
+      });
       containerElement.appendChild(selector.element);
 
       this.getNamespaceResourcesCached(portalConfig, kcpPath).subscribe(

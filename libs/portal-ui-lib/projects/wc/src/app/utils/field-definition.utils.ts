@@ -64,7 +64,7 @@ export function executeButtonAction<T, R = unknown>(
   luigiClient: LuigiClient,
   field: FieldDefinition,
   resource: T | undefined,
-  context: Record<string, any>,
+  context: object,
   callBack?: (result?: ModalResult<R>) => unknown,
 ) {
   const buttonSettings = field.uiSettings?.buttonSettings;

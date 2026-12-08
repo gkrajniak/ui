@@ -64,14 +64,15 @@ import {
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, map } from 'rxjs/operators';
 
+interface SearchErrorDetails {
+  status?: number;
+  title?: string;
+  detail?: string;
+  message?: string;
+}
+
 @Component({
   selector: 'pm-search-list-dynamic-page',
-  standalone: true,
-  templateUrl: './search-list-dynamic-page.component.html',
-  styleUrl: './search-list-dynamic-page.component.scss',
-  encapsulation: ViewEncapsulation.Emulated,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [InstancePermissionsStore],
   imports: [
     DynamicPage,
     DynamicPageTitle,
@@ -90,6 +91,12 @@ import { catchError, finalize, map } from 'rxjs/operators';
     Icon,
     FormField,
   ],
+  standalone: true,
+  templateUrl: './search-list-dynamic-page.component.html',
+  styleUrl: './search-list-dynamic-page.component.scss',
+  providers: [InstancePermissionsStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.Emulated,
 })
 export class SearchListDynamicPage {
   LuigiClient = input.required<LuigiClient>();
@@ -202,7 +209,7 @@ export class SearchListDynamicPage {
             ...readyCondition.uiSettings,
             displayAs: 'alert',
           },
-        } as any,
+        },
         ...columns,
       ];
     }
@@ -264,8 +271,10 @@ export class SearchListDynamicPage {
 
       const namespaced = this.isNamespaced();
       const instances = rows.map((r) => ({
-        name: (r as any).metadata?.name ?? r.id,
-        namespace: namespaced ? (r as any).metadata?.namespace : undefined,
+        name: ((r as Partial<Resource>).metadata?.name ?? r.id) as string,
+        namespace: namespaced
+          ? (r as Partial<Resource>).metadata?.namespace
+          : undefined,
       }));
       this.instancePermissionsStore.sync(
         this.context(),
@@ -302,7 +311,9 @@ export class SearchListDynamicPage {
           this.list();
           console.debug('Resource created', result);
         },
-        error: (error) => this.errorHandlerService.handleError(error),
+        error: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       });
   }
 
@@ -314,7 +325,9 @@ export class SearchListDynamicPage {
       event.field,
       event.resource,
       this.context(),
-      (result?: ModalResult) => this.handleModalResult(result),
+      (result?: ModalResult) => {
+        this.handleModalResult(result);
+      },
     );
   }
 
@@ -325,7 +338,7 @@ export class SearchListDynamicPage {
 
     switch (result.data.action) {
       case 'navigate':
-        this.navigateToResource(result.data.resource);
+        this.navigateToResource(result.data.resource as Partial<Resource>);
         break;
       case 'create':
         this.onCreateSubmit(result.data.resource as Resource);
@@ -410,12 +423,13 @@ export class SearchListDynamicPage {
           this.resources.set(result.results ?? []);
           this.hasMore.set(!!result.nextCursor);
         },
-        error: (error: any) => {
+        error: (error: unknown) => {
           if (context !== this.context()) return;
+          const details = error as SearchErrorDetails | undefined;
           this.error.set({
-            status: error.status ?? 400,
+            status: details?.status ?? 400,
             message: this.readErrorDetail(error),
-            title: error.title,
+            title: details?.title,
             withRetryButton: true,
           });
           console.error(error);
@@ -423,10 +437,12 @@ export class SearchListDynamicPage {
       });
   }
 
-  private readErrorDetail(error: any): string | undefined {
-    return error instanceof HttpErrorResponse
-      ? error.error?.detail
-      : (error?.detail ?? error?.message);
+  private readErrorDetail(error: unknown): string | undefined {
+    if (error instanceof HttpErrorResponse) {
+      return (error.error as SearchErrorDetails | null)?.detail;
+    }
+    const details = error as SearchErrorDetails | undefined;
+    return details?.detail ?? details?.message;
   }
 
   private loadFilterCounts(): void {
@@ -494,7 +510,7 @@ export class SearchListDynamicPage {
     this.list();
   }
 
-  navigateToResource(resource: any): void {
+  navigateToResource(resource: Partial<Resource>): void {
     const resourceDefinition = this.resourceDefinition();
     if (!resourceDefinition) {
       this.LuigiClient().uxManager().showAlert({
@@ -522,7 +538,7 @@ export class SearchListDynamicPage {
       .navigate(
         resourceURL
           ? resolveAllPlaceholders(resourceURL, resource, this.context())
-          : (resource as any).metadata.name,
+          : resource.metadata.name,
       );
   }
 
@@ -587,7 +603,7 @@ export class SearchListDynamicPage {
     return [5, 10, 20, 50, 100].includes(value) ? value : 20;
   }
 
-  private generateResourceId(resource: any): string {
+  private generateResourceId(resource: Partial<Resource>): string {
     const resourceDefinition = this.resourceDefinition();
     if (!resourceDefinition) {
       return resource.metadata?.name ?? resource.id ?? '';
@@ -595,8 +611,8 @@ export class SearchListDynamicPage {
 
     return permissionKey({
       resource: resourceDefinition.permissionsDefinition?.resource,
-      name: resource.metadata.name,
-      namespace: resource.metadata.namespace,
+      name: resource.metadata!.name,
+      namespace: resource.metadata!.namespace,
     });
   }
 

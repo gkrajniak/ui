@@ -1,21 +1,25 @@
 import { flattenFieldTree } from './flatten-field-tree';
 import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
 
-export type GenerateGraphQLFieldsOptions = {
+export type GraphQLFieldSelection =
+  string | Record<string, GraphQLFieldSelection[]>;
+
+export interface GenerateGraphQLFieldsOptions {
   /** Omit fields marked writeOnly (for queries/mutation return selections). */
   forRead?: boolean;
-};
+}
 
 /** Builds GraphQL field selections for reads, omitting write-only secrets. */
 export const generateGraphQLReadFields = (
   uiFields: readonly PlatformMeshFieldDefinition[],
-): any[] => generateGraphQLFields(uiFields, { forRead: true });
+): GraphQLFieldSelection[] =>
+  generateGraphQLFields(uiFields, { forRead: true });
 
 export const generateGraphQLFields = (
   uiFields: readonly PlatformMeshFieldDefinition[],
   options: GenerateGraphQLFieldsOptions = {},
-): any[] => {
-  const graphQLFields: any[] = [];
+): GraphQLFieldSelection[] => {
+  const graphQLFields: GraphQLFieldSelection[] = [];
   const flattened = flattenFieldTree(uiFields);
   const fields = options.forRead
     ? flattened.filter((field) => !field.writeOnly)
@@ -30,7 +34,10 @@ export const generateGraphQLFields = (
   return graphQLFields;
 };
 
-const generate = (root: string | undefined, fields: any = []) => {
+const generate = (
+  root: string | undefined,
+  fields: GraphQLFieldSelection[] = [],
+): GraphQLFieldSelection[] => {
   if (!root) {
     return [];
   }
@@ -49,4 +56,6 @@ const generate = (root: string | undefined, fields: any = []) => {
 
     return fields;
   }
+
+  return fields;
 };

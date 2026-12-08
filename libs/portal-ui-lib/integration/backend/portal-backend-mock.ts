@@ -1,8 +1,13 @@
 import { gatewayMocks, restMocks, searchMocks } from '../mocks/mock-catalog.ts';
-import { loadMockResponse } from '../mocks/mock-response.ts';
-import type { MockVariables } from '../mocks/mock-response.ts';
-import { isGatewayPath, parseGatewayRequest } from './gateway-request.ts';
-import type { GatewayOperation } from './gateway-request.ts';
+import {
+  type MockVariables,
+  loadMockResponse,
+} from '../mocks/mock-response.ts';
+import {
+  type GatewayOperation,
+  isGatewayPath,
+  parseGatewayRequest,
+} from './gateway-request.ts';
 import type { Page, Route } from '@playwright/test';
 
 export type BackendEndpoint =

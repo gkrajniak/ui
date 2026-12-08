@@ -42,11 +42,18 @@ import {
   isLocalSetup,
   mergeListWithSubscriptionResult,
 } from '@platform-mesh/portal-ui-lib/utils';
+import { UI5CustomEvent } from '@ui5/webcomponents-base';
+import _Select from '@ui5/webcomponents/dist/Select.js';
 import { map, switchMap } from 'rxjs';
+
+interface OrganizationManagementTexts {
+  explanation: string;
+  switchOrganization: { label: string; button: string; tooltip: string };
+  onboardOrganization: { label: string; button: string; placeholder: string };
+}
 
 @Component({
   selector: 'pm-organization-management',
-  standalone: true,
   imports: [
     Label,
     Input,
@@ -56,10 +63,11 @@ import { map, switchMap } from 'rxjs';
     FormsModule,
     ReactiveFormsModule,
   ],
+  standalone: true,
   templateUrl: './organization-management.component.html',
   styleUrl: './organization-management.component.scss',
-  encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class OrganizationManagementView implements OnInit {
   private i18nService = inject(I18nService);
@@ -71,7 +79,7 @@ export class OrganizationManagementView implements OnInit {
   context = input.required<ResourceNodeContext>();
   LuigiClient = input.required<LuigiClient>();
 
-  texts: any = {};
+  texts = {} as OrganizationManagementTexts;
   organizations = signal<{ name: string; ready: boolean }[]>([]);
   organizationToSwitch = signal<{ name: string; ready: boolean } | null>(null);
   creator = computed(() => {
@@ -99,10 +107,10 @@ export class OrganizationManagementView implements OnInit {
     this.readOrganizations();
   }
 
-  setOrganizationToSwitch($event: any) {
+  setOrganizationToSwitch($event: UI5CustomEvent<_Select, 'change'>) {
     this.organizationToSwitch.set(
       this.organizations().find(
-        (o) => o.name === $event.detail.selectedOption._state.value,
+        (o) => o.name === $event.detail.selectedOption._state['value'],
       ) ?? null,
     );
   }
@@ -269,11 +277,12 @@ export class OrganizationManagementView implements OnInit {
           this.newOrganizationControl.reset();
           this.showOnboardingSuccessMessage();
         },
-        error: (error) =>
+        error: (error) => {
           this.errorHandlerService.handleError(
             error,
             `Failure! Could not create organization: ${resource.metadata.name}.`,
-          ),
+          );
+        },
       });
   }
 
@@ -291,7 +300,7 @@ export class OrganizationManagementView implements OnInit {
     }
   }
 
-  private readTranslations() {
+  private readTranslations(): OrganizationManagementTexts {
     return {
       explanation: this.i18nService.getTranslation(
         'ORGANIZATION_MANAGEMENT_EXPLANATION',

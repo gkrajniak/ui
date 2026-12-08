@@ -4,7 +4,7 @@ import {
   ResourceDefinition,
 } from '@platform-mesh/portal-ui-lib/models';
 
-export interface PortalContext extends Record<string, any> {
+export interface PortalContext extends Record<string, unknown> {
   crdGatewayApiUrl: string;
 }
 
@@ -20,7 +20,7 @@ export interface PortalNodeContext extends NodeContext {
   kcpCA?: string;
   kcpPath?: string;
   accountPath?: string;
-  translationTable?: any;
+  translationTable?: Record<string, unknown>;
   namespaceId?: string;
   namespaces?: string[];
   entityErrorCode?: number;
@@ -30,5 +30,5 @@ export interface PortalNodeContext extends NodeContext {
   entityContext?: PortalEntityContext;
   resourceDefinition?: ResourceDefinition;
   nodesPermissions?: Permission[];
-  portalPermissions?: { [key: string]: string[] };
+  portalPermissions?: Record<string, string[]>;
 }

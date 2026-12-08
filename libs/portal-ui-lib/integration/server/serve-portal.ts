@@ -1,8 +1,7 @@
 import type { PortalSetup, StaticMount } from '../portals/portal-setup.ts';
 import { findPortalSetup } from '../portals/portal-setups.ts';
 import { createReadStream, statSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { ServerResponse } from 'node:http';
+import { type ServerResponse, createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dirname, '../..');

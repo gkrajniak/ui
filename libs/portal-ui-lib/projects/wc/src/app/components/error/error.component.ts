@@ -11,16 +11,16 @@ import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 
 @Component({
   selector: 'pm-error',
+  imports: [ErrorState],
   standalone: true,
   templateUrl: './error.component.html',
-  encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorState],
+  encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class ErrorView {
   private luigiCoreService = inject(LuigiCoreService);
 
-  public context = input.required<any>();
+  public context = input.required<{ entityErrorCode?: number; id: string }>();
 
   protected entityErrorCode = computed<number | undefined>(
     () => this.context().entityErrorCode,

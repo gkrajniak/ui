@@ -8,13 +8,13 @@
 }
 <mfp-dashboard
   data-testid="generic-list-view"
-  [style.display]="failure ? 'none' : null"
+  [availableCards]="availableCards"
+  [cards]="cards()"
   [config]="dashboardConfig()"
   [customActions]="customActions"
   [i18n]="i18n()"
   [sections]="sections"
-  [cards]="cards()"
-  [availableCards]="availableCards"
+  [style.display]="failure ? 'none' : null"
 >
   @if (isDemoEnabled()) {
     <div slot="dashboard-subheader" style="width: 100%">

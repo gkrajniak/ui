@@ -41,18 +41,18 @@ import { isNamespacedResource } from '@platform-mesh/portal-ui-lib/utils';
 
 @Component({
   selector: 'pm-resource-form-modal',
-  standalone: true,
   imports: [ResourceFormDialog],
+  standalone: true,
   templateUrl: './resource-form-modal.component.html',
-  encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class ResourceFormModal {
   context = input.required<ResourceNodeContext>();
   fields = input<PlatformMeshFieldDefinition[]>([]);
 
-  resource = output<Resource>();
-  updateResource = output<Resource>();
+  readonly resource = output<Resource>();
+  readonly updateResource = output<Resource>();
 
   dialogOpen = signal<boolean>(false);
   isNamespacedResource = computed(() => isNamespacedResource(this.context()));
@@ -80,7 +80,9 @@ export class ResourceFormModal {
   );
   private readonly dependencies = new FormDependencyController(
     (field, values) => this.resolveDynamicValuesResult(field, values),
-    (update) => this.applyDependentUpdate(update),
+    (update) => {
+      this.applyDependentUpdate(update);
+    },
   );
 
   dialogTitle = computed(() => (this.isEditMode() ? 'Edit' : 'Create'));
@@ -90,7 +92,9 @@ export class ResourceFormModal {
   );
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.dependencies.end());
+    this.destroyRef.onDestroy(() => {
+      this.dependencies.end();
+    });
   }
 
   async open(resource?: Resource) {
@@ -181,7 +185,9 @@ export class ResourceFormModal {
         list: (operation, gqlQuery, context, options) =>
           this.resourceService.list(operation, gqlQuery, context, options),
         getNamespace: (c) => this.resourceService.getNamespace(c),
-        handleError: (error) => this.errorHandlerService.handleError(error),
+        handleError: (error) => {
+          this.errorHandlerService.handleError(error);
+        },
       },
     );
   }

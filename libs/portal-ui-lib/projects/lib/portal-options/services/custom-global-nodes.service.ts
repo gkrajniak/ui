@@ -31,7 +31,7 @@ export class CustomGlobalNodesServiceImpl implements CustomGlobalNodesService {
             context: {
               id: ':id',
               translationTable: this.i18nService.translationTable,
-            } as any as NodeContext,
+            } as unknown as NodeContext,
           },
         ],
       },

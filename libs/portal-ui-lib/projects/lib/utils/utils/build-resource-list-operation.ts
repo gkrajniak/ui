@@ -4,7 +4,7 @@ export function buildResourcePath(
     entity: string;
     version?: string | undefined;
   },
-  separator: string = '_',
+  separator = '_',
 ): string {
   return [input.apiGroup, input.version, input.entity]
     .filter((p): p is string => !!p)

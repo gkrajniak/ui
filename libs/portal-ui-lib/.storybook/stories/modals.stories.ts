@@ -10,16 +10,21 @@ import {
   DeleteConfirmationDialog,
   DeleteResourceConfirmationConfig,
 } from '@openmfp/ngx';
+import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
 import {
   ErrorHandlerService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import {
+  type Meta,
+  type StoryObj,
+  applicationConfig,
+  moduleMetadata,
+} from '@storybook/angular';
 
 // Fields mirroring CLUSTERS_DEFINITION.ui.createView.fields so the create/edit
 // form renders realistic controls.
-const CREATE_EDIT_FIELDS = [
+const CREATE_EDIT_FIELDS: PlatformMeshFieldDefinition[] = [
   { property: 'metadata.name', label: 'Name', required: true },
   { property: 'spec.displayName', label: 'Display Name' },
   {
@@ -28,7 +33,7 @@ const CREATE_EDIT_FIELDS = [
     values: ['eu-west-1', 'us-east-1'],
   },
   { property: 'spec.description', label: 'Description' },
-] as any;
+];
 
 // Mirrors DetailView.deleteConfig so the Storybook delete modal matches
 // exactly what production renders.
@@ -56,8 +61,8 @@ const providers = [
 // ---------------------------------------------------------------------------
 @Component({
   selector: 'pm-create-modal-host',
-  standalone: true,
   imports: [ResourceFormModal],
+  standalone: true,
   template: `<pm-resource-form-modal
     #modal
     [context]="context"
@@ -78,8 +83,8 @@ class CreateModalHost implements AfterViewInit {
 // ---------------------------------------------------------------------------
 @Component({
   selector: 'pm-edit-modal-host',
-  standalone: true,
   imports: [ResourceFormModal],
+  standalone: true,
   template: `<pm-resource-form-modal
     #modal
     [context]="context"
@@ -101,11 +106,11 @@ class EditModalHost implements AfterViewInit {
 // ---------------------------------------------------------------------------
 @Component({
   selector: 'pm-delete-modal-host',
-  standalone: true,
   imports: [DeleteConfirmationDialog],
+  standalone: true,
   template: `<mfp-delete-confirmation-dialog
-    [open]="open()"
     [config]="config"
+    [open]="open()"
   />`,
 })
 class DeleteModalHost {

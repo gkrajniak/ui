@@ -2,11 +2,14 @@
  * Hand-written fakes for Storybook stories.
  * Do NOT use vitest-mock-extended here — these are browser-runtime stubs.
  */
-import { OpenSearchResult } from '../../projects/wc/src/app/components/generic-ui/search-list-dynamic-page/services/open-search.service';
+import {
+  OpenSearchResult,
+  OpenSearchService,
+} from '../../projects/wc/src/app/components/generic-ui/search-list-dynamic-page/services/open-search.service';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
+  AccountInfo,
   Resource,
-  ResourceDefinition,
   ResourceListResult,
 } from '@platform-mesh/portal-ui-lib/models';
 import {
@@ -15,9 +18,10 @@ import {
   GatewayService,
   InstancePermissionsService,
   KubeconfigSecretService,
+  ListOptions,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { EMPTY, Observable, of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // Canned resource data
@@ -26,7 +30,7 @@ import { EMPTY, Observable, of, throwError } from 'rxjs';
 export const CANNED_CLUSTER_RESOURCE: Resource = {
   metadata: {
     name: 'my-cluster',
-    namespace: undefined as any,
+    namespace: undefined,
     resourceVersion: '42',
   },
   spec: {
@@ -80,7 +84,7 @@ export const MANY_CLUSTER_RESOURCES: Resource[] = Array.from(
       id: `cluster-${num}`,
       metadata: {
         name: `cluster-${num}`,
-        namespace: undefined as any,
+        namespace: undefined,
         resourceVersion: String(100 + i),
       },
       spec: {
@@ -121,48 +125,48 @@ export const MANY_CLUSTER_RESOURCES: Resource[] = Array.from(
 export function makeFakeLuigiClient(
   opts: { pathParams?: Record<string, string> } = {},
 ): LuigiClient {
-  const navigate = (..._args: any[]) => {};
+  const navigate = () => undefined;
   return {
     linkManager: () => ({
-      fromContext: (_ctx: string) => ({
+      fromContext: () => ({
         navigate,
-        withParams: (_p: any) => ({ navigate }),
+        withParams: () => ({ navigate }),
       }),
       navigate,
-      withParams: (_p: any) => ({ navigate }),
+      withParams: () => ({ navigate }),
       fromClosestContext: () => ({ navigate }),
       fromVirtualTreeRoot: () => ({ navigate }),
       fromAbsolutePath: () => ({ navigate }),
-      openAsModal: (_path: string, _settings?: any) => {},
-      openAsDrawer: (_path: string, _settings?: any) => {},
-      openAsSplitView: (_path: string, _settings?: any) => ({
-        close: () => {},
+      openAsModal: () => undefined,
+      openAsDrawer: () => undefined,
+      openAsSplitView: () => ({
+        close: () => undefined,
       }),
-      pathExists: (_path: string) => Promise.resolve(false),
+      pathExists: () => Promise.resolve(false),
     }),
     uxManager: () => ({
-      showAlert: (settings: any) => {
+      showAlert: (settings: unknown) => {
         console.debug('[FakeLuigiClient] showAlert', settings);
       },
-      showLoadingIndicator: () => {},
-      hideLoadingIndicator: () => {},
-      setDirtyStatus: (_dirty: boolean) => {},
+      showLoadingIndicator: () => undefined,
+      hideLoadingIndicator: () => undefined,
+      setDirtyStatus: () => undefined,
     }),
     getActiveFeatureToggles: (): string[] => [],
-    getNodeParams: (_useUrlFragment?: boolean) => ({}),
+    getNodeParams: () => ({}),
     getPathParams: () => opts.pathParams ?? {},
-    addNodeParams: (_params: any, _keepBrowserHistory?: boolean) => {},
-    addCoreSearchParams: (_params: any, _keepBrowserHistory?: boolean) => {},
+    addNodeParams: () => undefined,
+    addCoreSearchParams: () => undefined,
     getCoreSearchParams: () => ({}),
     getClientPermissions: () => ({}),
     getAncestors: () => [],
     getCurrentLocale: () => 'en',
-    setCurrentLocale: (_locale: string) => {},
+    setCurrentLocale: () => undefined,
     getToken: () => undefined,
-    publishEvent: (_evt: Event) => {},
-    sendCustomMessage: (_msg: any) => {},
-    addCustomMessageListener: (_id: string, _fn: any) => {},
-    removeCustomMessageListener: (_id: string) => {},
+    publishEvent: () => undefined,
+    sendCustomMessage: () => undefined,
+    addCustomMessageListener: () => undefined,
+    removeCustomMessageListener: () => undefined,
   } as unknown as LuigiClient;
 }
 
@@ -177,8 +181,8 @@ export function makeFakeLuigiClientWithModal(
   return {
     ...base,
     linkManager: () => ({
-      ...(base.linkManager() as any),
-      openAsModal: (path: string, _settings?: any) => {
+      ...base.linkManager(),
+      openAsModal: (path: string) => {
         alert(`Modal would open with path: ${path}`);
         return Promise.resolve({
           data: {
@@ -211,20 +215,14 @@ export function makeDefaultResourceServiceStub(
     remainingItemCount: 0,
   };
   return {
-    list: (_op: any, _fields: any, _ctx: any, _opts?: any): Observable<any> =>
-      of(listResult),
-    read: (_id: any, _params: any, _fields: any, _ctx: any): Observable<any> =>
-      of(readResult),
-    resourceChangeSubscription: (
-      _op: any,
-      _fields: any,
-      _ctx: any,
-    ): Observable<any> => of(undefined),
-    create: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    update: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    delete: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    getNamespace: (ctx: any) => ctx?.namespaceId,
-    isAvailable: (_item: any) => true,
+    list: () => of(listResult),
+    read: () => of(readResult as Resource),
+    resourceChangeSubscription: () => of(undefined),
+    create: () => of({}) as ReturnType<ResourceService['create']>,
+    update: () => of({} as Resource),
+    delete: () => of({}) as ReturnType<ResourceService['delete']>,
+    getNamespace: (ctx) => ctx?.namespaceId,
+    isAvailable: () => true,
   };
 }
 
@@ -239,16 +237,14 @@ export function makeEmptyResourceServiceStub(): Partial<ResourceService> {
     remainingItemCount: 0,
   };
   return {
-    list: (_op: any, _fields: any, _ctx: any, _opts?: any): Observable<any> =>
-      of(emptyResult),
-    read: (_id: any, _params: any, _fields: any, _ctx: any): Observable<any> =>
-      of(null),
+    list: () => of(emptyResult),
+    read: () => of(null as unknown as Resource),
     resourceChangeSubscription: () => EMPTY,
-    create: () => of({}) as any,
-    update: () => of({}) as any,
-    delete: () => of({}) as any,
-    getNamespace: (ctx: any) => ctx?.namespaceId,
-    isAvailable: (_item: any) => true,
+    create: () => of({}) as ReturnType<ResourceService['create']>,
+    update: () => of({} as Resource),
+    delete: () => of({}) as ReturnType<ResourceService['delete']>,
+    getNamespace: (ctx) => ctx?.namespaceId,
+    isAvailable: () => true,
   };
 }
 
@@ -257,16 +253,14 @@ export function makeEmptyResourceServiceStub(): Partial<ResourceService> {
  */
 export function makeErrorResourceServiceStub(): Partial<ResourceService> {
   return {
-    list: (_op: any, _fields: any, _ctx: any, _opts?: any): Observable<any> =>
-      throwError(() => new Error('Something went wrong')),
-    read: (_id: any, _params: any, _fields: any, _ctx: any): Observable<any> =>
-      throwError(() => new Error('Something failed')),
+    list: () => throwError(() => new Error('Something went wrong')),
+    read: () => throwError(() => new Error('Something failed')),
     resourceChangeSubscription: () => EMPTY,
-    create: () => of({}) as any,
-    update: () => of({}) as any,
-    delete: () => of({}) as any,
-    getNamespace: (ctx: any) => ctx?.namespaceId,
-    isAvailable: (_item: any) => true,
+    create: () => of({}) as ReturnType<ResourceService['create']>,
+    update: () => of({} as Resource),
+    delete: () => of({}) as ReturnType<ResourceService['delete']>,
+    getNamespace: (ctx) => ctx?.namespaceId,
+    isAvailable: () => true,
   };
 }
 
@@ -286,14 +280,19 @@ export function makePaginatedResourceServiceStub(
   items: Resource[] = MANY_CLUSTER_RESOURCES,
 ): Partial<ResourceService> {
   return {
-    list: (_op: any, _fields: any, _ctx: any, opts?: any): Observable<any> => {
+    list: (
+      _operation: string,
+      _fields: unknown,
+      _context: unknown,
+      opts?: ListOptions,
+    ) => {
       const limit: number = opts?.pagination?.limit ?? 5;
       const start: number = opts?.pagination?.continue
         ? parseInt(opts.pagination.continue, 10)
         : 0;
       const page = items.slice(start, start + limit).map((item) => ({
         ...item,
-        isAvailable: !!(item as any).spec?.ready,
+        isAvailable: !!item.spec?.['ready'],
       }));
       const nextStart = start + limit;
       const hasMore = nextStart < items.length;
@@ -305,14 +304,13 @@ export function makePaginatedResourceServiceStub(
       };
       return of(result);
     },
-    read: (_id: any, _params: any, _fields: any, _ctx: any): Observable<any> =>
-      of(items[0] ?? null),
-    resourceChangeSubscription: (): Observable<any> => of(undefined),
-    create: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    update: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    delete: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    getNamespace: (ctx: any) => ctx?.namespaceId,
-    isAvailable: (_item: any) => true,
+    read: () => of((items[0] ?? null) as Resource),
+    resourceChangeSubscription: () => of(undefined),
+    create: () => of({}) as ReturnType<ResourceService['create']>,
+    update: () => of({} as Resource),
+    delete: () => of({}) as ReturnType<ResourceService['delete']>,
+    getNamespace: (ctx) => ctx?.namespaceId,
+    isAvailable: () => true,
   };
 }
 
@@ -328,7 +326,7 @@ export function makeManyResourceServiceStub(
 ): Partial<ResourceService> {
   const mappedItems = items.map((item) => ({
     ...item,
-    isAvailable: !!(item as any).spec?.ready,
+    isAvailable: !!item.spec?.['ready'],
   }));
   const listResult: ResourceListResult = {
     items: mappedItems,
@@ -337,16 +335,14 @@ export function makeManyResourceServiceStub(
     remainingItemCount: 0,
   };
   return {
-    list: (_op: any, _fields: any, _ctx: any, _opts?: any): Observable<any> =>
-      of(listResult),
-    read: (_id: any, _params: any, _fields: any, _ctx: any): Observable<any> =>
-      of(items[0] ?? null),
-    resourceChangeSubscription: (): Observable<any> => of(undefined),
-    create: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    update: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    delete: (_res: any, _def: any, _ctx: any): Observable<any> => of({}) as any,
-    getNamespace: (ctx: any) => ctx?.namespaceId,
-    isAvailable: (_item: any) => true,
+    list: () => of(listResult),
+    read: () => of((items[0] ?? null) as Resource),
+    resourceChangeSubscription: () => of(undefined),
+    create: () => of({}) as ReturnType<ResourceService['create']>,
+    update: () => of({} as Resource),
+    delete: () => of({}) as ReturnType<ResourceService['delete']>,
+    getNamespace: (ctx) => ctx?.namespaceId,
+    isAvailable: () => true,
   };
 }
 
@@ -378,12 +374,12 @@ export const RICH_CLUSTER_RESOURCES: Resource[] = MANY_CLUSTER_RESOURCES.slice(
  * lower from a story (no input, and the Storybook URL doesn't carry ?limit=5).
  * To see 5-item pages, use the rows-per-page selector in the story UI.
  */
-export function makePagedOpenSearchServiceStub(results: OpenSearchResult): {
-  listResources: (ctx: any, req: any) => Observable<OpenSearchResult>;
-} {
+export function makePagedOpenSearchServiceStub(
+  results: OpenSearchResult,
+): Pick<OpenSearchService, 'listResources'> {
   const allItems = results.results;
   return {
-    listResources: (_ctx: any, req: any): Observable<OpenSearchResult> => {
+    listResources: (_context, req) => {
       const limit: number = req?.limit ?? 20;
       const page: number = req?.page ?? 1;
       const start = (page - 1) * limit;
@@ -402,8 +398,9 @@ export function makePagedOpenSearchServiceStub(results: OpenSearchResult): {
  * ErrorHandlerService stub — no-ops for all methods.
  */
 export const FAKE_ERROR_HANDLER_SERVICE: Partial<ErrorHandlerService> = {
-  handleError: (_error: any) => {},
-  errorCode: (error: any) => error?.status ?? 500,
+  handleError: () => undefined,
+  errorCode: (error) =>
+    (error as { status?: number } | undefined)?.status ?? 500,
 };
 
 const ERROR_STATE_TEXTS: Record<string, string> = {
@@ -423,17 +420,15 @@ export const FAKE_I18N_SERVICE = {
  */
 export const FAKE_INSTANCE_PERMISSIONS_SERVICE: Partial<InstancePermissionsService> =
   {
-    checkInstances: (_ctx: any, _def: any, _instances: any): Observable<any> =>
-      of([]),
-    checkInstance: (_ctx: any, _def: any, _instance: any): Observable<any> =>
-      of({ actions: [] }),
+    checkInstances: () => of([]),
+    checkInstance: () => of([]),
   };
 
 /**
  * AccountInfoService stub — returns minimal account info.
  */
 export const FAKE_ACCOUNT_INFO_SERVICE: Partial<AccountInfoService> = {
-  read: (_ctx: any): Observable<any> =>
+  read: () =>
     of({
       metadata: { name: 'mock-account' },
       spec: {
@@ -442,14 +437,14 @@ export const FAKE_ACCOUNT_INFO_SERVICE: Partial<AccountInfoService> = {
           clients: { kubectl: { clientId: 'kubectl-client' } },
         },
       },
-    }),
+    } as AccountInfo),
 };
 
 /**
  * GatewayService stub — returns a mock workspace path.
  */
 export const FAKE_GATEWAY_SERVICE: Partial<GatewayService> = {
-  resolveKcpPath: (_ctx: any) => 'root:org:workspace',
+  resolveKcpPath: () => 'root:org:workspace',
 };
 
 /**
@@ -457,8 +452,7 @@ export const FAKE_GATEWAY_SERVICE: Partial<GatewayService> = {
  */
 export const FAKE_KUBECONFIG_SECRET_SERVICE: Partial<KubeconfigSecretService> =
   {
-    secretReferenceQueryFields: (_settings: any) => [],
-    isSecretReferenceAvailable: (_settings: any, _resource: any, _ctx: any) =>
-      false,
-    readKubeconfig: (_settings: any, _resource: any, _ctx: any) => EMPTY,
+    secretReferenceQueryFields: () => [],
+    isSecretReferenceAvailable: () => false,
+    readKubeconfig: () => EMPTY,
   };

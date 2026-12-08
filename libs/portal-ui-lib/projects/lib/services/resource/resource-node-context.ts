@@ -11,7 +11,7 @@ export interface ResourceNodeContext extends Partial<NodeContext> {
   kcpCA?: string;
   namespaceId?: string;
   namespaces?: string[];
-  portalPermissions?: { [key: string]: string[] };
+  portalPermissions?: Record<string, string[]>;
   portalContext: {
     crdGatewayApiUrl: string;
     openSearchApiUrl?: string;

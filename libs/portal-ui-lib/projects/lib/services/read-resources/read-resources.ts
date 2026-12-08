@@ -1,6 +1,7 @@
 import { ResourceNodeContext } from '../resource/resource-node-context';
 import { GenericResource } from '@openmfp/ngx';
 import { ResourceOperationType } from '@platform-mesh/portal-ui-lib/models';
+import type { Fields } from 'gql-query-builder';
 import { Observable } from 'rxjs';
 
 export interface ReadResourcesParams {
@@ -11,7 +12,7 @@ export interface ReadResourcesParams {
   /** Plural resource name for OpenSearch; defaults to `resourceDefinition.entityCollection`. */
   resource?: string;
   /** GraphQL fields or a raw query string — used by ResourceService; ignored by OpenSearch. */
-  fields?: any[] | string;
+  fields?: Fields | string;
   /** GraphQL operation name — used by ResourceService; ignored by OpenSearch. */
   operation?: string;
   /** ResourceService-only flag controlling which Apollo client to use. */

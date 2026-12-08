@@ -1,6 +1,5 @@
 import type { PortalShell } from './portal-shell.ts';
-import { expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 export type ErrorCode = 401 | 403 | 404 | 422 | 500 | 503;
 

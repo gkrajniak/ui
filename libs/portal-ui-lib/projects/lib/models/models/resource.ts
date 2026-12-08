@@ -6,7 +6,7 @@ export interface ResourceStatus {
   conditions: Condition[];
 }
 
-export interface ResourceSpec extends Record<string, any> {
+export interface ResourceSpec extends Record<string, unknown> {
   type: string;
   description?: string;
   displayName?: string;
@@ -21,7 +21,7 @@ export interface Resource extends GenericResource {
   spec?: ResourceSpec;
   status?: ResourceStatus;
   __typename?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   ready?: boolean;
   isAvailable?: boolean;
   accessibleName?: string;

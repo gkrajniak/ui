@@ -1,5 +1,6 @@
 import { createElement, createIcon } from './header-bar-dom';
 import { ensureHeaderBarStyles } from './header-bar-styles';
+import type { NodeItem } from '@openmfp/portal-ui-lib';
 
 const homeIcon = 'home';
 const separatorIcon = 'slim-arrow-right';
@@ -9,13 +10,15 @@ const breadcrumbBarSelector = '.lui-breadcrumb-container';
 const vegaLayoutSelector = '.vega';
 const breadcrumbBarHeightProperty = '--luigi__breadcrumb--height';
 
+type BreadcrumbItem = NodeItem & { pending?: boolean };
+
 let breadcrumbBarObserver: ResizeObserver | undefined;
 let observedBreadcrumbBar: Element | undefined;
 
 export const breadcrumbRenderer = (
   containerElement: HTMLElement,
-  nodeItems: any[],
-  clickHandler: (item: any) => void,
+  nodeItems: BreadcrumbItem[],
+  clickHandler: (item: NodeItem) => void,
 ): HTMLElement => {
   ensureHeaderBarStyles();
   followVegaBreadcrumbBarHeight(containerElement);
@@ -58,12 +61,12 @@ const followVegaBreadcrumbBarHeight = (containerElement: HTMLElement) => {
   breadcrumbBarObserver ??= new ResizeObserver((entries) => {
     entries
       .filter((entry) => entry.target === observedBreadcrumbBar)
-      .forEach((entry) =>
+      .forEach((entry) => {
         document.documentElement.style.setProperty(
           breadcrumbBarHeightProperty,
           `${entry.borderBoxSize[0].blockSize}px`,
-        ),
-      );
+        );
+      });
   });
 
   if (observedBreadcrumbBar) {
@@ -74,9 +77,9 @@ const followVegaBreadcrumbBarHeight = (containerElement: HTMLElement) => {
 };
 
 const createLink = (
-  item: any,
+  item: BreadcrumbItem,
   isHome: boolean,
-  clickHandler: (item: any) => void,
+  clickHandler: (item: NodeItem) => void,
 ): HTMLElement => {
   const link = createElement('a', 'pm-breadcrumbs__link');
   if (item.route) {
@@ -103,31 +106,31 @@ const createLink = (
   return link;
 };
 
-const createCurrent = (item: any): HTMLElement => {
+const createCurrent = (item: BreadcrumbItem): HTMLElement => {
   const current = createElement('span', 'pm-breadcrumbs__current');
   current.setAttribute('aria-current', 'page');
   current.append(...createContent(item));
   return current;
 };
 
-const createContent = (item: any): HTMLElement[] => {
+const createContent = (item: BreadcrumbItem): HTMLElement[] => {
   const label = createLabel(item);
   const marker = createMarker(item);
   return marker ? [marker, label] : [label];
 };
 
-const createLabel = (item: any): HTMLElement => {
+const createLabel = (item: BreadcrumbItem): HTMLElement => {
   const label = createElement('span', 'pm-breadcrumbs__label');
   label.textContent = item.label ?? '';
   label.title = item.label ?? '';
   return label;
 };
 
-const createMarker = (item: any): HTMLElement | undefined => {
+const createMarker = (item: BreadcrumbItem): HTMLElement | undefined => {
   if (isEntityInstance(item)) {
     const avatar = createElement('span', 'pm-breadcrumbs__avatar');
     avatar.setAttribute('aria-hidden', 'true');
-    avatar.textContent = item.label.charAt(0).toUpperCase();
+    avatar.textContent = (item.label ?? '').charAt(0).toUpperCase();
     return avatar;
   }
 
@@ -137,7 +140,7 @@ const createMarker = (item: any): HTMLElement | undefined => {
     : undefined;
 };
 
-const isEntityInstance = (item: any): boolean =>
+const isEntityInstance = (item: BreadcrumbItem): boolean =>
   !item.pending &&
   !!item.label &&
   !!item.node?.pathSegment?.startsWith(dynamicPathSegmentPrefix);
