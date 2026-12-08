@@ -1,4 +1,5 @@
 import { K8sRequestContext, K8sResourceDescriptor } from '../models/k8s.js';
+import { buildWorkspacePath } from '../utils/build-workspace-path.util.js';
 import { getOrganization } from '../utils/domain.js';
 import {
   CoreV1Api,
@@ -13,21 +14,26 @@ import type { Request } from 'express';
 export class KcpKubernetesService {
   private logger: Logger = new Logger(KcpKubernetesService.name);
 
-  private readonly kubeConfigKcp = process.env.KUBECONFIG_KCP;
-  private k8sCustomObjectsApiOIDCUser: CustomObjectsApi;
-  private k8sCustomObjectsApi: CustomObjectsApi;
-  private k8sCoreV1Api: CoreV1Api;
-  private baseUrl: URL;
+  private readonly kubeConfigKcp = process.env.KUBECONFIG_KCP ?? '';
+  private readonly k8sCustomObjectsApiOIDCUser: CustomObjectsApi;
+  private readonly k8sCustomObjectsApi: CustomObjectsApi;
+  private readonly k8sCoreV1Api: CoreV1Api;
+  private readonly baseUrl: URL;
 
   constructor() {
-    this.createK8sCustomObjectsApiForOIDCUser();
-    this.createK8sCustomObjectsApi();
-    this.createKcpK8sCoreV1Api();
+    const oidcUserKubeConfig = this.loadOIDCUserKubeConfig();
+    this.baseUrl = new URL(
+      oidcUserKubeConfig.getCurrentCluster()?.server || '',
+    );
+    this.k8sCustomObjectsApiOIDCUser =
+      oidcUserKubeConfig.makeApiClient(CustomObjectsApi);
+    this.k8sCustomObjectsApi =
+      this.loadKcpKubeConfig().makeApiClient(CustomObjectsApi);
+    this.k8sCoreV1Api = this.loadKcpKubeConfig().makeApiClient(CoreV1Api);
   }
 
-  private createK8sCustomObjectsApiForOIDCUser() {
-    const kc = new KubeConfig();
-    kc.loadFromFile(this.kubeConfigKcp);
+  private loadOIDCUserKubeConfig() {
+    const kc = this.loadKcpKubeConfig();
     kc.addUser({
       name: 'oidc',
     });
@@ -37,20 +43,13 @@ export class KcpKubernetesService {
       cluster: kc.getCurrentCluster()?.name || '',
     });
     kc.setCurrentContext('oidc');
-    this.baseUrl = new URL(kc.getCurrentCluster()?.server || '');
-    this.k8sCustomObjectsApiOIDCUser = kc.makeApiClient(CustomObjectsApi);
+    return kc;
   }
 
-  private createK8sCustomObjectsApi() {
+  private loadKcpKubeConfig() {
     const kc = new KubeConfig();
     kc.loadFromFile(this.kubeConfigKcp);
-    this.k8sCustomObjectsApi = kc.makeApiClient(CustomObjectsApi);
-  }
-
-  private createKcpK8sCoreV1Api() {
-    const kc = new KubeConfig();
-    kc.loadFromFile(this.kubeConfigKcp);
-    this.k8sCoreV1Api = kc.makeApiClient(CoreV1Api);
+    return kc;
   }
 
   getKcpK8sCustomObjectsApiOIDCUser() {
@@ -65,20 +64,8 @@ export class KcpKubernetesService {
     return this.k8sCoreV1Api;
   }
 
-  private buildWorkspacePath(organization?: string, account?: string) {
-    let path = `root:orgs`;
-    if (organization) {
-      path += `:${organization}`;
-    }
-    if (account) {
-      path += `:${account}`; // FIXME: how are nested accounts and paths handled in the portal?
-    }
-
-    return path;
-  }
-
-  getKcpVirtualWorkspaceUrl(organization: string, account: string) {
-    const path = this.buildWorkspacePath(organization, account);
+  getKcpVirtualWorkspaceUrl(organization: string, account?: string) {
+    const path = buildWorkspacePath([organization, account]);
     return new URL(
       `${this.baseUrl.origin}/services/contentconfigurations/clusters/${path}`,
     );
@@ -89,15 +76,17 @@ export class KcpKubernetesService {
     account?: string,
     workspacePath?: string,
   ) {
-    const path =
-      workspacePath || this.buildWorkspacePath(organization, account);
+    const path = workspacePath || buildWorkspacePath([organization, account]);
     return new URL(`${this.baseUrl.origin}/clusters/${path}`);
   }
 
   getKcpWorkspacePublicUrl(request: Request) {
     const organization = getOrganization(request);
     const account = request.query?.['core_platform-mesh_io_account'];
-    const path = this.buildWorkspacePath(organization, account);
+    const path = buildWorkspacePath([
+      organization,
+      typeof account === 'string' ? account : undefined,
+    ]);
 
     const kcpUrl = process.env.KCP_URL || '';
     if (kcpUrl) {
@@ -206,15 +195,18 @@ export class KcpKubernetesService {
           ],
         },
       );
-      const secretData = res.data;
-      return Buffer.from(secretData['client_secret'], 'base64').toString(
-        'utf-8',
-      );
+      const clientSecret = res.data?.['client_secret'];
+      if (clientSecret === undefined) {
+        throw new Error(`Secret ${secretName} has no client_secret`);
+      }
+      return Buffer.from(clientSecret, 'base64').toString('utf-8');
     } catch (err) {
+      const responseBody = (err as { response?: { body?: unknown } }).response
+        ?.body;
       this.logger.error(
         `Failed to fetch secret %s:`,
         secretName,
-        err.response?.body || err,
+        responseBody || err,
       );
       throw err;
     }

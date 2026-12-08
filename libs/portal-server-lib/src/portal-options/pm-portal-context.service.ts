@@ -39,16 +39,16 @@ export class PMPortalContextService implements PortalContextProvider {
       '${org-name}': org,
     };
 
-    const replacePlaceholders = (url?: string) =>
-      url
+    const replacePlaceholders = (value: unknown) =>
+      typeof value === 'string' && value
         ? Object.entries(replacements).reduce(
-            (acc, [key, value]) => acc.replace(key, value),
-            url,
+            (acc, [key, replacement]) => acc.replace(key, replacement),
+            value,
           )
-        : url;
+        : value;
 
-    Object.keys(portalContext).map(k=> portalContext[k] = replacePlaceholders(
-      portalContext[k]
-    ))
+    Object.keys(portalContext).map(
+      (k) => (portalContext[k] = replacePlaceholders(portalContext[k])),
+    );
   }
 }

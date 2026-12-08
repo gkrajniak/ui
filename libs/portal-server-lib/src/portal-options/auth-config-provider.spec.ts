@@ -5,37 +5,46 @@ import * as domainUtils from './utils/domain.js';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { DiscoveryService } from '@openmfp/portal-server-lib';
 import type { Request } from 'express';
-import { mock } from 'jest-mock-extended';
+import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
-jest.mock('@kubernetes/client-node', () => {
-  const mockReadNamespacedSecret = jest.fn();
+type OIDC = Awaited<ReturnType<DiscoveryService['getOIDC']>>;
+interface AuthConfigErrorResponse {
+  message: string;
+  error: string;
+}
+
+const failedOidcDiscovery = null as unknown as OIDC;
+
+vi.mock('@kubernetes/client-node', () => {
+  const mockReadNamespacedSecret = vi.fn();
   class KubeConfig {
-    loadFromDefault = jest.fn();
-    loadFromFile = jest.fn();
-    getCurrentCluster = jest.fn().mockReturnValue({
+    loadFromDefault = vi.fn();
+    loadFromFile = vi.fn();
+    getCurrentCluster = vi.fn().mockReturnValue({
       server: 'https://k8s.example.com',
       name: 'test-cluster',
     });
-    makeApiClient = jest.fn().mockReturnValue({
+    makeApiClient = vi.fn().mockReturnValue({
       readNamespacedSecret: mockReadNamespacedSecret,
     });
-    addUser = jest.fn();
-    addContext = jest.fn();
-    setCurrentContext = jest.fn();
+    addUser = vi.fn();
+    addContext = vi.fn();
+    setCurrentContext = vi.fn();
   }
   class CoreV1Api {}
   class CustomObjectsApi {}
   return { KubeConfig, CoreV1Api, CustomObjectsApi, mockReadNamespacedSecret };
 });
 
-jest.mock('@kubernetes/client-node/dist/gen/middleware.js', () => ({
+vi.mock('@kubernetes/client-node/dist/gen/middleware.js', () => ({
   PromiseMiddlewareWrapper: class {},
 }));
 
 describe('PMAuthConfigProvider', () => {
   let provider: PMAuthConfigProvider;
-  let discoveryService: jest.Mocked<DiscoveryService>;
-  let kcpKubernetesService: jest.Mocked<KcpKubernetesService>;
+  let discoveryService: Mocked<DiscoveryService>;
+  let kcpKubernetesService: Mocked<KcpKubernetesService>;
   let mockRequest: Request;
 
   const mockOidcDiscovery = {
@@ -58,18 +67,16 @@ describe('PMAuthConfigProvider', () => {
       TOKEN_URL_DEFAULT: 'https://default-auth.com/token',
     };
 
-    jest
-      .spyOn(domainUtils, 'getDiscoveryEndpoint')
-      .mockReturnValue(
-        'https://oidc.example.com/.well-known/openid-configuration',
-      );
-    jest.spyOn(domainUtils, 'getOrganization').mockReturnValue('org1');
+    vi.spyOn(domainUtils, 'getDiscoveryEndpoint').mockReturnValue(
+      'https://oidc.example.com/.well-known/openid-configuration',
+    );
+    vi.spyOn(domainUtils, 'getOrganization').mockReturnValue('org1');
 
     discoveryService.getOIDC.mockResolvedValue(mockOidcDiscovery);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getAuthConfig', () => {
@@ -118,7 +125,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should handle welcome organization', async () => {
-      jest.spyOn(domainUtils, 'getOrganization').mockReturnValue('welcome');
+      vi.spyOn(domainUtils, 'getOrganization').mockReturnValue('welcome');
 
       const mockIdpConfig: IdentityProviderConfiguration = {
         status: {
@@ -155,7 +162,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should fall back to default auth URLs when OIDC discovery fails', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
 
       const mockIdpConfig: IdentityProviderConfiguration = {
         status: {
@@ -182,7 +189,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should throw HttpException when oauthServerUrl is missing', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.AUTH_SERVER_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -210,7 +217,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should throw HttpException when oauthTokenUrl is missing', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.TOKEN_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -279,7 +286,7 @@ describe('PMAuthConfigProvider', () => {
     });
 
     it('should include error details in HttpException', async () => {
-      discoveryService.getOIDC.mockResolvedValue(null);
+      discoveryService.getOIDC.mockResolvedValue(failedOidcDiscovery);
       process.env.AUTH_SERVER_URL_DEFAULT = '';
 
       const mockIdpConfig: IdentityProviderConfiguration = {
@@ -298,16 +305,17 @@ describe('PMAuthConfigProvider', () => {
       );
       kcpKubernetesService.getClientSecret.mockResolvedValue('secret-org1');
 
-      try {
-        await provider.getAuthConfig(mockRequest);
-        fail('Should have thrown HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        const response = (error as HttpException).getResponse() as any;
-        expect(response.message).toBe('Default auth configuration incomplete.');
-        expect(response.error).toContain("oauthServerUrl: ''");
-        expect(response.error).toContain('has client secret: true');
-      }
+      const error = await provider
+        .getAuthConfig(mockRequest)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      const response = (
+        error as HttpException
+      ).getResponse() as AuthConfigErrorResponse;
+      expect(response.message).toBe('Default auth configuration incomplete.');
+      expect(response.error).toContain("oauthServerUrl: ''");
+      expect(response.error).toContain('has client secret: true');
     });
 
     it('should call getDiscoveryEndpoint with request', async () => {
@@ -438,7 +446,7 @@ describe('PMAuthConfigProvider', () => {
         token_endpoint: undefined,
         issuer: undefined,
         end_session_endpoint: undefined,
-      } as any);
+      } as unknown as OIDC);
 
       const mockIdpConfig: IdentityProviderConfiguration = {
         status: {
@@ -477,15 +485,56 @@ describe('PMAuthConfigProvider', () => {
       kcpKubernetesService.listClusterCustomObject.mockResolvedValue(
         mockIdpConfig,
       );
-      kcpKubernetesService.getClientSecret.mockResolvedValue(null as any);
+      kcpKubernetesService.getClientSecret.mockResolvedValue(
+        null as unknown as string,
+      );
 
-      try {
-        await provider.getAuthConfig(mockRequest);
-        fail('Should have thrown');
-      } catch (error) {
-        const response = (error as HttpException).getResponse() as any;
-        expect(response.error).toContain('has client secret: false');
-      }
+      const error = await provider
+        .getAuthConfig(mockRequest)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      const response = (
+        error as HttpException
+      ).getResponse() as AuthConfigErrorResponse;
+      expect(response.error).toContain('has client secret: false');
+    });
+  });
+
+  describe('static client', () => {
+    beforeEach(() => {
+      process.env.OIDC_STATIC_CLIENT_ID = 'platform-mesh';
+      process.env.OIDC_STATIC_CLIENT_SECRET = 'static-secret';
+    });
+
+    it('should use the static client instead of the identity provider configuration', async () => {
+      const result = await provider.getAuthConfig(mockRequest);
+
+      expect(result).toEqual({
+        idpName: 'org1',
+        baseDomain: 'example.com',
+        clientId: 'platform-mesh',
+        clientSecret: 'static-secret',
+        oauthServerUrl: 'https://auth.example.com/authorize',
+        oauthTokenUrl: 'https://auth.example.com/token',
+        oidcIssuerUrl: 'https://auth.example.com',
+        endSessionUrl: 'https://auth.example.com/logout',
+      });
+      expect(
+        kcpKubernetesService.listClusterCustomObject,
+      ).not.toHaveBeenCalled();
+      expect(kcpKubernetesService.getClientSecret).not.toHaveBeenCalled();
+    });
+
+    it('should throw HttpException when the static client has no secret', async () => {
+      delete process.env.OIDC_STATIC_CLIENT_SECRET;
+
+      await expect(provider.getAuthConfig(mockRequest)).rejects.toThrow(
+        HttpException,
+      );
+      expect(
+        kcpKubernetesService.listClusterCustomObject,
+      ).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,3 +1,4 @@
+import type { RequestContext } from '../pm-request-context-provider.js';
 import { replaceStringDeep } from './replace-string-deep.js';
 import { ContentConfiguration } from '@openmfp/portal-server-lib';
 
@@ -8,7 +9,7 @@ export const updateEntityTypeFromAccountPath = (
   accountPath: string,
 ): ContentConfiguration => {
   contentConfiguration.luigiConfigFragment.data.nodes.forEach((node) => {
-    if (!node.entityType.includes(ACCOUNT_ENTITY_TYPE)) {
+    if (!node.entityType?.includes(ACCOUNT_ENTITY_TYPE)) {
       return;
     }
 
@@ -31,8 +32,9 @@ export const updateAccountNodeChildren = (
   contentConfiguration: ContentConfiguration,
   accountPath: string,
 ): ContentConfiguration => {
-  const accountChildrenNode =
-    contentConfiguration.luigiConfigFragment.data.nodes[0]?.children?.[0];
+  const children =
+    contentConfiguration.luigiConfigFragment.data.nodes[0]?.children;
+  const accountChildrenNode = Array.isArray(children) ? children[0] : undefined;
 
   if (accountChildrenNode) {
     const nextHierarchyLevel =
@@ -40,11 +42,13 @@ export const updateAccountNodeChildren = (
     const previousPathSegment = accountChildrenNode.pathSegment;
     const nextPathSegment = `:${nextHierarchyLevel}_${ACCOUNT_ENTITY_TYPE}Id`;
 
-    replaceStringDeep(
-      accountChildrenNode,
-      previousPathSegment,
-      nextPathSegment,
-    );
+    if (previousPathSegment) {
+      replaceStringDeep(
+        accountChildrenNode,
+        previousPathSegment,
+        nextPathSegment,
+      );
+    }
   }
 
   return contentConfiguration;
@@ -52,7 +56,7 @@ export const updateAccountNodeChildren = (
 
 export const processContentConfigurationForAccountHierarchy = (
   contentConfiguration: ContentConfiguration,
-  context: Record<string, any>,
+  context: Pick<RequestContext, 'accountPath' | typeof ACCOUNT_ENTITY_TYPE>,
 ): ContentConfiguration => {
   const accountPath = context.accountPath || context[ACCOUNT_ENTITY_TYPE];
   if (accountPath) {
@@ -62,4 +66,6 @@ export const processContentConfigurationForAccountHierarchy = (
 
     return updateEntityTypeFromAccountPath(contentConfiguration, accountPath);
   }
+
+  return contentConfiguration;
 };

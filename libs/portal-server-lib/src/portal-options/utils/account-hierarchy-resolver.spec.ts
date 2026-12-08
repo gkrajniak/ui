@@ -3,7 +3,20 @@ import {
   updateAccountNodeChildren,
   updateEntityTypeFromAccountPath,
 } from './account-hierarchy-resolver.js';
-import { ContentConfiguration } from '@openmfp/portal-server-lib';
+import { ContentConfiguration, LuigiNode } from '@openmfp/portal-server-lib';
+
+interface AccountEntityDefinition extends NonNullable<
+  LuigiNode['defineEntity']
+> {
+  additionalContextKeys?: string[];
+}
+
+interface ResolvedChildNode extends LuigiNode {
+  defineEntity?: AccountEntityDefinition;
+}
+
+const firstChildOfFirstNode = (config: ContentConfiguration) =>
+  (config.luigiConfigFragment.data.nodes[0].children as ResolvedChildNode[])[0];
 
 const createMockContentConfiguration = (
   overrides: Partial<ContentConfiguration> = {},
@@ -125,10 +138,9 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(childNode.pathSegment).toBe(':2_core_platform-mesh_io_accountId');
   });
 
@@ -145,7 +157,7 @@ describe('updateAccountNodeChildren', () => {
                     id: 'old-id',
                     contextKey: oldPathSegment,
                     additionalContextKeys: [oldPathSegment],
-                  } as any,
+                  } as AccountEntityDefinition,
                   context: {
                     accountId: oldPathSegment,
                     customPath: oldPathSegment,
@@ -164,21 +176,24 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
     expect(childNode.pathSegment).toBe(':2_core_platform-mesh_io_accountId');
-    expect(childNode.defineEntity.contextKey).toBe(
+    expect(childNode.defineEntity?.contextKey).toBe(
       ':2_core_platform-mesh_io_accountId',
     );
-    expect(childNode.defineEntity.additionalContextKeys[0]).toBe(
+    expect(childNode.defineEntity?.additionalContextKeys?.[0]).toBe(
       ':2_core_platform-mesh_io_accountId',
     );
-    expect(childNode.context.customPath).toBe(':2_core_platform-mesh_io_accountId');
-    expect(childNode.context.nested[0].deepPath).toBe(
+    expect(childNode.context?.customPath).toBe(
       ':2_core_platform-mesh_io_accountId',
     );
-    expect(childNode.navHeader.label).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.context?.nested[0].deepPath).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
+    expect(childNode.navHeader.label).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
   });
 
   it('should keep defineEntity.id controlled only by explicit assignment', () => {
@@ -204,10 +219,11 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.defineEntity.id).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.defineEntity?.id).toBe(
+      ':2_core_platform-mesh_io_accountId',
+    );
   });
 
   it('should not replace strings that only partially match previous pathSegment', () => {
@@ -234,11 +250,12 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.context.exact).toBe(':2_core_platform-mesh_io_accountId');
-    expect(childNode.context.partial).toBe(':core_platform-mesh_io_accountId:suffix');
+    expect(childNode.context?.exact).toBe(':2_core_platform-mesh_io_accountId');
+    expect(childNode.context?.partial).toBe(
+      ':core_platform-mesh_io_accountId:suffix',
+    );
   });
 
   it('should not set pathSegment when previous pathSegment is missing', () => {
@@ -260,11 +277,10 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
     expect(childNode.pathSegment).toBeUndefined();
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
   });
 
   it('should update children node for multi-level account path', () => {
@@ -287,10 +303,9 @@ describe('updateAccountNodeChildren', () => {
     });
 
     const result = updateAccountNodeChildren(config, 'acc1:acc2:acc3');
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(childNode.pathSegment).toBe(':4_core_platform-mesh_io_accountId');
   });
 
@@ -386,10 +401,9 @@ describe('processContentConfigurationForAccountHierarchy', () => {
     const result = processContentConfigurationForAccountHierarchy(config, {
       accountPath: 'acc1',
     });
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(result.luigiConfigFragment.data.nodes[0].entityType).toBe(
       'core_platform-mesh_io_account',
     );
@@ -419,10 +433,9 @@ describe('processContentConfigurationForAccountHierarchy', () => {
     const result = processContentConfigurationForAccountHierarchy(config, {
       accountPath: 'acc1',
     });
-    const childNode = result.luigiConfigFragment.data.nodes[0]
-      .children?.[0] as any;
+    const childNode = firstChildOfFirstNode(result);
 
-    expect(childNode.defineEntity.id).toBe('old-id');
+    expect(childNode.defineEntity?.id).toBe('old-id');
     expect(result.luigiConfigFragment.data.nodes[0].entityType).toBe(
       'core_platform-mesh_io_account',
     );

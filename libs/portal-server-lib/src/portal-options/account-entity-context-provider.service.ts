@@ -5,8 +5,8 @@ import { EntityContextProvider } from '@openmfp/portal-server-lib';
 export class AccountEntityContextProvider implements EntityContextProvider {
   async getContextValues(
     _token: string,
-    context?: Record<string, any>,
-  ): Promise<Record<string, any>> {
+    context: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
     return {
       id: context['core_platform-mesh_io_account'],
       policies: [
@@ -21,6 +21,7 @@ export class AccountEntityContextProvider implements EntityContextProvider {
         'gardener_shoot_create',
         'gardener_shoot_list',
         'iamAdmin',
+        'iamMember',
         'projectAdmin',
         'projectMember',
         'providerAdmin',

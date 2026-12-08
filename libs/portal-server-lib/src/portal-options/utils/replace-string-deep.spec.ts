@@ -36,6 +36,10 @@ describe('replaceStringDeep', () => {
 
     replaceStringDeep(target, ':accountId', ':accountId:2');
 
-    expect(target).toEqual([':accountId:2', { value: ':accountId:2' }, ['other']]);
+    expect(target).toEqual([
+      ':accountId:2',
+      { value: ':accountId:2' },
+      ['other'],
+    ]);
   });
 });

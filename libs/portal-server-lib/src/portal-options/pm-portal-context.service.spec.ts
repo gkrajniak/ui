@@ -2,40 +2,42 @@ import { PMPortalContextService } from './pm-portal-context.service.js';
 import { KcpKubernetesService } from './services/kcp-k8s.service.js';
 import { getOrganization } from './utils/domain.js';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
-import { mock } from 'jest-mock-extended';
+import type { Request, Response } from 'express';
 import process from 'node:process';
+import type { Mocked } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
-jest.mock('@kubernetes/client-node', () => {
+vi.mock('@kubernetes/client-node', () => {
   class KubeConfig {
-    loadFromDefault = jest.fn();
-    loadFromFile = jest.fn();
-    getCurrentCluster = jest.fn().mockReturnValue({
+    loadFromDefault = vi.fn();
+    loadFromFile = vi.fn();
+    getCurrentCluster = vi.fn().mockReturnValue({
       server: 'https://k8s.example.com/base',
       name: 'test-cluster',
     });
-    makeApiClient = jest.fn();
-    addUser = jest.fn();
-    addContext = jest.fn();
-    setCurrentContext = jest.fn();
+    makeApiClient = vi.fn();
+    addUser = vi.fn();
+    addContext = vi.fn();
+    setCurrentContext = vi.fn();
   }
   class CustomObjectsApi {}
   return { KubeConfig, CustomObjectsApi };
 });
 
-jest.mock('./utils/domain.js', () => ({
-  getOrganization: jest.fn(),
+vi.mock('./utils/domain.js', () => ({
+  getOrganization: vi.fn(),
 }));
 
-jest.mock('@kubernetes/client-node/dist/gen/middleware.js', () => ({
+vi.mock('@kubernetes/client-node/dist/gen/middleware.js', () => ({
   PromiseMiddlewareWrapper: class {},
 }));
 
 describe('PMPortalContextService', () => {
   let service: PMPortalContextService;
-  let kcpKubernetesServiceMock: jest.Mocked<KcpKubernetesService>;
-  const mockedGetDomainAndOrganization = jest.mocked(getOrganization);
-  let mockRequest: any;
+  let kcpKubernetesServiceMock: Mocked<KcpKubernetesService>;
+  const mockedGetDomainAndOrganization = vi.mocked(getOrganization);
+  let mockRequest: { hostname: string };
+  const mockResponse = {} as Response;
 
   beforeEach(async () => {
     kcpKubernetesServiceMock = mock();
@@ -54,11 +56,11 @@ describe('PMPortalContextService', () => {
       hostname: 'test.example.com',
     };
 
-    jest.spyOn(console, 'log').mockImplementation();
+    vi.spyOn(console, 'log').mockReturnValue(undefined);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('should be defined', () => {
@@ -72,7 +74,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {},
     );
 
@@ -84,7 +86,7 @@ describe('PMPortalContextService', () => {
   it('should return empty context when no environment variables match prefix', async () => {
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {},
     );
 
@@ -98,11 +100,11 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {
         crdGatewayApiUrl:
           'https://${org-subdomain}api.example.com/${org-name}/graphql',
-        newApiUrl: 'https://${org-subdomain}example.com/${org-name}/service'
+        newApiUrl: 'https://${org-subdomain}example.com/${org-name}/service',
       },
     );
 
@@ -121,7 +123,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       { iamServiceApiUrl: 'https://${org-subdomain}example.com/iam/graphql' },
     );
 
@@ -137,7 +139,7 @@ describe('PMPortalContextService', () => {
 
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       {
         crdGatewayApiUrl:
           'https://${org-subdomain}api.example.com/${org-name}/graphql',
@@ -152,7 +154,7 @@ describe('PMPortalContextService', () => {
   it('should handle undefined crdGatewayApiUrl gracefully', async () => {
     const result = await service.getContextValues(
       mockRequest as Request,
-      new Response(),
+      mockResponse,
       { otherKey: 'value' },
     );
 

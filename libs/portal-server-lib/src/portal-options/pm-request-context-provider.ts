@@ -6,8 +6,10 @@ import {
 } from '@openmfp/portal-server-lib';
 import type { Request, Response } from 'express';
 
-export interface RequestContext extends Record<string, any> {
+export interface RequestContext extends Record<string, unknown> {
   account?: string;
+  accountPath?: string;
+  'core_platform-mesh_io_account'?: string;
   organization: string;
   crdGatewayApiUrl?: string;
   isSubDomain: boolean;

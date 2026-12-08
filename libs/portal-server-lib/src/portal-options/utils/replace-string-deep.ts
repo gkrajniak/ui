@@ -32,9 +32,10 @@ export const replaceStringDeep = (
     return;
   }
 
-  Object.entries(target).forEach(([key, value]) => {
+  const record = target as Record<string, unknown>;
+  Object.entries(record).forEach(([key, value]) => {
     processValue(value, previousValue, nextValue, (updatedValue) => {
-      target[key] = updatedValue;
+      record[key] = updatedValue;
     });
   });
 };
