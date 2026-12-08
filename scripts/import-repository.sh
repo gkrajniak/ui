@@ -22,6 +22,9 @@ name="${target##*/}"
 [[ "$target" =~ ^(apps|libs)/[a-z0-9][a-z0-9-]*$ ]] || fail "the target folder must be apps/<name> or libs/<name>, got '$target'"
 [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "the GitHub repository must be <owner>/<name>, got '$repository'"
 git filter-repo --version >/dev/null 2>&1 || fail "git filter-repo is not installed, see https://github.com/newren/git-filter-repo/blob/main/INSTALL.md"
+IMPORT_SIGNOFF_NAME="$(git config user.name)" || fail "git config user.name is not set"
+IMPORT_SIGNOFF_EMAIL="$(git config user.email)" || fail "git config user.email is not set"
+export IMPORT_SIGNOFF_NAME IMPORT_SIGNOFF_EMAIL
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -69,6 +72,25 @@ awk '{ print "create refs/tags/v" $1 " " $3 }' "$work/chosen" | git -C "$clone" 
 
 printf 'regex:(?<![\\w/.&-])#([0-9]+)\\b==>%s#\\1\n' "$repository" >"$work/messages"
 
+cat >"$work/signoff.py" <<'EOF'
+import os
+import re
+
+signoff_name = os.environb[b"IMPORT_SIGNOFF_NAME"]
+signoff_email = os.environb[b"IMPORT_SIGNOFF_EMAIL"]
+author = commit.author_name + b" <" + commit.author_email + b">"
+author_signoff = re.compile(rb"^Signed-off-by:.*<" + re.escape(commit.author_email) + rb">\s*$", re.M | re.I)
+
+if not commit.author_name.endswith(b"[bot]") and not author_signoff.search(commit.message):
+    trailers = []
+    if commit.author_email.lower() != signoff_email.lower():
+        trailers.append(b"Co-authored-by: " + author)
+        commit.author_name = commit.committer_name = signoff_name
+        commit.author_email = commit.committer_email = signoff_email
+    trailers.append(b"Signed-off-by: " + commit.author_name + b" <" + commit.author_email + b">")
+    commit.message = commit.message.rstrip(b"\n") + b"\n\n" + b"\n".join(trailers) + b"\n"
+EOF
+
 rewritten="$work/rewritten"
 git init --quiet --bare --object-format="$(git rev-parse --show-object-format)" "$rewritten"
 
@@ -78,7 +100,8 @@ git filter-repo --quiet \
   --target "$rewritten" \
   --to-subdirectory-filter "$target" \
   --tag-rename "v:${name}/v" \
-  --replace-message "$work/messages"
+  --replace-message "$work/messages" \
+  --commit-callback "$(cat "$work/signoff.py")"
 
 head="$(git -C "$rewritten" rev-parse "refs/heads/${branch}")"
 git fetch --quiet --no-tags "$rewritten" "refs/heads/${branch}" "refs/tags/${name}/*:refs/tags/${name}/*"
