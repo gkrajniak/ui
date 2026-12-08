@@ -1,4 +1,5 @@
 import { DetailView } from './detail-view.component';
+import { NgTemplateOutlet } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EnvConfigService } from '@openmfp/portal-ui-lib';
@@ -91,8 +92,9 @@ describe('DetailViewComponent', () => {
       kcpCA: 'kcp-ca-data',
       resourceDefinition: {
         version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
         ui: {
           detailView: {
             fields: [],
@@ -114,6 +116,7 @@ describe('DetailViewComponent', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     fixture.detectChanges();
@@ -156,8 +159,9 @@ describe('DetailViewComponent', () => {
       kcpCA: 'kcp-ca-data',
       resourceDefinition: {
         version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
         ui: {
           detailView: {
             fields: [],
@@ -180,6 +184,7 @@ describe('DetailViewComponent', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     newFixture.detectChanges();
@@ -197,8 +202,9 @@ describe('DetailViewComponent', () => {
       token: 'abc123',
       resourceDefinition: {
         version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
       },
       entity: {
         metadata: { name: 'test-resource' },
@@ -216,6 +222,7 @@ describe('DetailViewComponent', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     newFixture.detectChanges();
@@ -226,6 +233,52 @@ describe('DetailViewComponent', () => {
   it('should navigate to parent', () => {
     component.navigateToParent();
     expect(luigiClientLinkManagerNavigate).toHaveBeenCalledWith('/');
+  });
+
+  it('should navigate to first parent navigation context', () => {
+    const fromContextSpy = vi.fn().mockReturnThis();
+    const navigateSpy = vi.fn();
+
+    component.LuigiClient = (() => ({
+      linkManager: () => ({
+        fromContext: fromContextSpy,
+        navigate: navigateSpy,
+        withParams: vi.fn().mockReturnThis(),
+      }),
+      uxManager: () => ({
+        showAlert: vi.fn(),
+      }),
+      getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
+    })) as any;
+
+    component.context = (() => ({
+      resourceId: 'cluster-1',
+      token: 'abc123',
+      accountPath: 'account-123',
+      accountId: 'account-123',
+      organization: 'org-123',
+      kcpCA: 'kcp-ca-data',
+      resourceDefinition: {
+        version: 'v1alpha1',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
+        ui: {
+          detailView: {
+            fields: [],
+          },
+        },
+      },
+      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
+      entityName: 'test-resource',
+      parentNavigationContexts: ['organizations', 'projects'],
+    })) as any;
+
+    component.navigateToParent();
+
+    expect(fromContextSpy).toHaveBeenCalledWith('organizations');
+    expect(navigateSpy).toHaveBeenCalledWith('/');
   });
 
   describe('Modal operations', () => {
@@ -322,6 +375,7 @@ describe('DetailViewComponent', () => {
           showAlert: showAlertSpy,
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       mockResourceService.delete = vi
@@ -352,8 +406,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Account',
-          group: 'core.k8s.io',
+          entity: 'Account',
+          entityCollection: 'accounts',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [],
@@ -415,6 +470,7 @@ describe('DetailViewComponent', () => {
           showAlert: showAlertSpy,
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       mockResourceService.update = vi
@@ -448,8 +504,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Account',
-          group: 'core.k8s.io',
+          entity: 'Account',
+          entityCollection: 'accounts',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [{ property: 'spec.name' }],
@@ -502,6 +559,7 @@ describe('DetailViewComponent', () => {
           showAlert: showAlertSpy,
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newComponent.context = (() => ({
@@ -509,8 +567,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [],
@@ -541,8 +600,9 @@ describe('DetailViewComponent', () => {
       token: 'abc123',
       namespaceId: testNamespace,
       resourceDefinition: {
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
         ui: {
           detailView: {
             fields: [],
@@ -643,6 +703,7 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
     accountInfoServiceMock.read.mockReturnValueOnce(
       throwError(() => new Error('boom')),
@@ -665,8 +726,9 @@ describe('DetailViewComponent', () => {
       resourceId: 'test-account',
       token: 'abc123',
       resourceDefinition: {
-        kind: 'Account',
-        group: 'core.k8s.io',
+        entity: 'Account',
+        entityCollection: 'accounts',
+        apiGroup: 'core_k8s_io',
         version: 'v1alpha1',
         ui: {
           detailView: {
@@ -688,17 +750,28 @@ describe('DetailViewComponent', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     newFixture.detectChanges();
 
-    expect(mockResourceService.read).toHaveBeenCalledWith(
-      'test-account',
-      { kind: 'Account', group: 'core_k8s_io', version: 'v1alpha1' },
-      [],
-      expect.any(Object),
-      true,
+    expect(mockResourceService.read).toHaveBeenCalled();
+    const readCall = mockResourceService.read.mock.calls[0];
+    const fieldsArg = readCall[2];
+    const fieldsStr = JSON.stringify(fieldsArg);
+
+    expect(readCall[0]).toBe('test-account');
+    expect(readCall[1]).toEqual(
+      expect.objectContaining({
+        entity: 'Account',
+        apiGroup: 'core_k8s_io',
+        version: 'v1alpha1',
+      }),
     );
+    expect(fieldsStr).toContain('metadata');
+    expect(fieldsStr).toContain('deletionTimestamp');
+    expect(readCall[3]).toEqual(expect.any(Object));
+    expect(readCall[4]).toBe(true);
   });
 
   it('should handle resource service read error', () => {
@@ -714,8 +787,9 @@ describe('DetailViewComponent', () => {
       resourceId: 'cluster-1',
       token: 'abc123',
       resourceDefinition: {
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
         ui: {
           detailView: {
             fields: [],
@@ -736,6 +810,7 @@ describe('DetailViewComponent', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     newFixture.detectChanges();
@@ -762,8 +837,9 @@ describe('DetailViewComponent', () => {
         entityName: undefined,
         token: 'abc123',
         resourceDefinition: {
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [],
@@ -781,6 +857,7 @@ describe('DetailViewComponent', () => {
         }),
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       expect(() => {
@@ -825,8 +902,9 @@ describe('DetailViewComponent', () => {
         resourceId: 'cluster-1',
         token: 'abc123',
         resourceDefinition: {
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [],
@@ -845,6 +923,7 @@ describe('DetailViewComponent', () => {
         }),
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newFixture.detectChanges();
@@ -868,8 +947,9 @@ describe('DetailViewComponent', () => {
         resourceId: 'cluster-1',
         token: 'abc123',
         resourceDefinition: {
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [],
@@ -888,6 +968,7 @@ describe('DetailViewComponent', () => {
         }),
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newFixture.detectChanges();
@@ -923,6 +1004,7 @@ describe('DetailViewComponent', () => {
         }),
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       expect(() => {
@@ -937,91 +1019,6 @@ describe('DetailViewComponent', () => {
   });
 
   describe('Resource description definition', () => {
-    it('should return resourceDescription when defined', () => {
-      const newFixture = TestBed.createComponent(DetailView);
-      const newComponent = newFixture.componentInstance;
-
-      const resourceDescription: any = {
-        property: 'spec.description',
-      };
-
-      newComponent.context = (() => ({
-        resourceId: 'cluster-1',
-        token: 'abc123',
-        resourceDefinition: {
-          version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          singular: 'cluster',
-          ui: {
-            detailView: {
-              fields: [],
-              resourceDescription,
-            },
-          },
-        },
-        entityName: 'test-resource',
-        parentNavigationContexts: ['project'],
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: vi.fn(),
-        }),
-        getNodeParams: vi.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      expect(newComponent.resourceDescriptionDefinition()).toEqual(
-        resourceDescription,
-      );
-    });
-
-    it('should return undefined when resourceDescription is not defined', () => {
-      const newFixture = TestBed.createComponent(DetailView);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceId: 'cluster-1',
-        token: 'abc123',
-        resourceDefinition: {
-          version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          singular: 'cluster',
-          ui: {
-            detailView: {
-              fields: [],
-            },
-          },
-        },
-        entityName: 'test-resource',
-        parentNavigationContexts: ['project'],
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: vi.fn(),
-        }),
-        getNodeParams: vi.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      expect(newComponent.resourceDescriptionDefinition()).toBeUndefined();
-    });
-
     it('should include resourceDescription in query fields', () => {
       vi.clearAllMocks();
       const newFixture = TestBed.createComponent(DetailView);
@@ -1032,8 +1029,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [{ property: 'metadata.name' }],
@@ -1057,6 +1055,7 @@ describe('DetailViewComponent', () => {
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newFixture.detectChanges();
@@ -1067,93 +1066,12 @@ describe('DetailViewComponent', () => {
       const fieldsStr = JSON.stringify(fieldsArg);
       expect(fieldsStr).toContain('spec');
       expect(fieldsStr).toContain('description');
+      expect(fieldsStr).toContain('metadata');
+      expect(fieldsStr).toContain('deletionTimestamp');
     });
   });
 
   describe('Resource title definition', () => {
-    it('should return resourceTitle when defined', () => {
-      const newFixture = TestBed.createComponent(DetailView);
-      const newComponent = newFixture.componentInstance;
-
-      const resourceTitle: any = {
-        property: 'spec.displayName',
-      };
-
-      newComponent.context = (() => ({
-        resourceId: 'cluster-1',
-        token: 'abc123',
-        resourceDefinition: {
-          version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          singular: 'cluster',
-          ui: {
-            detailView: {
-              fields: [],
-              resourceTitle,
-            },
-          },
-        },
-        entityName: 'test-resource',
-        parentNavigationContexts: ['project'],
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: vi.fn(),
-        }),
-        getNodeParams: vi.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      expect(newComponent.resourceTitleDefinition()).toEqual(resourceTitle);
-    });
-
-    it('should return undefined when resourceTitle is not defined', () => {
-      const newFixture = TestBed.createComponent(DetailView);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceId: 'cluster-1',
-        token: 'abc123',
-        resourceDefinition: {
-          version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          singular: 'cluster',
-          ui: {
-            detailView: {
-              fields: [],
-            },
-          },
-        },
-        entityName: 'test-resource',
-        parentNavigationContexts: ['project'],
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: vi.fn(),
-        }),
-        getNodeParams: vi.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      expect(newComponent.resourceTitleDefinition()).toBeUndefined();
-    });
-
     it('should include resourceTitle in query fields', () => {
       vi.clearAllMocks();
       const newFixture = TestBed.createComponent(DetailView);
@@ -1164,8 +1082,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [{ property: 'metadata.name' }],
@@ -1189,6 +1108,7 @@ describe('DetailViewComponent', () => {
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newFixture.detectChanges();
@@ -1199,6 +1119,8 @@ describe('DetailViewComponent', () => {
       const fieldsStr = JSON.stringify(fieldsArg);
       expect(fieldsStr).toContain('spec');
       expect(fieldsStr).toContain('displayName');
+      expect(fieldsStr).toContain('metadata');
+      expect(fieldsStr).toContain('deletionTimestamp');
     });
 
     it('should include both resourceTitle and resourceDescription in query fields', () => {
@@ -1211,8 +1133,9 @@ describe('DetailViewComponent', () => {
         token: 'abc123',
         resourceDefinition: {
           version: 'v1alpha1',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
           ui: {
             detailView: {
               fields: [{ property: 'metadata.name' }],
@@ -1239,6 +1162,7 @@ describe('DetailViewComponent', () => {
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
       })) as any;
 
       newFixture.detectChanges();
@@ -1250,6 +1174,300 @@ describe('DetailViewComponent', () => {
       expect(fieldsStr).toContain('spec');
       expect(fieldsStr).toContain('displayName');
       expect(fieldsStr).toContain('description');
+      expect(fieldsStr).toContain('metadata');
+      expect(fieldsStr).toContain('deletionTimestamp');
+    });
+  });
+
+  describe('dashboardConfig', () => {
+    it('should include download-kubeconfig action when showDownloadKubeconfig is true', () => {
+      const newFixture = TestBed.createComponent(DetailView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceId: 'cluster-1',
+        token: 'abc123',
+        resourceDefinition: {
+          version: 'v1alpha1',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
+          ui: {
+            detailView: {
+              fields: [],
+              showDownloadKubeconfig: true,
+            },
+          },
+        },
+        entityName: 'test-resource',
+        parentNavigationContexts: ['project'],
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+        }),
+        uxManager: () => ({ showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
+      })) as any;
+
+      newFixture.detectChanges();
+
+      const actions = newComponent.dashboardConfig().customActions;
+      expect(actions.some((a) => a.action === 'download-kubeconfig')).toBe(
+        true,
+      );
+    });
+
+    it('should not include edit/delete actions when resource is not loaded', () => {
+      const newFixture = TestBed.createComponent(DetailView);
+      const newComponent = newFixture.componentInstance;
+      mockResourceService.read = vi.fn().mockReturnValue(of(undefined));
+      newComponent.context = (() => ({
+        resourceId: 'cluster-1',
+        token: 'abc123',
+        resourceDefinition: {
+          version: 'v1alpha1',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
+          ui: { detailView: { fields: [] } },
+        },
+        entityName: 'test-resource',
+        parentNavigationContexts: ['project'],
+      })) as any;
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+        }),
+        uxManager: () => ({ showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
+      })) as any;
+      newFixture.detectChanges();
+      const actions = newComponent.dashboardConfig().customActions;
+      expect(actions.some((a) => a.action === 'edit')).toBe(false);
+      expect(actions.some((a) => a.action === 'delete')).toBe(false);
+    });
+  });
+
+  describe('onActionButtonClick', () => {
+    it('should call downloadKubeConfig for download-kubeconfig action', () => {
+      const downloadSpy = vi
+        .spyOn(component, 'downloadKubeConfig')
+        .mockResolvedValue(undefined);
+      component.onActionButtonClick({
+        event: new MouseEvent('click'),
+        action: { action: 'download-kubeconfig' },
+      } as any);
+      expect(downloadSpy).toHaveBeenCalled();
+    });
+
+    it('should call openEditResourceModal for edit action when resource exists', () => {
+      const resource = { metadata: { name: 'cluster-1' } } as any;
+      component.resource.set(resource);
+      const openEditSpy = vi.spyOn(component, 'openEditResourceModal');
+      const event = new MouseEvent('click');
+      component.onActionButtonClick({
+        event,
+        action: { action: 'edit' },
+      } as any);
+      expect(openEditSpy).toHaveBeenCalledWith(event, resource);
+    });
+
+    it('should call openDeleteResourceModal for delete action when resource exists', () => {
+      const resource = { metadata: { name: 'cluster-1' } } as any;
+      component.resource.set(resource);
+      const openDeleteSpy = vi.spyOn(component, 'openDeleteResourceModal');
+      const event = new MouseEvent('click');
+      component.onActionButtonClick({
+        event,
+        action: { action: 'delete' },
+      } as any);
+      expect(openDeleteSpy).toHaveBeenCalledWith(event, resource);
+    });
+
+    it('should not call openEditResourceModal for edit action when resource is undefined', () => {
+      component.resource.set(undefined);
+      const openEditSpy = vi.spyOn(component, 'openEditResourceModal');
+      component.onActionButtonClick({
+        event: new MouseEvent('click'),
+        action: { action: 'edit' },
+      } as any);
+      expect(openEditSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call openDeleteResourceModal for delete action when resource is undefined', () => {
+      component.resource.set(undefined);
+      const openDeleteSpy = vi.spyOn(component, 'openDeleteResourceModal');
+      component.onActionButtonClick({
+        event: new MouseEvent('click'),
+        action: { action: 'delete' },
+      } as any);
+      expect(openDeleteSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('dashboardConfigurationChanged', () => {
+    it('should write config to localStorage', () => {
+      const writeConfigSpy = vi.spyOn(localStorage, 'setItem');
+      const config = { cards: [], sections: [] };
+      (component as any).dashboardConfigurationChanged(config);
+      expect(writeConfigSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('Computed branches', () => {
+    it('should use spec.displayName for defaultTitle when present', () => {
+      component.resource.set({
+        metadata: { name: 'cluster-1' },
+        spec: { displayName: 'My Cluster' },
+      } as any);
+      expect(component.defaultTitle()).toBe('My Cluster');
+    });
+
+    it('should fall back to resourceId for defaultTitle when spec.displayName is absent', () => {
+      component.resource.set({ metadata: { name: 'cluster-1' } } as any);
+      expect(component.defaultTitle()).toBe('cluster-1');
+    });
+
+    it('should return empty string for defaultTitle when resource has no displayName and resourceId is undefined', () => {
+      const newFixture = TestBed.createComponent(DetailView);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = (() => ({
+        resourceId: undefined,
+        token: 'abc123',
+        resourceDefinition: {
+          version: 'v1alpha1',
+          entity: 'Cluster',
+          entityCollection: 'clusters',
+          apiGroup: 'core_k8s_io',
+          ui: { detailView: { fields: [] } },
+        },
+        entityName: 'test-resource',
+        parentNavigationContexts: ['project'],
+      })) as any;
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+        }),
+        uxManager: () => ({ showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => [],
+      })) as any;
+      newComponent.resource.set({ metadata: { name: 'cluster-1' } } as any);
+      expect(newComponent.defaultTitle()).toBe('');
+    });
+
+    it('should read saved sections from localStorage via sections computed', () => {
+      const savedConfig = {
+        cards: [
+          { id: 'card-1', component: 'pm-card', type: 'angular', w: 6, h: 10 },
+        ],
+        sections: [{ id: 'section-1', label: 'Section 1', cards: [] }],
+      };
+      localStorage.setItem(
+        `pm.workspace:https://example.com.resourceType:Cluster.resourceId:cluster-1.user:undefined`,
+        JSON.stringify(savedConfig),
+      );
+
+      expect(component.sections().length).toBe(1);
+      expect(component.sections()[0].id).toBe('section-1');
+
+      localStorage.removeItem(
+        `pm.workspace:https://example.com.resourceType:Cluster.resourceId:cluster-1.user:undefined`,
+      );
+    });
+
+    it('should read saved cards from localStorage via cards computed', () => {
+      const savedConfig = {
+        cards: [
+          { id: 'card-1', component: 'pm-card', type: 'angular', w: 6, h: 10 },
+        ],
+        sections: [],
+      };
+      localStorage.setItem(
+        `pm.workspace:https://example.com.resourceType:Cluster.resourceId:cluster-1.user:undefined`,
+        JSON.stringify(savedConfig),
+      );
+
+      expect(component.cards().length).toBe(1);
+      expect(component.cards()[0].id).toBe('card-1');
+
+      localStorage.removeItem(
+        `pm.workspace:https://example.com.resourceType:Cluster.resourceId:cluster-1.user:undefined`,
+      );
+    });
+  });
+  describe('Luigi page-dirty shim', () => {
+    it('should not post luigi.set-page-dirty on init', () => {
+      const postSpy = vi.spyOn(window, 'postMessage');
+
+      const newFixture = TestBed.createComponent(DetailView);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = component.context;
+      newComponent.LuigiClient = component.LuigiClient;
+      newFixture.detectChanges();
+
+      expect(
+        postSpy.mock.calls.some(
+          (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
+        ),
+      ).toBe(false);
+    });
+
+    it('should post luigi.set-page-dirty when the dashboard emits unsavedChangesChange', () => {
+      const postSpy = vi.spyOn(window, 'postMessage');
+
+      // Drive the template handler directly — this is what the
+      // (unsavedChangesChange)="setLuigiPageDirty($event)" binding does.
+      (component as any).setLuigiPageDirty(true);
+
+      const dirtyCalls = postSpy.mock.calls.filter(
+        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
+      );
+      expect(dirtyCalls.length).toBe(1);
+      expect(dirtyCalls[0][0]).toEqual({
+        msg: 'luigi.set-page-dirty',
+        dirty: true,
+      });
+
+      (component as any).setLuigiPageDirty(false);
+
+      const finalCalls = postSpy.mock.calls.filter(
+        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
+      );
+      expect(finalCalls.length).toBe(2);
+      expect(finalCalls[1][0]).toEqual({
+        msg: 'luigi.set-page-dirty',
+        dirty: false,
+      });
+    });
+
+    it('should post dirty=false when the component is destroyed', () => {
+      const newFixture = TestBed.createComponent(DetailView);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = component.context;
+      newComponent.LuigiClient = component.LuigiClient;
+
+      newFixture.detectChanges();
+
+      // Reset spy so we only assert what destroy emits.
+      const postSpy = vi.spyOn(window, 'postMessage');
+      newFixture.destroy();
+
+      const dirtyCalls = postSpy.mock.calls.filter(
+        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
+      );
+      expect(dirtyCalls.length).toBe(1);
+      expect(dirtyCalls[0][0]).toEqual({
+        msg: 'luigi.set-page-dirty',
+        dirty: false,
+      });
     });
   });
 });
@@ -1259,10 +1477,12 @@ describe('DetailViewComponent template', () => {
   let mockGatewayService: any;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let accountInfoServiceMock: MockedObject<AccountInfoService>;
+  let errorHandlerServiceMock: MockedObject<ErrorHandlerService>;
 
   beforeEach(() => {
     envConfigServiceMock = mock();
     accountInfoServiceMock = mock();
+    errorHandlerServiceMock = mock();
     mockResourceService = {
       read: vi.fn().mockReturnValue(of({ name: 'test-resource' })),
       readAccountInfo: vi.fn().mockReturnValue(of('mock-ca-data')),
@@ -1272,18 +1492,16 @@ describe('DetailViewComponent template', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [DetailView],
       providers: [
         { provide: ResourceService, useValue: mockResourceService },
         { provide: GatewayService, useValue: mockGatewayService },
         { provide: EnvConfigService, useValue: envConfigServiceMock },
         { provide: AccountInfoService, useValue: accountInfoServiceMock },
+        { provide: ErrorHandlerService, useValue: errorHandlerServiceMock },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    });
-
-    TestBed.overrideComponent(DetailView, {
-      set: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    }).overrideComponent(DetailView, {
+      set: { imports: [NgTemplateOutlet], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
   });
 
@@ -1300,8 +1518,9 @@ describe('DetailViewComponent template', () => {
       kcpCA: 'kcp-ca-data',
       resourceDefinition: {
         version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
+        entity: 'Cluster',
+        entityCollection: 'clusters',
+        apiGroup: 'core_k8s_io',
         ui: {
           detailView: {
             fields: [],
@@ -1323,6 +1542,7 @@ describe('DetailViewComponent template', () => {
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
+      getActiveFeatureToggles: () => [],
     })) as any;
 
     fixture.detectChanges();
@@ -1331,294 +1551,5 @@ describe('DetailViewComponent template', () => {
       '[test-id="generic-detail-view-download"]',
     );
     expect(el).toBeFalsy();
-  });
-
-  it('should render download button and call downloadKubeConfig on click when enabled', async () => {
-    const fixture = TestBed.createComponent(DetailView);
-    const component = fixture.componentInstance;
-
-    component.context = (() => ({
-      resourceId: 'cluster-1',
-      token: 'abc123',
-      accountPath: 'account-123',
-      accountId: 'account-123',
-      organization: 'org-123',
-      kcpCA: 'kcp-ca-data',
-      resourceDefinition: {
-        version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        ui: {
-          detailView: {
-            fields: [],
-            showDownloadKubeconfig: true,
-          },
-        },
-      },
-      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
-      entityName: 'test-resource',
-      parentNavigationContexts: ['project'],
-    })) as any;
-
-    component.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: vi.fn().mockReturnThis(),
-        navigate: vi.fn(),
-        withParams: vi.fn().mockReturnThis(),
-      }),
-      uxManager: () => ({
-        showAlert: vi.fn(),
-      }),
-      getNodeParams: vi.fn(),
-    })) as any;
-
-    const downloadSpy = vi
-      .spyOn(component, 'downloadKubeConfig')
-      .mockResolvedValue(undefined as any);
-
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement.shadowRoot?.querySelector(
-      '[test-id="generic-detail-view-download"]',
-    ) as HTMLElement | null;
-    expect(el).toBeTruthy();
-
-    el?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await fixture.whenStable();
-
-    expect(downloadSpy).toHaveBeenCalled();
-  });
-
-  it('should render resourceTitle in title when defined', () => {
-    const fixture = TestBed.createComponent(DetailView);
-    const component = fixture.componentInstance;
-
-    const resource = {
-      metadata: { name: 'test-resource' },
-      spec: {
-        displayName: 'Test Resource',
-      },
-    };
-
-    component.context = (() => ({
-      resourceId: 'cluster-1',
-      token: 'abc123',
-      accountPath: 'account-123',
-      accountId: 'account-123',
-      organization: 'org-123',
-      kcpCA: 'kcp-ca-data',
-      resourceDefinition: {
-        version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        singular: 'cluster',
-        ui: {
-          detailView: {
-            fields: [],
-            resourceTitle: {
-              property: 'spec.displayName',
-            },
-          },
-        },
-      },
-      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
-      entityName: 'test-resource',
-      parentNavigationContexts: ['project'],
-    })) as any;
-
-    component.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: vi.fn().mockReturnThis(),
-        navigate: vi.fn(),
-        withParams: vi.fn().mockReturnThis(),
-      }),
-      uxManager: () => ({
-        showAlert: vi.fn(),
-      }),
-      getNodeParams: vi.fn(),
-    })) as any;
-
-    mockResourceService.read.mockReturnValueOnce(of(resource));
-    fixture.detectChanges();
-
-    const titleEl = fixture.nativeElement.shadowRoot?.querySelector(
-      '[test-id="generic-detail-view-title"]',
-    );
-    expect(titleEl).toBeTruthy();
-    const valueCell = titleEl?.querySelector('pm-value-cell');
-    expect(valueCell).toBeTruthy();
-  });
-
-  it('should render default title when resourceTitle is not defined', () => {
-    const fixture = TestBed.createComponent(DetailView);
-    const component = fixture.componentInstance;
-
-    const resource = {
-      metadata: { name: 'test-resource' },
-      spec: {
-        displayName: 'Test Resource',
-      },
-    };
-
-    component.context = (() => ({
-      resourceId: 'cluster-1',
-      token: 'abc123',
-      accountPath: 'account-123',
-      accountId: 'account-123',
-      organization: 'org-123',
-      kcpCA: 'kcp-ca-data',
-      resourceDefinition: {
-        version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        singular: 'cluster',
-        ui: {
-          detailView: {
-            fields: [],
-          },
-        },
-      },
-      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
-      entityName: 'test-resource',
-      parentNavigationContexts: ['project'],
-    })) as any;
-
-    component.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: vi.fn().mockReturnThis(),
-        navigate: vi.fn(),
-        withParams: vi.fn().mockReturnThis(),
-      }),
-      uxManager: () => ({
-        showAlert: vi.fn(),
-      }),
-      getNodeParams: vi.fn(),
-    })) as any;
-
-    mockResourceService.read.mockReturnValueOnce(of(resource));
-    fixture.detectChanges();
-
-    const titleEl = fixture.nativeElement.shadowRoot?.querySelector(
-      '[test-id="generic-detail-view-title"]',
-    );
-    expect(titleEl).toBeTruthy();
-    expect(titleEl?.textContent?.trim()).toContain('Test Resource');
-  });
-
-  it('should render resourceDescription in subtitle when defined', () => {
-    const fixture = TestBed.createComponent(DetailView);
-    const component = fixture.componentInstance;
-
-    const resource = {
-      metadata: { name: 'test-resource' },
-      spec: {
-        displayName: 'Test Resource',
-        description: 'Custom description',
-      },
-    };
-
-    component.context = (() => ({
-      resourceId: 'cluster-1',
-      token: 'abc123',
-      accountPath: 'account-123',
-      accountId: 'account-123',
-      organization: 'org-123',
-      kcpCA: 'kcp-ca-data',
-      resourceDefinition: {
-        version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        singular: 'cluster',
-        ui: {
-          detailView: {
-            fields: [],
-            resourceDescription: {
-              property: 'spec.description',
-            },
-          },
-        },
-      },
-      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
-      entityName: 'test-resource',
-      parentNavigationContexts: ['project'],
-    })) as any;
-
-    component.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: vi.fn().mockReturnThis(),
-        navigate: vi.fn(),
-        withParams: vi.fn().mockReturnThis(),
-      }),
-      uxManager: () => ({
-        showAlert: vi.fn(),
-      }),
-      getNodeParams: vi.fn(),
-    })) as any;
-
-    mockResourceService.read.mockReturnValueOnce(of(resource));
-    fixture.detectChanges();
-
-    const subtitleEl = fixture.nativeElement.shadowRoot?.querySelector(
-      '[test-id="generic-detail-view-subtitle"]',
-    );
-    expect(subtitleEl).toBeTruthy();
-    const valueCell = subtitleEl?.querySelector('pm-value-cell');
-    expect(valueCell).toBeTruthy();
-  });
-
-  it('should render default description when resourceDescription is not defined', () => {
-    const fixture = TestBed.createComponent(DetailView);
-    const component = fixture.componentInstance;
-
-    const resource = {
-      metadata: { name: 'test-resource' },
-      spec: {
-        displayName: 'Test Resource',
-      },
-    };
-
-    component.context = (() => ({
-      resourceId: 'cluster-1',
-      token: 'abc123',
-      accountPath: 'account-123',
-      accountId: 'account-123',
-      organization: 'org-123',
-      kcpCA: 'kcp-ca-data',
-      resourceDefinition: {
-        version: 'v1alpha1',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        singular: 'cluster',
-        ui: {
-          detailView: {
-            fields: [],
-          },
-        },
-      },
-      portalContext: { kcpWorkspaceUrl: 'https://example.com' },
-      entityName: 'test-resource',
-      parentNavigationContexts: ['project'],
-    })) as any;
-
-    component.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: vi.fn().mockReturnThis(),
-        navigate: vi.fn(),
-        withParams: vi.fn().mockReturnThis(),
-      }),
-      uxManager: () => ({
-        showAlert: vi.fn(),
-      }),
-      getNodeParams: vi.fn(),
-    })) as any;
-
-    mockResourceService.read.mockReturnValueOnce(of(resource));
-    fixture.detectChanges();
-
-    const subtitleEl = fixture.nativeElement.shadowRoot?.querySelector(
-      '[test-id="generic-detail-view-subtitle"]',
-    );
-    expect(subtitleEl).toBeTruthy();
-    expect(subtitleEl?.textContent?.trim()).toContain('The cluster for Test Resource');
   });
 });
