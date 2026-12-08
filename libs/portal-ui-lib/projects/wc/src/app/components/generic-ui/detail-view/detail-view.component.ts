@@ -1,3 +1,12 @@
+import { processFields } from '../../../utils/proccess-fields';
+import { CreateResourceModal } from '../list-view/create-resource-modal/create-resource-modal.component';
+import { DeleteResourceModal } from '../list-view/delete-resource-confirmation-modal/delete-resource-modal.component';
+import { ValueCellComponent } from '../value-cell/value-cell.component';
+import {
+  KubeConfigTemplateProps,
+  kubeConfigTemplate,
+} from './kubeconfig-template';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,13 +16,24 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
+import { DynamicPage } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page';
+import { DynamicPageHeader } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page-header';
+import { DynamicPageTitle } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page-title';
+import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
+import { Text } from '@fundamental-ngx/ui5-webcomponents/text';
+import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
+import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
+import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
-import { EnvConfigService } from '@openmfp/portal-ui-lib';
 import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
 import {
+  AccountInfoService,
+  ErrorHandlerService,
   GatewayService,
   ResourceNodeContext,
+  ResourceRequestParams,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import {
@@ -21,53 +41,39 @@ import {
   getResourceValueByJsonPath,
   replaceDotsAndHyphensWithUnderscores,
 } from '@platform-mesh/portal-ui-lib/utils';
-import {
-  DynamicPageComponent,
-  DynamicPageHeaderComponent,
-  DynamicPageTitleComponent,
-  LabelComponent,
-  TextComponent,
-  TitleComponent,
-  ToolbarButtonComponent,
-  ToolbarComponent,
-} from '@ui5/webcomponents-ngx';
-import { processFields } from '../../../utils/proccess-fields';
-import { ValueCellComponent } from '../value-cell/value-cell.component';
-import { kubeConfigTemplate } from './kubeconfig-template';
-import { validateKubeconfigProps } from '../../../utils/ts-guargs/validate-kubeconfig-props';
-
-const defaultFields: FieldDefinition[] = [
-  {
-    label: 'Workspace Status',
-    jsonPathExpression: 'status.conditions[?(@.type=="Ready")].status',
-    property: ['status.conditions.status', 'status.conditions.type'],
-  },
-];
+import { firstValueFrom } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 @Component({
-  selector: 'detail-view',
+  selector: 'pm-detail-view',
   standalone: true,
   imports: [
-    DynamicPageComponent,
-    DynamicPageTitleComponent,
-    TitleComponent,
-    TextComponent,
-    ToolbarComponent,
-    ToolbarButtonComponent,
-    DynamicPageHeaderComponent,
-    LabelComponent,
+    DynamicPage,
+    DynamicPageTitle,
+    Title,
+    Text,
+    Toolbar,
+    ToolbarButton,
+    DynamicPageHeader,
+    Label,
     ValueCellComponent,
+    CreateResourceModal,
+    DeleteResourceModal,
+    NgTemplateOutlet,
   ],
   templateUrl: './detail-view.component.html',
   styleUrl: './detail-view.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DetailViewComponent {
+export class DetailView {
   private resourceService = inject(ResourceService);
+  private accountInfoService = inject(AccountInfoService);
   private gatewayService = inject(GatewayService);
-  private envConfigService = inject(EnvConfigService);
+  private errorHandlerService = inject(ErrorHandlerService);
   protected readonly getResourceValueByJsonPath = getResourceValueByJsonPath;
+  private createModal = viewChild<CreateResourceModal>('createModal');
+  private deleteModal = viewChild<DeleteResourceModal>('deleteModal');
 
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
@@ -75,13 +81,25 @@ export class DetailViewComponent {
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
   resourceFields = computed(
-    () => this.resourceDefinition()?.ui?.detailView?.fields || defaultFields,
+    () => this.resourceDefinition()?.ui?.detailView?.fields ?? [],
   );
-  resourceId = computed(() => this.context().entity?.metadata.name);
+  resourceId = computed(() => this.context().resourceId);
   workspacePath = computed(() =>
     this.gatewayService.resolveKcpPath(this.context()),
   );
   viewFields = computed(() => processFields(this.resourceFields()));
+  showDownloadKubeconfig = computed(
+    () =>
+      this.resourceDefinition()?.ui?.detailView?.showDownloadKubeconfig ??
+      false,
+  );
+  isDownloadingKubeConfig = signal(false);
+  resourceTitleDefinition = computed(
+    () => this.resourceDefinition()?.ui?.detailView?.resourceTitle,
+  );
+  resourceDescriptionDefinition = computed(
+    () => this.resourceDefinition()?.ui?.detailView?.resourceDescription,
+  );
 
   constructor() {
     effect(() => {
@@ -91,11 +109,13 @@ export class DetailViewComponent {
 
   private readResource(): void {
     const resourceDefinition = this.getResourceDefinition();
-    const fields = generateGraphQLFields(this.resourceFields());
-    const queryOperation = replaceDotsAndHyphensWithUnderscores(
-      resourceDefinition.group,
-    );
-    const kind = resourceDefinition.kind;
+    const fields = this.getDetailViewQueryFields();
+
+    const params: ResourceRequestParams = {
+      kind: resourceDefinition.kind,
+      version: resourceDefinition.version,
+      group: replaceDotsAndHyphensWithUnderscores(resourceDefinition.group),
+    };
 
     const resourceId = this.resourceId();
     if (!resourceId) {
@@ -110,14 +130,21 @@ export class DetailViewComponent {
     this.resourceService
       .read(
         resourceId,
-        queryOperation,
-        kind,
+        params,
         fields,
         this.context(),
-        kind.toLowerCase() === 'account',
+        params.kind.toLowerCase() === 'account',
+      )
+      .pipe(
+        tap((resource) => {
+          if (resource?.metadata?.deletionTimestamp) {
+            this.errorHandlerService.handleResourcePendingDeletion(resource);
+          }
+        }),
       )
       .subscribe({
         next: (result) => this.resource.set(result),
+        error: (error) => this.errorHandlerService.handleError(error),
       });
   }
 
@@ -139,45 +166,127 @@ export class DetailViewComponent {
       .navigate('/');
   }
 
-  async downloadKubeConfig() {
-    const { oidcIssuerUrl } = await this.envConfigService.getEnvConfig();
-    const kubeconfigProps = {
-      accountId: this.context().accountId,
-      organization: this.context().organization,
-      kcpCA: this.context().kcpCA,
-      token: this.context().token,
-      kcpWorkspaceUrl: this.context().portalContext.kcpWorkspaceUrl,
+  openDeleteResourceModal(event: MouseEvent, resource: Resource) {
+    event.stopPropagation?.();
+    const resourceToDelete: Resource = {
+      ...resource,
+      metadata: { name: this.getResourceId() },
+    };
+    this.deleteModal()?.open(resourceToDelete);
+  }
+
+  openEditResourceModal(event: MouseEvent, resource: Resource) {
+    event.stopPropagation?.();
+    this.createModal()?.open(resource);
+  }
+
+  delete(resource: Resource) {
+    const resourceDefinition = this.getResourceDefinition();
+    const resourceId = this.getResourceId();
+
+    const resourceToDelete: Resource = {
+      ...resource,
+      metadata: { name: resourceId },
     };
 
-    try {
-      validateKubeconfigProps(kubeconfigProps);
-    } catch (error) {
-      this.LuigiClient().uxManager().showAlert({
-        text: error.message,
-        type: 'error',
+    this.resourceService
+      .delete(
+        resourceToDelete,
+        resourceDefinition,
+        this.context(),
+        resourceDefinition.kind.toLowerCase() === 'account',
+      )
+      .subscribe({
+        next: async (_result) => {
+          this.deleteModal()?.close();
+          console.debug('Resource deleted.');
+          this.navigateToParent();
+        },
+        error: (_error) => {
+          this.LuigiClient()
+            .uxManager()
+            .showAlert({
+              text: `Failure! Could not delete resource: ${resource.metadata.name}.`,
+              type: 'error',
+            });
+        },
       });
+  }
 
-      throw error;
+  update(resource: Resource) {
+    const resourceDefinition = this.getResourceDefinition();
+    const resourceId = this.getResourceId();
+    const fields = generateGraphQLFields(this.resourceFields());
+    const resourceToUpdate: Resource = {
+      ...resource,
+      metadata: { name: resourceId },
+    };
+
+    this.resourceService
+      .update(
+        resourceToUpdate,
+        resourceDefinition,
+        this.context(),
+        resourceDefinition.kind.toLowerCase() === 'account',
+        fields,
+      )
+      .subscribe({
+        next: (result: any) => {
+          this.resource.set(result);
+          this.createModal()?.close();
+          console.debug('Resource updated', result);
+        },
+        error: (_error) => {
+          this.LuigiClient()
+            .uxManager()
+            .showAlert({
+              text: `Failure! Could not update resource: ${resource.metadata.name}.`,
+              type: 'error',
+            });
+        },
+      });
+  }
+
+  async downloadKubeConfig() {
+    if (this.isDownloadingKubeConfig()) {
+      return;
     }
 
-    const kubeConfig = kubeConfigTemplate
-      .replaceAll('<cluster-name>', kubeconfigProps.accountId)
-      .replaceAll('<org-name>', kubeconfigProps.organization)
-      .replaceAll(
-        '<server-url>',
-        `${kubeconfigProps.kcpWorkspaceUrl}:${kubeconfigProps.accountId}`,
-      )
-      .replaceAll('<oidc-issuer-url>', oidcIssuerUrl)
-      .replaceAll('<ca-data>', kubeconfigProps.kcpCA)
-      .replaceAll('<token>', kubeconfigProps.token);
+    try {
+      this.isDownloadingKubeConfig.set(true);
+      const { accountId, portalContext, accountPath, kcpCA } = this.context();
+      const accountInfo = await firstValueFrom(
+        this.accountInfoService.read(this.context()),
+      );
+      const kubeconfigProps: KubeConfigTemplateProps = {
+        clusterName: accountId ?? '',
+        serverUrl: `${portalContext.kcpWorkspaceUrl}:${accountPath}`,
+        kcpCA: kcpCA ?? '',
+        oidcIssuerUrl: accountInfo?.spec.oidc.issuerUrl ?? '',
+        oidcKubectlClientId:
+          accountInfo?.spec.oidc.clients.kubectl.clientId ?? '',
+      };
 
-    const blob = new Blob([kubeConfig], { type: 'application/plain' });
-    const url = URL.createObjectURL(blob);
+      const kubeConfig = kubeConfigTemplate(kubeconfigProps);
+      const blob = new Blob([kubeConfig], { type: 'application/plain' });
+      const url = URL.createObjectURL(blob);
 
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'kubeconfig.yaml';
-    a.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'kubeconfig.yaml';
+      a.click();
+
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      void this.LuigiClient()
+        .uxManager()
+        .showAlert({
+          text: `Failed to download kubeconfig: ${error.message}`,
+          type: 'error',
+        });
+    } finally {
+      this.isDownloadingKubeConfig.set(false);
+    }
   }
 
   private getResourceDefinition() {
@@ -192,5 +301,38 @@ export class DetailViewComponent {
     }
 
     return resourceDefinition;
+  }
+
+  private getDetailViewQueryFields() {
+    const resourceDefinition = this.getResourceDefinition();
+    const additionalFields: FieldDefinition[] = [];
+
+    if (resourceDefinition.ui?.detailView?.resourceDescription) {
+      additionalFields.push(
+        resourceDefinition.ui.detailView.resourceDescription,
+      );
+    }
+
+    if (resourceDefinition.ui?.detailView?.resourceTitle) {
+      additionalFields.push(resourceDefinition.ui.detailView.resourceTitle);
+    }
+
+    return generateGraphQLFields(
+      this.resourceFields().concat(additionalFields),
+    );
+  }
+
+  private getResourceId() {
+    const resourceId = this.resourceId();
+    if (!resourceId) {
+      this.LuigiClient().uxManager().showAlert({
+        text: 'Resource ID is not defined',
+        type: 'error',
+      });
+
+      throw new Error('Resource ID is not defined');
+    }
+
+    return resourceId;
   }
 }

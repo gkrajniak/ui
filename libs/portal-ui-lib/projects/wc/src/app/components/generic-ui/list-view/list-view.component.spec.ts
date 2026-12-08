@@ -1,49 +1,68 @@
-import { ListViewComponent } from './list-view.component';
+import { ListView } from './list-view.component';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
-import { of, throwError } from 'rxjs';
+import {
+  ResourceDefinition,
+  ResourceSubscriptionResult,
+} from '@platform-mesh/portal-ui-lib/models';
+import {
+  ErrorHandlerService,
+  ResourceService,
+} from '@platform-mesh/portal-ui-lib/services';
+import * as utils from '@platform-mesh/portal-ui-lib/utils';
+import { Subject, of, throwError } from 'rxjs';
+import { MockedObject } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 describe('ListViewComponent', () => {
-  let component: ListViewComponent;
-  let fixture: ComponentFixture<ListViewComponent>;
-  let mockResourceService: any;
+  let component: ListView;
+  let fixture: ComponentFixture<ListView>;
+  let mockResourceService: MockedObject<ResourceService>;
+  let mockErrorHandlerService: MockedObject<ErrorHandlerService>;
   let mockLuigiCoreService: any;
 
   beforeEach(() => {
-    mockResourceService = {
-      list: jest.fn().mockReturnValue(
-        of([
+    mockResourceService = mock();
+    mockResourceService.list.mockReturnValue(
+      of({
+        items: [
           {
             metadata: { name: 'test' },
             status: {
               conditions: [{ type: 'Ready', status: 'True' }],
             },
           },
-        ]),
-      ),
-      delete: jest.fn().mockReturnValue(of({})),
-      create: jest.fn().mockReturnValue(of({ data: { name: 'test' } })),
-      update: jest.fn().mockReturnValue(of({ data: { name: 'test' } })),
-      read: jest.fn().mockReturnValue(of({})),
-    };
-
-    mockLuigiCoreService = {
-      showAlert: jest.fn(),
-    };
+        ],
+        resourceVersion: '1234567890',
+      }),
+    );
+    mockResourceService.resourceChangeSubscription.mockReturnValue(
+      of(undefined),
+    );
+    mockResourceService.delete.mockReturnValue(of({ data: {} } as any));
+    mockResourceService.create.mockReturnValue(of({ data: { name: 'test' } }));
+    mockResourceService.update.mockReturnValue(of({ data: { name: 'test' } }));
+    mockResourceService.read.mockReturnValue(of({} as any));
+    mockLuigiCoreService = mock();
+    mockErrorHandlerService = mock();
 
     TestBed.configureTestingModule({
       providers: [
         { provide: ResourceService, useValue: mockResourceService },
         { provide: LuigiCoreService, useValue: mockLuigiCoreService },
+        { provide: ErrorHandlerService, useValue: mockErrorHandlerService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    }).overrideComponent(ListViewComponent, {
-      set: { template: '' },
+    }).overrideComponent(ListView, {
+      set: {
+        template: '',
+        imports: [],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      },
     });
 
-    fixture = TestBed.createComponent(ListViewComponent);
+    fixture = TestBed.createComponent(ListView);
     component = fixture.componentInstance;
 
     component.context = (() => ({
@@ -51,8 +70,12 @@ describe('ListViewComponent', () => {
         plural: 'clusters',
         kind: 'Cluster',
         group: 'core.k8s.io',
+        version: 'v1alpha1',
         ui: {
           listView: {
+            fields: [],
+          },
+          detailView: {
             fields: [],
           },
         },
@@ -61,11 +84,11 @@ describe('ListViewComponent', () => {
 
     component.LuigiClient = (() => ({
       linkManager: () => ({
-        fromContext: jest.fn().mockReturnThis(),
-        navigate: jest.fn(),
-        withParams: jest.fn().mockReturnThis(),
+        fromContext: vi.fn().mockReturnThis(),
+        navigate: vi.fn(),
+        withParams: vi.fn().mockReturnThis(),
       }),
-      getNodeParams: jest.fn(),
+      getNodeParams: vi.fn(),
     })) as any;
 
     fixture.detectChanges();
@@ -80,22 +103,57 @@ describe('ListViewComponent', () => {
     expect(component.resources().length).toBeGreaterThan(0);
   });
 
-  it('should not show alert when delete is called', () => {
-    const resource = { metadata: { name: 'test' } } as any;
-    component.delete(resource);
-    expect(mockLuigiCoreService.showAlert).not.toHaveBeenCalled();
-  });
+  it('should include ready fields when listing resources', () => {
+    mockResourceService.list = vi.fn().mockReturnValue(of([]));
 
-  it('should show alert when delete errors', () => {
-    const resource = { metadata: { name: 'bad' } } as any;
-    mockResourceService.delete.mockReturnValueOnce(
-      throwError(() => new Error('boom')),
+    const readyCondition = {
+      jsonPathExpression: '$.status.ready',
+      property: 'status.ready',
+    };
+
+    const newFixture = TestBed.createComponent(ListView);
+    const newComponent = newFixture.componentInstance;
+
+    newComponent.context = (() => ({
+      resourceDefinition: {
+        plural: 'clusters',
+        kind: 'Cluster',
+        group: 'core.k8s.io',
+        version: 'v1alpha1',
+        readyCondition,
+        ui: {
+          listView: {
+            fields: [{ property: 'metadata.name' }],
+          },
+        },
+      } as ResourceDefinition,
+    })) as any;
+
+    newComponent.LuigiClient = (() => ({
+      linkManager: () => ({
+        fromContext: vi.fn().mockReturnThis(),
+        navigate: vi.fn(),
+        withParams: vi.fn().mockReturnThis(),
+      }),
+      getNodeParams: vi.fn(),
+    })) as any;
+
+    const expectedContext = newComponent.context();
+
+    newFixture.detectChanges();
+
+    const expectedFields = utils.generateGraphQLFields([
+      { property: 'metadata.name' },
+      readyCondition,
+    ]);
+
+    expect(mockResourceService.list).toHaveBeenCalledWith(
+      'core_k8s_io_v1alpha1_clusters',
+      expectedFields,
+      expectedContext,
+      false,
+      { continue: undefined, limit: 5 },
     );
-    component.delete(resource);
-    expect(mockLuigiCoreService.showAlert).toHaveBeenCalled();
-    const callArg = mockLuigiCoreService.showAlert.mock.calls[0][0];
-    expect(callArg.text).toContain('bad');
-    expect(callArg.type).toBe('error');
   });
 
   it('should create a resource', () => {
@@ -105,19 +163,9 @@ describe('ListViewComponent', () => {
     expect(mockResourceService.create).toHaveBeenCalled();
   });
 
-  it('should handle update from modal', () => {
-    const consoleSpy = jest
-      .spyOn(console, 'debug')
-      .mockImplementation(() => {});
-    const updated = { metadata: { name: 'x' }, spec: { a: 1 } } as any;
-    component.update(updated);
-    expect(consoleSpy).toHaveBeenCalled();
-    consoleSpy.mockRestore();
-  });
-
   it('should navigate to resource', () => {
     const resource = { metadata: { name: 'res1' } };
-    const navSpy = jest.fn();
+    const navSpy = vi.fn();
     component.LuigiClient = (() => ({
       linkManager: () => ({
         navigate: navSpy,
@@ -128,41 +176,68 @@ describe('ListViewComponent', () => {
     expect(navSpy).toHaveBeenCalledWith('res1');
   });
 
+  it('should not navigate when detailView is not defined', () => {
+    const newFixture = TestBed.createComponent(ListView);
+    const newComponent = newFixture.componentInstance;
+
+    newComponent.context = (() => ({
+      resourceDefinition: {
+        plural: 'clusters',
+        kind: 'Cluster',
+        group: 'core.k8s.io',
+        ui: {
+          listView: {
+            fields: [],
+          },
+        },
+      },
+    })) as any;
+
+    const resource = { metadata: { name: 'res1' } };
+    const navSpy = vi.fn();
+    newComponent.LuigiClient = (() => ({
+      linkManager: () => ({
+        navigate: navSpy,
+      }),
+    })) as any;
+
+    newComponent.navigateToResource(resource as any);
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
+  it('should not navigate when ui is not defined', () => {
+    const newFixture = TestBed.createComponent(ListView);
+    const newComponent = newFixture.componentInstance;
+
+    newComponent.context = (() => ({
+      resourceDefinition: {
+        plural: 'clusters',
+        kind: 'Cluster',
+        group: 'core.k8s.io',
+      },
+    })) as any;
+
+    const resource = { metadata: { name: 'res1' } };
+    const navSpy = vi.fn();
+    newComponent.LuigiClient = (() => ({
+      linkManager: () => ({
+        navigate: navSpy,
+      }),
+    })) as any;
+
+    newComponent.navigateToResource(resource as any);
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
   it('should open create resource modal', () => {
-    const openSpy = jest.fn();
+    const openSpy = vi.fn();
     (component as any).createModal = () => ({ open: openSpy });
     component.openCreateResourceModal();
     expect(openSpy).toHaveBeenCalledWith();
   });
 
-  it('should open delete resource modal and stop event propagation', () => {
-    const event = { stopPropagation: jest.fn() } as any;
-    const resource = { metadata: { name: 'to-delete' } } as any;
-    const openSpy = jest.fn();
-    (component as any).deleteModal = () => ({ open: openSpy });
-
-    component.openDeleteResourceModal(event, resource);
-
-    expect(event.stopPropagation).toHaveBeenCalled();
-    expect(openSpy).toHaveBeenCalledWith(resource);
-  });
-
-  it('should open edit resource modal and stop propagation', () => {
-    const event = { stopPropagation: jest.fn() } as any;
-    const resource = { metadata: { name: 'to-edit' } } as any;
-    const openSpy = jest.fn();
-    (component as any).createModal = () => ({ open: openSpy });
-
-    mockResourceService.read.mockReturnValueOnce(of(resource));
-
-    component.openEditResourceModal(event, resource);
-
-    expect(event.stopPropagation).toHaveBeenCalled();
-    expect(openSpy).toHaveBeenCalledWith(resource);
-  });
-
   it('should check create view fields existence', () => {
-    const newFixture = TestBed.createComponent(ListViewComponent);
+    const newFixture = TestBed.createComponent(ListView);
     const newComponent = newFixture.componentInstance;
 
     const mockContext = {
@@ -182,11 +257,11 @@ describe('ListViewComponent', () => {
     newComponent.context = (() => mockContext) as any;
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
-        fromContext: jest.fn().mockReturnThis(),
-        navigate: jest.fn(),
-        withParams: jest.fn().mockReturnThis(),
+        fromContext: vi.fn().mockReturnThis(),
+        navigate: vi.fn(),
+        withParams: vi.fn().mockReturnThis(),
       }),
-      getNodeParams: jest.fn(),
+      getNodeParams: vi.fn(),
     })) as any;
 
     newFixture.detectChanges();
@@ -197,39 +272,8 @@ describe('ListViewComponent', () => {
     expect(newComponent.hasUiCreateViewFields()).toBe(true);
   });
 
-  it('should use default columns when no listView fields are defined', () => {
-    // Create a new component instance with different context
-    const newFixture = TestBed.createComponent(ListViewComponent);
-    const newComponent = newFixture.componentInstance;
-
-    newComponent.context = (() => ({
-      resourceDefinition: {
-        plural: 'clusters',
-        kind: 'Cluster',
-        group: 'core.k8s.io',
-        ui: {
-          // No listView fields defined
-        },
-      },
-    })) as any;
-
-    newComponent.LuigiClient = (() => ({
-      linkManager: () => ({
-        fromContext: jest.fn().mockReturnThis(),
-        navigate: jest.fn(),
-        withParams: jest.fn().mockReturnThis(),
-      }),
-      getNodeParams: jest.fn(),
-    })) as any;
-
-    newFixture.detectChanges();
-
-    expect(newComponent.columns().length).toBeGreaterThan(0);
-    expect(newComponent.columns()[0].label).toBe('Name');
-  });
-
   it('should compute heading correctly with capitalized plural', () => {
-    const newFixture = TestBed.createComponent(ListViewComponent);
+    const newFixture = TestBed.createComponent(ListView);
     const newComponent = newFixture.componentInstance;
 
     newComponent.context = (() => ({
@@ -247,11 +291,11 @@ describe('ListViewComponent', () => {
 
     newFixture.detectChanges();
 
-    expect(newComponent.heading()).toBe('Clusters');
+    expect(newComponent.defaultHeading()).toBe('Clusters');
   });
 
   it('should handle empty plural in heading', () => {
-    const newFixture = TestBed.createComponent(ListViewComponent);
+    const newFixture = TestBed.createComponent(ListView);
     const newComponent = newFixture.componentInstance;
 
     newComponent.context = (() => ({
@@ -269,11 +313,11 @@ describe('ListViewComponent', () => {
 
     newFixture.detectChanges();
 
-    expect(newComponent.heading()).toBe('');
+    expect(newComponent.defaultHeading()).toBe('');
   });
 
   it('should handle single character plural in heading', () => {
-    const newFixture = TestBed.createComponent(ListViewComponent);
+    const newFixture = TestBed.createComponent(ListView);
     const newComponent = newFixture.componentInstance;
 
     newComponent.context = (() => ({
@@ -291,7 +335,7 @@ describe('ListViewComponent', () => {
 
     newFixture.detectChanges();
 
-    expect(newComponent.heading()).toBe('A');
+    expect(newComponent.defaultHeading()).toBe('A');
   });
 
   it('should handle resource service list error', () => {
@@ -299,7 +343,7 @@ describe('ListViewComponent', () => {
       throwError(() => new Error('List failed')),
     );
 
-    const newFixture = TestBed.createComponent(ListViewComponent);
+    const newFixture = TestBed.createComponent(ListView);
     const newComponent = newFixture.componentInstance;
 
     newComponent.context = (() => ({
@@ -317,11 +361,11 @@ describe('ListViewComponent', () => {
 
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
-        fromContext: jest.fn().mockReturnThis(),
-        navigate: jest.fn(),
-        withParams: jest.fn().mockReturnThis(),
+        fromContext: vi.fn().mockReturnThis(),
+        navigate: vi.fn(),
+        withParams: vi.fn().mockReturnThis(),
       }),
-      getNodeParams: jest.fn(),
+      getNodeParams: vi.fn(),
     })) as any;
 
     newFixture.detectChanges();
@@ -330,313 +374,90 @@ describe('ListViewComponent', () => {
     expect(newComponent).toBeTruthy();
   });
 
-  describe('Ready Status Functionality', () => {
-    it('should mark resource as ready when Ready condition status is True', () => {
-      const readyResource = {
-        metadata: { name: 'ready-resource' },
-        status: {
-          conditions: [{ type: 'Ready', status: 'True' }],
-        },
-      };
+  describe('Availability and Accessible Name', () => {
+    it('isAvailable: should return true when resource is ready and not pending deletion', () => {
+      const resource = {
+        ready: true,
+        metadata: { name: 'res1' },
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(of([readyResource]));
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          readyCondition: {
-            jsonPathExpression:
-              'status.conditions[?(@.type=="Ready" && @.status=="True")]',
-            property: ['status.conditions.status', 'status.conditions.type'],
-          },
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(1);
-      expect(resources[0].ready).toBe(true);
-      expect(resources[0].metadata.name).toBe('ready-resource');
+      expect(component.isAvailable(resource)).toBe(true);
     });
 
-    it('should mark resource as not ready when Ready condition status is False', () => {
-      const notReadyResource = {
-        metadata: { name: 'not-ready-resource' },
-        status: {
-          conditions: [{ type: 'Ready', status: 'False' }],
-        },
-      };
+    it('isAvailable: should return false when resource is not ready', () => {
+      const resource = {
+        ready: false,
+        metadata: { name: 'res1' },
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(of([notReadyResource]));
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          readyCondition: {
-            jsonPathExpression:
-              'status.conditions[?(@.type=="Ready" && @.status=="True")]',
-            property: ['status.conditions.status', 'status.conditions.type'],
-          },
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(1);
-      expect(resources[0].ready).toBe(false);
-      expect(resources[0].metadata.name).toBe('not-ready-resource');
+      expect(component.isAvailable(resource)).toBe(false);
     });
 
-    it('should mark resource as ready when Ready condition is missing', () => {
-      const notReadyResource = {
-        metadata: { name: 'not-ready-resource' },
-        status: {
-          conditions: [{ type: 'Ready', status: 'False' }],
+    it('isAvailable: should return false when resource has a deletionTimestamp', () => {
+      const resource = {
+        ready: true,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      };
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(of([notReadyResource]));
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(1);
-      expect(resources[0].ready).toBe(true);
+      expect(component.isAvailable(resource)).toBe(false);
     });
 
-    it('should mark resource as not ready when status condition is missing', () => {
-      const resourceWithoutReadyCondition = {
-        metadata: { name: 'no-ready-condition' },
-        status: {
-          conditions: [{ type: 'Other', status: 'True' }],
-        },
-      };
+    it('getAccessibleName: should return empty string for a healthy, ready resource', () => {
+      const resource = {
+        ready: true,
+        metadata: { name: 'res1' },
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(
-        of([resourceWithoutReadyCondition]),
+      expect(component.getAccessibleName(resource)).toBe('');
+    });
+
+    it('getAccessibleName: should return "Resource is pending deletion" when deletionTimestamp is present', () => {
+      const resource = {
+        ready: true,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
+        },
+      } as any;
+
+      expect(component.getAccessibleName(resource)).toBe(
+        'Resource is pending deletion',
       );
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          readyCondition: {
-            jsonPathExpression:
-              'status.conditions[?(@.type=="Ready" && @.status=="True")]',
-            property: ['status.conditions.status', 'status.conditions.type'],
-          },
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(1);
-      expect(resources[0].ready).toBe(false);
-      expect(resources[0].metadata.name).toBe('no-ready-condition');
     });
 
-    it('should mark resource as not ready when status.conditions is not present', async () => {
-      const resourceWithoutConditions = {
-        metadata: { name: 'no-conditions' },
-        status: {
-          conditions: [],
+    it('getAccessibleName: should prioritize deletion message over not ready message', () => {
+      const resource = {
+        ready: false,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      };
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(
-        of([resourceWithoutConditions]),
+      // Since deletionTimestamp check comes first in the if/else logic
+      expect(component.getAccessibleName(resource)).toBe(
+        'Resource is pending deletion',
       );
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          readyCondition: {
-            jsonPathExpression:
-              'status.conditions[?(@.type=="Ready" && @.status=="True")]',
-            property: ['status.conditions.status', 'status.conditions.type'],
-          },
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-      await newFixture.whenStable();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(1);
-      expect(resources[0].ready).toBe(false);
-      expect(resources[0].metadata.name).toBe('no-conditions');
     });
 
-    it('should handle mixed ready statuses in resource list', () => {
-      const mixedResources = [
-        {
-          metadata: { name: 'ready-1' },
-          status: {
-            conditions: [{ type: 'Ready', status: 'True' }],
-          },
-        },
-        {
-          metadata: { name: 'not-ready-1' },
-          status: {
-            conditions: [{ type: 'Ready', status: 'False' }],
-          },
-        },
-        {
-          metadata: { name: 'ready-2' },
-          status: {
-            conditions: [{ type: 'Ready', status: 'True' }],
-          },
-        },
-      ];
+    it('getAccessibleName: should return "Resource is not ready" when not ready and not deleting', () => {
+      const resource = {
+        ready: false,
+        metadata: { name: 'res1' },
+      } as any;
 
-      mockResourceService.list.mockReturnValueOnce(of(mixedResources));
-
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = (() => ({
-        resourceDefinition: {
-          plural: 'clusters',
-          kind: 'Cluster',
-          group: 'core.k8s.io',
-          readyCondition: {
-            jsonPathExpression:
-              'status.conditions[?(@.type=="Ready" && @.status=="True")]',
-            property: ['status.conditions.status', 'status.conditions.type'],
-          },
-          ui: {
-            listView: {
-              fields: [],
-            },
-          },
-        },
-      })) as any;
-
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      newFixture.detectChanges();
-
-      const resources = newComponent.resources();
-      expect(resources).toHaveLength(3);
-      expect(resources[0].ready).toBe(true);
-      expect(resources[1].ready).toBe(false);
-      expect(resources[2].ready).toBe(true);
+      expect(component.getAccessibleName(resource)).toBe(
+        'Resource is not ready',
+      );
     });
   });
 
   describe('Undefined checks', () => {
     it('should show alert and throw error when resourceDefinition is undefined in list method', () => {
-      const newFixture = TestBed.createComponent(ListViewComponent);
+      const newFixture = TestBed.createComponent(ListView);
       const newComponent = newFixture.componentInstance;
 
       // Set context to return undefined resourceDefinition
@@ -644,17 +465,17 @@ describe('ListViewComponent', () => {
         resourceDefinition: undefined,
       })) as any;
 
-      const showAlertSpy = jest.fn();
+      const showAlertSpy = vi.fn();
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
           showAlert: showAlertSpy,
         }),
-        getNodeParams: jest.fn(),
+        getNodeParams: vi.fn(),
       })) as any;
 
       // Test that list() method throws error when resourceDefinition is undefined
@@ -667,42 +488,8 @@ describe('ListViewComponent', () => {
       });
     });
 
-    it('should show alert and throw error when resourceDefinition is undefined in delete method', () => {
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      // Set context to return undefined resourceDefinition
-      newComponent.context = (() => ({
-        resourceDefinition: undefined,
-      })) as any;
-
-      const showAlertSpy = jest.fn();
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: showAlertSpy,
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      const resource = { metadata: { name: 'test' } } as any;
-
-      // Test that delete() method throws error when resourceDefinition is undefined
-      expect(() => newComponent.delete(resource)).toThrow(
-        'Resource definition is not defined',
-      );
-      expect(showAlertSpy).toHaveBeenCalledWith({
-        text: 'Resource definition is not defined',
-        type: 'error',
-      });
-    });
-
     it('should show alert and throw error when resourceDefinition is undefined in create method', () => {
-      const newFixture = TestBed.createComponent(ListViewComponent);
+      const newFixture = TestBed.createComponent(ListView);
       const newComponent = newFixture.componentInstance;
 
       // Set context to return undefined resourceDefinition
@@ -710,17 +497,17 @@ describe('ListViewComponent', () => {
         resourceDefinition: undefined,
       })) as any;
 
-      const showAlertSpy = jest.fn();
+      const showAlertSpy = vi.fn();
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
           showAlert: showAlertSpy,
         }),
-        getNodeParams: jest.fn(),
+        getNodeParams: vi.fn(),
       })) as any;
 
       const resource = { metadata: { name: 'test' } } as any;
@@ -735,67 +522,12 @@ describe('ListViewComponent', () => {
       });
     });
 
-    it('should show alert and throw error when resourceDefinition is undefined in update method', () => {
-      const newFixture = TestBed.createComponent(ListViewComponent);
-      const newComponent = newFixture.componentInstance;
-
-      // Set context to return undefined resourceDefinition
-      newComponent.context = (() => ({
-        resourceDefinition: undefined,
-      })) as any;
-
-      const showAlertSpy = jest.fn();
-      newComponent.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: jest.fn().mockReturnThis(),
-          navigate: jest.fn(),
-          withParams: jest.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: showAlertSpy,
-        }),
-        getNodeParams: jest.fn(),
-      })) as any;
-
-      const resource = { metadata: { name: 'test' } } as any;
-      // Test that update() method throws error when resourceDefinition is undefined
-      expect(() => newComponent.update(resource)).toThrow(
-        'Resource definition is not defined',
-      );
-      expect(showAlertSpy).toHaveBeenCalledWith({
-        text: 'Resource definition is not defined',
-        type: 'error',
-      });
-    });
-
-    it('should handle edit resource modal with undefined resource name', () => {
-      const event = { stopPropagation: jest.fn() } as any;
-      const resource = { metadata: {} } as any; // metadata.name is undefined
-      const openSpy = jest.fn();
-      (component as any).createModal = () => ({ open: openSpy });
-
-      mockResourceService.read.mockReturnValueOnce(of(resource));
-
-      component.openEditResourceModal(event, resource);
-
-      expect(event.stopPropagation).toHaveBeenCalled();
-      expect(mockResourceService.read).toHaveBeenCalledWith(
-        '', // Should use empty string when name is undefined
-        expect.any(String),
-        expect.any(String),
-        expect.any(Array),
-        expect.any(Object),
-        false,
-      );
-      expect(openSpy).toHaveBeenCalledWith(resource);
-    });
-
     it('should show alert and throw error when navigating to resource with undefined name', () => {
       const resource = { metadata: {} } as any;
-      const showAlertSpy = jest.fn();
+      const showAlertSpy = vi.fn();
       component.LuigiClient = (() => ({
         linkManager: () => ({
-          navigate: jest.fn(),
+          navigate: vi.fn(),
         }),
         uxManager: () => ({
           showAlert: showAlertSpy,
@@ -808,6 +540,860 @@ describe('ListViewComponent', () => {
       expect(showAlertSpy).toHaveBeenCalledWith({
         text: 'Resource name is not defined',
         type: 'error',
+      });
+    });
+  });
+
+  // NEW TEST CASES FOR MISSING COVERAGE
+
+  describe('Pagination', () => {
+    it('should update pagination limit when onLimitChange is called', () => {
+      const event = {
+        detail: {
+          selectedOption: {
+            value: '10',
+          },
+        },
+      };
+
+      component.onLimitChange(event);
+
+      expect(component.paginationLimit()).toBe(10);
+    });
+
+    it('should reset pagination when limit changes', () => {
+      // Setup initial state with some resources
+      component.resources.set([
+        { metadata: { name: 'res1' } },
+        { metadata: { name: 'res2' } },
+        { metadata: { name: 'res3' } },
+        { metadata: { name: 'res4' } },
+        { metadata: { name: 'res5' } },
+      ] as any);
+      component.remainingItemCount.set(10);
+
+      const event = {
+        detail: {
+          selectedOption: {
+            value: '3',
+          },
+        },
+      };
+
+      component.onLimitChange(event);
+
+      expect(component.paginationLimit()).toBe(3);
+      expect(component.resources().length).toBe(3);
+      expect(component.hasMore()).toBe(true);
+    });
+
+    it('should load more resources when loadMore is called and hasMore is true', () => {
+      const listSpy = vi.spyOn(component, 'list');
+      component.hasMore.set(true);
+
+      component.loadMore();
+
+      expect(listSpy).toHaveBeenCalled();
+    });
+
+    it('should not load more resources when hasMore is false', () => {
+      const listSpy = vi.spyOn(component, 'list');
+      component.hasMore.set(false);
+
+      component.loadMore();
+
+      expect(listSpy).not.toHaveBeenCalled();
+    });
+
+    it('should calculate totalItemsCount correctly', () => {
+      component.resources.set([
+        { metadata: { name: 'res1' } },
+        { metadata: { name: 'res2' } },
+      ] as any);
+      component.remainingItemCount.set(8);
+
+      expect(component.totalItemsCount()).toBe(10);
+    });
+  });
+
+  describe('List subscription', () => {
+    beforeEach(() => {
+      mockResourceService.list.mockReturnValue(
+        of({ items: [], resourceVersion: '1' }),
+      );
+    });
+
+    it('should handle ADDED operation in subscription', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const initialResources = [{ metadata: { name: 'existing' } }] as any;
+      mockResourceService.list.mockReturnValue(
+        of({ items: initialResources, resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Trigger subscription with ADDED
+      subscriptionSubject.next({
+        type: 'ADDED',
+        object: { metadata: { name: 'new-resource' } },
+      });
+
+      expect(newComponent.resources().length).toBe(2);
+      expect(
+        newComponent
+          .resources()
+          .some((r) => r.metadata.name === 'new-resource'),
+      ).toBe(true);
+    });
+
+    it('should handle MODIFIED operation in subscription', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const initialResources = [
+        { metadata: { name: 'existing' }, spec: { type: 'v1' } },
+      ] as any;
+      mockResourceService.list.mockReturnValue(
+        of({ items: initialResources, resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Trigger subscription with MODIFIED
+      subscriptionSubject.next({
+        type: 'MODIFIED',
+        object: { metadata: { name: 'existing' }, spec: { type: 'v2' } },
+      });
+
+      expect(newComponent.resources().length).toBe(1);
+      expect(newComponent.resources()[0]?.spec?.type).toBe('v2');
+    });
+
+    it('should handle DELETED operation in subscription', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const initialResources = [
+        { metadata: { name: 'to-delete' } },
+        { metadata: { name: 'to-keep' } },
+      ] as any;
+      mockResourceService.list.mockReturnValue(
+        of({ items: initialResources, resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Trigger subscription with DELETED
+      subscriptionSubject.next({
+        type: 'DELETED',
+        object: { metadata: { name: 'to-delete' } },
+      });
+
+      expect(newComponent.resources().length).toBe(1);
+      expect(newComponent.resources()[0].metadata.name).toBe('to-keep');
+    });
+
+    it('should not modify resources when MODIFIED resource does not exist in list', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      newComponent.resources.set([{ metadata: { name: 'existing' } }] as any);
+
+      // Trigger subscription with MODIFIED for non-existent resource
+      subscriptionSubject.next({
+        type: 'MODIFIED',
+        object: { metadata: { name: 'non-existent' } },
+      });
+
+      expect(newComponent.resources().length).toBe(1);
+      expect(newComponent.resources()[0].metadata.name).toBe('existing');
+    });
+
+    it('should handle null/undefined subscription results', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      const initialResources = [{ metadata: { name: 'existing' } }] as any;
+      mockResourceService.list.mockReturnValue(
+        of({ items: initialResources, resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Trigger subscription with MODIFIED for non-existent resource
+      subscriptionSubject.next({
+        type: 'MODIFIED',
+        object: { metadata: { name: 'non-existent' } },
+      });
+
+      expect(newComponent.resources().length).toBe(1);
+      expect(newComponent.resources()[0].metadata.name).toBe('existing');
+    });
+
+    it('should handle null/undefined subscription results', () => {
+      const subscriptionSubject = new Subject<
+        ResourceSubscriptionResult | undefined
+      >();
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const initialResources = [{ metadata: { name: 'existing' } }] as any;
+      mockResourceService.list.mockReturnValue(
+        of({ items: initialResources, resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Trigger subscription with null
+      subscriptionSubject.next(undefined);
+
+      // Resources should remain unchanged
+      expect(newComponent.resources()).toEqual(initialResources);
+    });
+
+    it('should unsubscribe from subscription on cleanup', () => {
+      const subscription = { unsubscribe: vi.fn() } as any;
+      const subscriptionSubject: MockedObject<
+        Subject<ResourceSubscriptionResult | undefined>
+      > = mock();
+      subscriptionSubject.subscribe.mockReturnValue(subscription);
+      mockResourceService.resourceChangeSubscription.mockReturnValue(
+        subscriptionSubject,
+      );
+
+      const newFixture = TestBed.createComponent(ListView);
+      const newComponent = newFixture.componentInstance;
+
+      newComponent.context = (() => ({
+        resourceDefinition: {
+          plural: 'clusters',
+          kind: 'Cluster',
+          group: 'core.k8s.io',
+          version: 'v1alpha1',
+          ui: {
+            listView: { fields: [] },
+          },
+        },
+      })) as any;
+
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate: vi.fn(),
+          withParams: vi.fn().mockReturnThis(),
+        }),
+        getNodeParams: vi.fn(),
+      })) as any;
+
+      newFixture.detectChanges();
+
+      // Change resourceVersion to trigger new subscription
+      newComponent.resourceVersion.set('new-version');
+      newFixture.detectChanges();
+
+      // The old subscription should have been unsubscribed
+      expect(subscription.unsubscribe).toHaveBeenCalled();
+    });
+
+    describe('List method', () => {
+      it('should not call list twice if already loading', () => {
+        const listSpy = vi.fn().mockReturnValueOnce(
+          of({
+            items: [],
+            resourceVersion: '123',
+          }),
+        );
+        mockResourceService.list = listSpy;
+
+        // Manually set isLoadingList to true
+        (component as any).isLoadingList = true;
+
+        component.list();
+
+        expect(listSpy).not.toHaveBeenCalled();
+      });
+
+      it('should set hasMore to false when continue token is not present', () => {
+        mockResourceService.list.mockReturnValue(
+          of({
+            items: [{ metadata: { name: 'test' } }],
+            resourceVersion: '123',
+            continue: undefined,
+            remainingItemCount: 0,
+          }),
+        );
+
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            version: 'v1alpha1',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.hasMore()).toBe(false);
+      });
+
+      it('should set hasMore to true when continue token is present', () => {
+        mockResourceService.list.mockReturnValue(
+          of({
+            items: [{ metadata: { name: 'test' } }],
+            resourceVersion: '123',
+            continue: 'next-token',
+            remainingItemCount: 5,
+          }),
+        );
+
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            version: 'v1alpha1',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.hasMore()).toBe(true);
+        expect((newComponent as any).currentContinueToken).toBe('next-token');
+      });
+
+      it('should merge existing resources with new ones from list', () => {
+        const firstResponse = {
+          items: [{ metadata: { name: 'res1' }, spec: { version: 'v1' } }],
+          resourceVersion: '123',
+          continue: 'token1',
+        };
+
+        const secondResponse = {
+          items: [
+            { metadata: { name: 'res1' }, spec: { version: 'v2' } },
+            { metadata: { name: 'res2' }, spec: { version: 'v1' } },
+          ],
+          resourceVersion: '124',
+        };
+
+        let callCount = 0;
+        mockResourceService.list.mockImplementation(() => {
+          callCount++;
+          return of(callCount === 1 ? firstResponse : secondResponse);
+        });
+
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            version: 'v1alpha1',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        // First call creates initial resources
+        expect(newComponent.resources().length).toBe(1);
+
+        // Manually trigger second list call
+        newComponent.list();
+
+        // Should have merged resources
+        expect(newComponent.resources().length).toBe(2);
+        const res1 = newComponent
+          .resources()
+          .find((r) => r.metadata.name === 'res1');
+        expect(res1?.spec?.version).toBe('v2'); // Updated version
+      });
+
+      it('should handle error and call error handler service', () => {
+        const error = new Error('Unauthorized');
+        mockResourceService.list.mockReturnValue(throwError(() => error));
+
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            version: 'v1alpha1',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+      });
+
+      it('should set remainingItemCount to 0 when not provided in response', () => {
+        mockResourceService.list.mockReturnValue(
+          of({
+            items: [{ metadata: { name: 'test' } }],
+            resourceVersion: '123',
+          }),
+        );
+
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            version: 'v1alpha1',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.remainingItemCount()).toBe(0);
+      });
+    });
+
+    describe('Modal operations', () => {
+      it('should close create modal after successful creation', () => {
+        const resource = { metadata: { name: 'test' } } as any;
+        const closeSpy = vi.fn();
+        (component as any).createModal = () => ({ close: closeSpy });
+
+        component.create(resource);
+
+        expect(closeSpy).toHaveBeenCalled();
+      });
+    });
+
+    describe('Computed properties', () => {
+      it('should return false for hasUiCreateViewFields when createView is undefined', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.hasUiCreateViewFields()).toBe(false);
+      });
+
+      it('should return false for hasUiCreateViewFields when fields array is empty', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              createView: {
+                fields: [],
+              },
+              listView: { fields: [] },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.hasUiCreateViewFields()).toBe(false);
+      });
+
+      it('should compute viewColumns correctly', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              listView: {
+                fields: [
+                  { property: 'metadata.name' },
+                  { property: 'spec.version' },
+                ],
+              },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.columns().length).toBe(2);
+      });
+
+      it('should return resourceTitle when defined', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        const resourceTitle: any = {
+          property: 'spec.displayName',
+        };
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              listView: {
+                fields: [],
+                resourceTitle,
+              },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.resourceTitleDefinition()).toEqual(resourceTitle);
+      });
+
+      it('should return undefined when resourceTitle is not defined', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              listView: {
+                fields: [],
+              },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.resourceTitleDefinition()).toBeUndefined();
+      });
+
+      it('should use defaultHeading when resourceTitle is not defined', () => {
+        const newFixture = TestBed.createComponent(ListView);
+        const newComponent = newFixture.componentInstance;
+
+        newComponent.context = (() => ({
+          resourceDefinition: {
+            plural: 'clusters',
+            kind: 'Cluster',
+            group: 'core.k8s.io',
+            ui: {
+              listView: {
+                fields: [],
+              },
+            },
+          },
+        })) as any;
+
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({
+            fromContext: vi.fn().mockReturnThis(),
+            navigate: vi.fn(),
+            withParams: vi.fn().mockReturnThis(),
+          }),
+          getNodeParams: vi.fn(),
+        })) as any;
+
+        newFixture.detectChanges();
+
+        expect(newComponent.resourceTitleDefinition()).toBeUndefined();
+        expect(newComponent.defaultHeading()).toBe('Clusters');
       });
     });
   });

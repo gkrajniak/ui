@@ -4,16 +4,19 @@ import { Injectable, inject } from '@angular/core';
 import {
   LuigiCoreService,
   NodeChangeHookConfigService,
+  NodeContext,
 } from '@openmfp/portal-ui-lib';
 
 @Injectable({ providedIn: 'root' })
-export class NodeChangeHookConfigServiceImpl
-  implements NodeChangeHookConfigService
-{
+export class NodeChangeHookConfigServiceImpl implements NodeChangeHookConfigService {
   private luigiCoreService = inject(LuigiCoreService);
   private crdGatewayKcpPatchResolver = inject(CrdGatewayKcpPatchResolver);
 
-  nodeChangeHook(prevNode: PortalLuigiNode, nextNode: PortalLuigiNode) {
+  async nodeChangeHook(
+    prevNode: PortalLuigiNode,
+    nextNode: PortalLuigiNode,
+    currentContext: NodeContext,
+  ) {
     if (
       nextNode.initialRoute &&
       nextNode.virtualTree &&
@@ -22,6 +25,6 @@ export class NodeChangeHookConfigServiceImpl
       this.luigiCoreService.navigation().navigate(nextNode.initialRoute);
     }
 
-    this.crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath(nextNode);
+    await this.crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath(nextNode);
   }
 }

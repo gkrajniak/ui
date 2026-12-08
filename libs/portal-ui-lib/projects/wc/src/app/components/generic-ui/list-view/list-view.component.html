@@ -1,10 +1,20 @@
-<ui5-dynamic-page>
+<ui5-dynamic-page test-id="generic-list-view">
   <ui5-dynamic-page-title slot="titleArea">
     <ui5-title slot="heading">
       <div class="title-logo">
-        <div>{{ heading() }}</div>
+        <div test-id="generic-list-view-title">
+          @if (resourceTitleDefinition(); as resourceTitleDefinition) {
+            <pm-value-cell
+              [fieldDefinition]="resourceTitleDefinition"
+              [LuigiClient]="LuigiClient()"
+            />
+          } @else {
+            {{ defaultHeading() }}
+          }
+        </div>
         @if (resourceDefinition()?.ui?.logoUrl) {
           <img
+            test-id="generic-list-view-logo"
             class="logo"
             src="{{ resourceDefinition()?.ui?.logoUrl }}"
             alt="Logo"
@@ -12,9 +22,20 @@
         }
       </div>
     </ui5-title>
-    <ui5-text class="title-subheading" slot="subheading">
-      This page displays the created
-      {{ resourceDefinition()?.plural }} in your environment
+    <ui5-text
+      test-id="generic-list-view-subtitle"
+      class="title-subheading"
+      slot="subheading"
+    >
+      @if (listDescriptionDefinition(); as listDescriptionDefinition) {
+        <pm-value-cell
+          [fieldDefinition]="listDescriptionDefinition"
+          [LuigiClient]="LuigiClient()"
+        />
+      } @else {
+        This page displays the created
+        {{ resourceDefinition()?.plural }} in your environment
+      }
     </ui5-text>
 
     <ui5-toolbar
@@ -25,6 +46,7 @@
     >
       @if (hasUiCreateViewFields()) {
         <ui5-toolbar-button
+          test-id="generic-list-view-create-button"
           design="Emphasized"
           text="Create"
           (click)="openCreateResourceModal()"
@@ -33,80 +55,180 @@
     </ui5-toolbar>
   </ui5-dynamic-page-title>
 
-  <ui5-table>
+  <ui5-table test-id="generic-list-table">
     <ui5-table-header-row slot="headerRow">
-      <ui5-table-header-cell width="32px" class="not-ready-indicator"></ui5-table-header-cell>
-      @for (column of viewColomns(); track column.property) {
+      @if (readyCondition()) {
+        <ui5-table-header-cell
+          width="20px"
+          class="not-ready-indicator"
+        ></ui5-table-header-cell>
+      }
+      @for (column of viewColumns(); track column.property) {
         @if (column.group) {
-          <ui5-table-header-cell>{{ column.group.label ?? column.group.name }}</ui5-table-header-cell>
+          <ui5-table-header-cell
+            [attr.test-id]="'generic-list-header-' + column.property"
+            >{{
+              column.group.label ?? column.group.name
+            }}</ui5-table-header-cell
+          >
         } @else {
-          <ui5-table-header-cell>{{ column.label }}</ui5-table-header-cell>
+          <ui5-table-header-cell
+            [attr.test-id]="'generic-list-header-' + column.property"
+            >{{ column.label }}</ui5-table-header-cell
+          >
         }
       }
-      <ui5-table-header-cell class="actions-column"
-      >Actions
-      </ui5-table-header-cell
-      >
     </ui5-table-header-row>
 
-    <ui5-illustrated-message slot="nodata" name="NoData">
-      <span slot="title">No Resources</span>
-      <span slot="subtitle">There are currently no items to show.</span>
-    </ui5-illustrated-message>
+    @if (resourceVersion()) {
+      <ui5-illustrated-message
+        test-id="generic-list-view-nodata"
+        slot="noData"
+        name="NoData"
+      >
+        <span slot="title">No Resources</span>
+        <span slot="subtitle">There are currently no items to show.</span>
+      </ui5-illustrated-message>
+    }
 
-    @for (item of resources(); track item.metadata.name) {
-      <ui5-table-row [interactive]="item.ready" [class.disabled]="!item.ready" (click)="navigateToResource(item)">
-        <ui5-table-cell>
-          @if (!item.ready) {
-            <ui5-icon class="not-ready-indicator" (click)="$event.stopPropagation()" [showTooltip]="true" accessibleName="Resource is not ready" name="alert" design="Critical"></ui5-icon>
-          }
-        </ui5-table-cell>
-        @for (column of viewColomns(); let first = $first;  track column.label) {
+    @for (item of resources(); let i = $index; track item.metadata.name) {
+      <ui5-table-row
+        [attr.test-id]="'generic-list-row-' + i"
+        [interactive]="isAvailable(item)"
+        [class.disabled]="!isAvailable(item)"
+        (click)="navigateToResource(item)"
+      >
+        @if (readyCondition()) {
+          <ui5-table-cell [style]="{ paddingLeft: '5px' }">
+            @if (!isAvailable(item)) {
+              <ui5-icon
+                [attr.test-id]="'generic-list-row-' + i + '-not-ready-icon'"
+                class="not-ready-indicator"
+                (click)="$event.stopPropagation()"
+                [showTooltip]="true"
+                accessibleName="{{ getAccessibleName(item) }}"
+                name="alert"
+                design="Critical"
+              ></ui5-icon>
+            }
+          </ui5-table-cell>
+        }
+
+        @for (
+          column of viewColumns();
+          let first = $first;
+          track column.property
+        ) {
+          `
           @if (column.group) {
-            <ui5-table-cell [class.multiline]="column.group.multiline ?? true">
-              @for (field of column.group.fields; let last = $last; track field.label) {
-                <div>
-                  <span>{{ field.label }}: </span>
-                  <value-cell
-                    [labelDisplay]="field.labelDisplay"
-                    [displayAsPlainText]="!!field.displayAsPlainText"
-                    [value]="getResourceValueByJsonPath(item, field)" />
-                </div>
+            <ui5-table-cell
+              [attr.test-id]="'generic-list-cell-' + i + '-' + column.property"
+              [class.multiline]="column.group.multiline ?? true"
+            >
+              @for (
+                field of column.group.fields;
+                let last = $last;
+                track field.property
+              ) {
+                <span
+                  class="group-value"
+                  [attr.test-id]="
+                    'generic-list-cell-' +
+                    i +
+                    '-' +
+                    column.property +
+                    '-' +
+                    field.property
+                  "
+                >
+                  @if (field.label) {
+                    <span>{{ field.label }}: </span>
+                  }
+                  <pm-value-cell
+                    [fieldDefinition]="field"
+                    [resource]="item"
+                    [LuigiClient]="LuigiClient()"
+                  />
+                </span>
                 @if (!last && column.group.delimiter) {
                   <span>{{ column.group.delimiter }}</span>
                 }
               }
             </ui5-table-cell>
           } @else {
-            <ui5-table-cell>
-              <value-cell
-                [labelDisplay]="column.labelDisplay"
-                [displayAsPlainText]="!!column.displayAsPlainText"
-                [value]="getResourceValueByJsonPath(item, column)" />
+            <ui5-table-cell
+              [attr.test-id]="'generic-list-cell-' + i + '-' + column.property"
+            >
+              <pm-value-cell
+                [fieldDefinition]="column"
+                [resource]="item"
+                [LuigiClient]="LuigiClient()"
+              />
             </ui5-table-cell>
           }
         }
-        <ui5-table-cell class="actions-column">
-          <ui5-icon class="edit-item" name="edit" (click)="openEditResourceModal($event, item)"></ui5-icon>
-          <ui5-icon class="delete-item" name="delete" (click)="openDeleteResourceModal($event, item)"></ui5-icon>
-        </ui5-table-cell>
       </ui5-table-row>
     }
+
+    @if (hasMore()) {
+      <ui5-table-growing
+        id="growing"
+        mode="Button"
+        slot="features"
+        [text]="'Load more'"
+        (ui5LoadMore)="loadMore()"
+      />
+    }
   </ui5-table>
+
+  <!-- Pagination Control -->
+  <div
+    class="pagination-footer"
+    style="
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      border-top: 1px solid var(--sapList_BorderColor);
+    "
+  >
+    <div style="display: flex; align-items: center; gap: 1.5rem">
+      <div style="display: flex; align-items: center; gap: 0.5rem">
+        <span
+          style="color: var(--sapTextColor); font-size: var(--sapFontSmallSize)"
+          >Items per load:</span
+        >
+        <ui5-select (change)="onLimitChange($event)" style="width: 5rem">
+          <ui5-option value="5" [selected]="paginationLimit() === 5"
+            >5</ui5-option
+          >
+          <ui5-option value="10" [selected]="paginationLimit() === 10"
+            >10</ui5-option
+          >
+          <ui5-option value="50" [selected]="paginationLimit() === 50"
+            >50</ui5-option
+          >
+          <ui5-option value="100" [selected]="paginationLimit() === 100"
+            >100</ui5-option
+          >
+        </ui5-select>
+      </div>
+
+      <span
+        style="color: var(--sapTextColor); font-size: var(--sapFontSmallSize)"
+      >
+        Items loaded:
+        <b>{{ `${resources().length} / ${totalItemsCount()}` }}</b>
+      </span>
+    </div>
+  </div>
 </ui5-dynamic-page>
 
 @if (hasUiCreateViewFields()) {
-  <create-resource-modal
+  <pm-create-resource-modal
     #createModal
     [fields]="resourceDefinition()?.ui?.createView?.fields ?? []"
     (resource)="create($event)"
-    (updateResource)="update($event)"
     [context]="context()"
   />
 }
-
-<delete-resource-modal
-  #deleteModal
-  (resource)="delete($event)"
-  [context]="context()"
-/>

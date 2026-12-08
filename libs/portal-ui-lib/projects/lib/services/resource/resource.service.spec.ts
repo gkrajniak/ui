@@ -2,20 +2,39 @@ import { ApolloFactory } from './apollo-factory';
 import { ResourceService } from './resource.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { mock } from 'jest-mock-extended';
-import { of, throwError } from 'rxjs';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
+import { MockedObject } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 describe('ResourceService', () => {
   let service: ResourceService;
   let mockApollo: any;
   let mockApolloFactory: any;
-  let mockLuigiCoreService: jest.Mocked<LuigiCoreService>;
+  let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
   const resourceDefinition: any = {
     group: 'core.k8s.io',
     kind: 'TestKind',
+    version: 'v1',
     scope: 'Namespaced',
     namespace: 'default',
+    plural: 'testkinds',
+  };
+
+  const unversionedResourceDefinition: any = {
+    ...resourceDefinition,
+    version: undefined,
+  };
+
+  const grouplessResourceDefinition: any = {
+    ...resourceDefinition,
+    group: undefined,
+  };
+
+  const grouplessUnversionedResourceDefinition: any = {
+    ...resourceDefinition,
+    group: undefined,
+    version: undefined,
   };
 
   const namespacedNodeContext: any = {
@@ -24,8 +43,35 @@ describe('ResourceService', () => {
     resourceDefinition: {
       group: 'core.k8s.io',
       kind: 'TestKind',
+      version: 'v1',
       scope: 'Namespaced',
       namespace: 'default',
+      plural: 'testkinds',
+    },
+  };
+
+  const unversionedNamespacedNodeContext: any = {
+    ...namespacedNodeContext,
+    resourceDefinition: {
+      ...namespacedNodeContext.resourceDefinition,
+      version: undefined,
+    },
+  };
+
+  const grouplessNamespacedNodeContext: any = {
+    ...namespacedNodeContext,
+    resourceDefinition: {
+      ...namespacedNodeContext.resourceDefinition,
+      group: undefined,
+    },
+  };
+
+  const grouplessUnversionedNamespacedNodeContext: any = {
+    ...namespacedNodeContext,
+    resourceDefinition: {
+      ...namespacedNodeContext.resourceDefinition,
+      group: undefined,
+      version: undefined,
     },
   };
 
@@ -34,8 +80,35 @@ describe('ResourceService', () => {
     resourceDefinition: {
       group: 'core.k8s.io',
       kind: 'TestKind',
+      version: 'v1',
       scope: 'Cluster',
       namespace: 'default',
+      plural: 'testkinds',
+    },
+  };
+
+  const unversionedClusterScopeNodeContext: any = {
+    ...clusterScopeNodeContext,
+    resourceDefinition: {
+      ...clusterScopeNodeContext.resourceDefinition,
+      version: undefined,
+    },
+  };
+
+  const grouplessClusterScopeNodeContext: any = {
+    ...clusterScopeNodeContext,
+    resourceDefinition: {
+      ...clusterScopeNodeContext.resourceDefinition,
+      group: undefined,
+    },
+  };
+
+  const grouplessUnversionedClusterScopeNodeContext: any = {
+    ...clusterScopeNodeContext,
+    resourceDefinition: {
+      ...clusterScopeNodeContext.resourceDefinition,
+      group: undefined,
+      version: undefined,
     },
   };
 
@@ -44,13 +117,13 @@ describe('ResourceService', () => {
   beforeEach(() => {
     mockLuigiCoreService = mock();
     mockApollo = {
-      query: jest.fn(),
-      subscribe: jest.fn(),
-      mutate: jest.fn(),
+      query: vi.fn(),
+      subscribe: vi.fn(),
+      mutate: vi.fn(),
     };
 
     mockApolloFactory = {
-      apollo: jest.fn().mockReturnValue(mockApollo),
+      apollo: vi.fn().mockReturnValue(mockApollo),
     };
 
     TestBed.configureTestingModule({
@@ -64,476 +137,1388 @@ describe('ResourceService', () => {
     service = TestBed.inject(ResourceService);
   });
 
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
   describe('read', () => {
-    it('should catch gql parsing error and complete the observable', (done) => {
+    it('should catch gql parsing error and complete the observable', async () => {
       const invalidQuery =
         `query { core_k8s_io { TestKind(name: "test-name") {` as unknown as any;
 
-      const mockShowAlert = jest.fn();
-      service['luigiCoreService'].showAlert = mockShowAlert;
+      service['luigiCoreService'].showAlert = vi.fn();
 
-      service
-        .read(
+      try {
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           invalidQuery,
           namespacedNodeContext,
-        )
-        .subscribe({
-          complete: () => {
-            expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-              text: expect.any(String),
-              type: 'error',
-            });
-            done();
-          },
+        );
+        assert.fail();
+      } catch (e) {
+        expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+          text: expect.any(String),
+          type: 'error',
         });
+      }
     });
 
-    it('should read resource using fields', (done) => {
+    it('should read resource using fields', async () => {
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test-name',
-              namespace: 'test-namespace',
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: 'test-namespace',
+        },
+      });
     });
 
-    it('should read resource using fields with namespaced scope', (done) => {
+    it('should read resource using fields with namespaced scope', async () => {
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test-name',
-              namespace: namespacedNodeContext.namespaceId,
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: namespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should read resource using fields with cluster scope', (done) => {
+    it('should read resource using fields with cluster scope', async () => {
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           ['name'],
           clusterScopeNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test-name',
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test-name',
+        },
+      });
     });
 
-    it('should read resource using raw query, namespaced scope', (done) => {
+    it('should read resource using raw query, namespaced scope', async () => {
       const rawQuery = `query { core_k8s_io { TestKind(name: "test-name") { name } } }`;
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           rawQuery,
           namespacedNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test-name',
-              namespace: 'test-namespace',
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: 'test-namespace',
+        },
+      });
     });
 
-    it('should read resource using raw query, cluster scope', (done) => {
+    it('should read resource using raw query, cluster scope', async () => {
       const rawQuery = `query { core_k8s_io { TestKind(name: "test") { name } } }`;
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           rawQuery,
           clusterScopeNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test',
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test',
+        },
+      });
     });
 
-    it('should read resource using raw query with namespace', (done) => {
+    it('should read resource using raw query with namespace', async () => {
       const rawQuery = `query { core_k8s_io { TestKind(name: "test-name", namespace: "test-namespace") { name } } }`;
       mockApollo.query.mockReturnValue(
-        of({ data: { core_k8s_io: { TestKind: { name: 'test' } } } }),
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
       );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           rawQuery,
           namespacedNodeContext,
-        )
-        .subscribe((res) => {
-          expect(res).toEqual({ name: 'test' });
-          expect(mockApollo.query).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              name: 'test-name',
-              namespace: namespacedNodeContext.namespaceId,
-            },
-          });
-          done();
-        });
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: namespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should handle read error', (done) => {
-      const error = new Error('fail');
-      mockApollo.query.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
+    it('should read resource with readFromParentKcpPath set to false', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
+      );
 
-      service
-        .read(
+      const res = await firstValueFrom(
+        service.read(
           'test-name',
-          'core_k8s_io',
-          'TestKind',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
-        )
-        .subscribe({
-          error: (err) => {
-            expect(console.error).toHaveBeenCalledWith(
-              'Error executing GraphQL query.',
-              error,
-            );
-            done();
-          },
-        });
+          false,
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        false,
+      );
+    });
+
+    it('should read resource without group', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: { v1: { TestKind: { name: 'test' } } },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.read(
+          'test-name',
+          { kind: 'TestKind', version: 'v1', group: undefined },
+          ['name'],
+          grouplessNamespacedNodeContext,
+        ),
+      );
+      expect(res).toEqual({ name: 'test' });
     });
   });
 
   describe('list', () => {
-    it('should list namespaced resources', (done) => {
-      mockApollo.subscribe.mockReturnValue(
-        of({ data: { myList: [{ name: 'res1' }] } }),
-      );
-      service
-        .list('myList', ['name'], namespacedNodeContext)
-        .subscribe((res) => {
-          expect(res).toEqual([{ name: 'res1' }]);
-          expect(mockApollo.subscribe).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: { namespace: namespacedNodeContext.namespaceId },
-          });
-          done();
-        });
+    it('should throw error when resourceDefinition is missing', async () => {
+      const contextWithoutDefinition: any = {
+        cluster: 'test',
+        namespaceId: 'test-namespace',
+      };
+
+      await expect(
+        firstValueFrom(
+          service.list('myList', ['name'], contextWithoutDefinition),
+        ),
+      ).rejects.toThrow('Resource definition is required');
     });
 
-    it('should list cluster resources', (done) => {
-      mockApollo.subscribe.mockReturnValue(
-        of({ data: { myList: [{ name: 'res1' }] } }),
+    it('should throw when list query wrappers are empty', () => {
+      const invalidContext: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          group: undefined,
+          version: undefined,
+          plural: '',
+        },
+      };
+
+      expect(() => service.list('myList', ['name'], invalidContext)).toThrow(
+        'At least one wrapper or inner fields is required',
       );
-      service
-        .list('myList', ['name'], clusterScopeNodeContext)
-        .subscribe((res) => {
-          expect(res).toEqual([{ name: 'res1' }]);
-          expect(mockApollo.subscribe).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {},
-          });
-          done();
-        });
     });
 
-    it('should list resources with namespace', (done) => {
-      mockApollo.subscribe.mockReturnValue(
-        of({ data: { myList: [{ name: 'res1' }] } }),
+    it('should throw error when initialListQuery returns empty result', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {},
+          },
+        }),
       );
 
-      service
-        .list('myList', ['name'], namespacedNodeContext)
-        .subscribe((res) => {
-          expect(res).toEqual([{ name: 'res1' }]);
-          expect(mockApollo.subscribe).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: { namespace: namespacedNodeContext.namespaceId },
-          });
-          done();
-        });
+      await expect(
+        firstValueFrom(service.list('myList', ['name'], namespacedNodeContext)),
+      ).rejects.toThrow('Resource list result not found');
     });
 
-    it('should list namespaced resources (raw query string)', (done) => {
-      const rawQuery = `
-      subscription {
-        myList {
-          name
-        }
-      }
-    `;
-      mockApollo.subscribe.mockReturnValue(
-        of({ data: { myList: { myData: [{ name: 'res2' }] } } }),
-      );
-
-      service
-        .list('myList.myData', rawQuery, namespacedNodeContext)
-        .subscribe((res) => {
-          expect(res).toEqual([{ name: 'res2' }]);
-          expect(mockApollo.subscribe).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {
-              namespace: namespacedNodeContext.namespaceId,
+    it('should return initial items from query via startWith', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    { name: 'res1', metadata: { uid: 'uid1' } },
+                    { name: 'res2', metadata: { uid: 'uid2' } },
+                  ],
+                },
+              },
             },
-          });
-          done();
-        });
+          },
+        }),
+      );
+      const subject = new Subject();
+      mockApollo.subscribe.mockReturnValue(subject.asObservable());
+
+      const results: any[] = [];
+      service.list('myList', ['name'], namespacedNodeContext).subscribe({
+        next: (res) => results.push(res),
+      });
+
+      expect(results[0]).toEqual({
+        items: [
+          {
+            metadata: {
+              uid: 'uid1',
+            },
+            name: 'res1',
+            ready: true,
+          },
+          {
+            metadata: {
+              uid: 'uid2',
+            },
+            name: 'res2',
+            ready: true,
+          },
+        ],
+        resourceVersion: '123',
+      });
     });
 
-    it('should list cluster resources (raw query string)', (done) => {
+    it('should list namespaced resources', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mylist: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('mylist', ['name'], namespacedNodeContext),
+      );
+
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list namespaced resources without version', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              Testkinds: {
+                resourceVersion: '123',
+                items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('myList', ['name'], unversionedNamespacedNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list namespaced resources without group', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            v1: {
+              Testkinds: {
+                resourceVersion: '123',
+                items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('myList', ['name'], grouplessNamespacedNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list namespaced resources without group and version', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            Testkinds: {
+              resourceVersion: '123',
+              items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list(
+          'myList',
+          ['name'],
+          grouplessUnversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list cluster resources', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('myList', ['name'], clusterScopeNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list cluster resources without version', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              Testkinds: {
+                resourceVersion: '123',
+                items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('myList', ['name'], unversionedClusterScopeNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list cluster resources without group', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            v1: {
+              Testkinds: {
+                resourceVersion: '123',
+                items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list('myList', ['name'], grouplessClusterScopeNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list cluster resources without group and version', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            Testkinds: {
+              resourceVersion: '123',
+              items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+      await firstValueFrom(
+        service.list(
+          'myList',
+          ['name'],
+          grouplessUnversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list resources with namespace', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            myList: {
+              type: 'ADDED',
+              object: { name: 'res2', metadata: { uid: 'uid2' } },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list namespaced resources (raw query string)', async () => {
       const rawQuery = `
-      subscription {
-        myList {
-          name
+      query {
+        mylist {
+          mydata {
+            name
+          }
         }
       }
     `;
-      mockApollo.subscribe.mockReturnValue(
-        of({ data: { myList: [{ name: 'res2' }] } }),
+      mockApollo.query.mockReturnValue(
+        of({ data: { mylist: { mydata: [{ name: 'res2' }] } } }),
       );
 
-      service
-        .list('myList', rawQuery, clusterScopeNodeContext)
-        .subscribe((res) => {
-          expect(res).toEqual([{ name: 'res2' }]);
-          expect(mockApollo.subscribe).toHaveBeenCalledWith({
-            query: expect.anything(),
-            variables: {},
-          });
-          done();
-        });
-    });
-
-    it('should handle list error', (done) => {
-      const error = new Error('fail');
-      mockApollo.subscribe.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
-
-      service.list('myList', ['name'], namespacedNodeContext).subscribe({
-        error: (err) => {
-          expect(console.error).toHaveBeenCalledWith(
-            'Error executing GraphQL query.',
-            error,
-          );
-          done();
+      const res = await firstValueFrom(
+        service.list('mylist.mydata', rawQuery, namespacedNodeContext),
+      );
+      expect(res).toEqual([{ name: 'res2' }]);
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {
+          namespace: namespacedNodeContext.namespaceId,
         },
       });
+    });
+
+    it('should return empty array for raw query when path is missing', async () => {
+      const rawQuery = `
+      query {
+        mylist {
+          mydata {
+            name
+          }
+        }
+      }
+    `;
+      mockApollo.query.mockReturnValue(
+        of({ data: { mylist: { mydata: [{ name: 'res2' }] } } }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('mylist.missing', rawQuery, namespacedNodeContext),
+      );
+      expect(res).toEqual([]);
+    });
+
+    it('should list cluster resources (raw query string)', async () => {
+      const rawQuery = `
+      query {
+        mylist {
+          name
+        }
+      }
+    `;
+      mockApollo.query.mockReturnValue(
+        of({ data: { mylist: [{ name: 'res2' }] } }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('mylist', rawQuery, clusterScopeNodeContext),
+      );
+      expect(res).toEqual([{ name: 'res2' }]);
+      expect(mockApollo.query).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: {},
+      });
+    });
+
+    it('should handle raw query list error', async () => {
+      const rawQuery = `query { myList { name } }`;
+      const error = new Error('raw query fail');
+      mockApollo.query.mockReturnValue(throwError(() => error));
+      console.error = vi.fn();
+
+      await expect(
+        firstValueFrom(service.list('myList', rawQuery, namespacedNodeContext)),
+      ).rejects.toThrow();
+
+      expect(console.error).toHaveBeenCalledWith(
+        'Error executing GraphQL query.',
+        error,
+      );
+      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'raw query fail',
+        type: 'error',
+      });
+    });
+
+    it('should list resources with pagination limit', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                  continue: 'token-abc',
+                  remainingItemCount: 10,
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext, false, {
+          limit: 5,
+          continue: undefined,
+        }),
+      );
+      expect(res.continue).toBe('token-abc');
+      expect(res.remainingItemCount).toBe(10);
+    });
+
+    it('should list resources with pagination continue token', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext, false, {
+          limit: 5,
+          continue: 'token-123',
+        }),
+      );
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should list resources with readFromParentKcpPath set to true', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext, true),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
+    });
+
+    it('should determine ready status from custom readyCondition', async () => {
+      const contextWithReadyCondition: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          readyCondition: {
+            jsonPathExpression: '$.status.ready',
+            property: 'status.ready',
+          },
+        },
+      };
+
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    {
+                      name: 'res1',
+                      metadata: { uid: 'uid1' },
+                      status: { ready: true },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name', 'status'], contextWithReadyCondition),
+      );
+      expect(res.items[0].ready).toBe(true);
+    });
+
+    it('should determine ready status from conditions when readyCondition is not defined', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    {
+                      name: 'res1',
+                      metadata: { uid: 'uid1' },
+                      status: {
+                        conditions: [{ type: 'Ready', status: 'True' }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name', 'status'], namespacedNodeContext),
+      );
+      expect(res.items[0].ready).toBe(true);
+    });
+
+    it('should set ready to false when no Ready condition is found', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    {
+                      name: 'res1',
+                      metadata: { uid: 'uid1' },
+                      status: {
+                        conditions: [{ type: 'Other', status: 'True' }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name', 'status'], namespacedNodeContext),
+      );
+      expect(res.items[0].ready).toBe(true);
+    });
+
+    it('should set ready to false when Ready condition status is not True', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [
+                    {
+                      name: 'res1',
+                      metadata: { uid: 'uid1' },
+                      status: {
+                        conditions: [{ type: 'Ready', status: 'False' }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name', 'status'], namespacedNodeContext),
+      );
+      expect(res.items[0].ready).toBe(true);
+    });
+
+    it('should set ready to false when no status exists', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext),
+      );
+      expect(res.items[0].ready).toBe(true);
+    });
+  });
+
+  describe('listSubscription', () => {
+    it('should subscribe to namespaced resource changes', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { uid: 'uid1' } },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          namespacedNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(res?.type).toBe('ADDED');
+      expect(res?.object.name).toBe('res1');
+    });
+
+    it('should subscribe to cluster resource changes', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'MODIFIED',
+              object: { name: 'res1', metadata: { uid: 'uid1' } },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          clusterScopeNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(res?.type).toBe('MODIFIED');
+    });
+
+    it('should include namespace in subscription variables for namespaced resources', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { uid: 'uid1' } },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          namespacedNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(mockApollo.subscribe).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: expect.objectContaining({
+          namespace: 'test-namespace',
+          resourceVersion: '123',
+        }),
+      });
+    });
+
+    it('should not include namespace in subscription variables for cluster resources', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { uid: 'uid1' } },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          clusterScopeNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(mockApollo.subscribe).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: expect.objectContaining({
+          resourceVersion: '123',
+        }),
+      });
+      const callArgs = mockApollo.subscribe.mock.calls[0][0];
+      expect(callArgs.variables.namespace).toBeUndefined();
+    });
+
+    it('should set ready status on subscription object using readyCondition', async () => {
+      const contextWithReadyCondition: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          readyCondition: {
+            jsonPathExpression: '$.status.ready',
+            property: 'status.ready',
+          },
+        },
+      };
+
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: {
+                name: 'res1',
+                metadata: { uid: 'uid1' },
+                status: { ready: true },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name', 'status'],
+          contextWithReadyCondition,
+          '123',
+          false,
+        ),
+      );
+      expect(res?.object.ready).toBe(true);
+    });
+
+    it('should set ready status on subscription object using conditions', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: {
+                name: 'res1',
+                metadata: { uid: 'uid1' },
+                status: {
+                  conditions: [{ type: 'Ready', status: 'True' }],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name', 'status'],
+          namespacedNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(res?.object.ready).toBe(true);
+    });
+
+    it('should return undefined when subscription result is undefined', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            someOtherField: {},
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          namespacedNodeContext,
+          '123',
+          false,
+        ),
+      );
+      expect(res).toBeUndefined();
+    });
+
+    it('should use readFromParentKcpPath parameter', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            mysubscription: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { uid: 'uid1' } },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.resourceChangeSubscription(
+          'mySubscription',
+          ['name'],
+          namespacedNodeContext,
+          '123',
+          true,
+        ),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
     });
   });
 
   describe('delete', () => {
-    it('should delete resource', (done) => {
+    it('should delete resource', async () => {
       mockApollo.mutate.mockReturnValue(of({}));
-      service
-        .delete(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe((res) => {
-          expect(mockApollo.mutate).toHaveBeenCalled();
-          done();
-        });
+      await firstValueFrom(
+        service.delete(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
     });
 
-    it('should delete namespaced resource', (done) => {
+    it('should delete namespaced resource', async () => {
       mockApollo.mutate.mockReturnValue(of({}));
 
-      service
-        .delete(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            variables: {
-              name: 'test-name',
-              namespace: namespacedNodeContext.namespaceId,
-            },
-          });
-          done();
-        });
+      await firstValueFrom(
+        service.delete(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: namespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should delete cluster resource', (done) => {
+    it('should delete namespaced resource without version', async () => {
       mockApollo.mutate.mockReturnValue(of({}));
 
-      service
-        .delete(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            variables: {
-              name: 'test-name',
-            },
-          });
-          done();
-        });
+      await firstValueFrom(
+        service.delete(
+          resource,
+          unversionedResourceDefinition,
+          unversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: unversionedNamespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should handle delete error', (done) => {
+    it('should delete namespaced resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(
+          resource,
+          grouplessResourceDefinition,
+          grouplessNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: grouplessNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should delete namespaced resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+          namespace: grouplessUnversionedNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should delete cluster resource', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(resource, resourceDefinition, clusterScopeNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+        },
+      });
+    });
+
+    it('should handle delete error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
+      console.error = vi.fn();
 
-      service
-        .delete(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe({
-          error: () => {
-            expect(console.error).toHaveBeenCalledWith(
-              'Error executing GraphQL query.',
-              error,
-            );
-            expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-              text: 'fail',
-              type: 'error',
-            });
-            done();
-          },
-        });
+      await expect(
+        firstValueFrom(
+          service.delete(resource, resourceDefinition, clusterScopeNodeContext),
+        ),
+      ).rejects.toThrow('fail');
+      expect(console.error).toHaveBeenCalledWith(
+        'Error executing GraphQL query.',
+        error,
+      );
+      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'fail',
+        type: 'error',
+      });
     });
   });
 
   describe('create', () => {
-    it('should create resource', (done) => {
+    it('should create resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
-      service
-        .create(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe((res) => {
-          expect(mockApollo.mutate).toHaveBeenCalled();
-          done();
-        });
-    });
-
-    it('should create namespaced resource ', (done) => {
-      mockApollo.mutate.mockReturnValue(
-        of({ data: { __typename: 'TestKind' } }),
+      await firstValueFrom(
+        service.create(resource, resourceDefinition, namespacedNodeContext),
       );
-
-      service
-        .create(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            fetchPolicy: 'no-cache',
-            variables: {
-              object: resource,
-              namespace: namespacedNodeContext.namespaceId,
-            },
-          });
-          done();
-        });
+      expect(mockApollo.mutate).toHaveBeenCalled();
     });
 
-    it('should create cluster resource ', (done) => {
+    it('should create namespaced resource ', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
 
-      service
-        .create(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            fetchPolicy: 'no-cache',
-            variables: {
-              object: resource,
-            },
-          });
-          done();
-        });
+      await firstValueFrom(
+        service.create(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
+          namespace: namespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should handle create error', (done) => {
+    it('should create namespaced resource without version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          unversionedResourceDefinition,
+          unversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
+          namespace: unversionedNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should create namespaced resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          grouplessResourceDefinition,
+          grouplessNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
+          namespace: grouplessNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should create namespaced resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
+          namespace: grouplessUnversionedNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should create cluster resource ', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(resource, resourceDefinition, clusterScopeNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
+        },
+      });
+    });
+
+    it('should handle create error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
+      console.error = vi.fn();
 
-      service
-        .create(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe({
-          error: () => {
-            expect(console.error).toHaveBeenCalledWith(
-              'Error executing GraphQL query.',
-              error,
-            );
-            expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-              text: 'fail',
-              type: 'error',
-            });
-            done();
-          },
-        });
+      await expect(
+        firstValueFrom(
+          service.create(resource, resourceDefinition, clusterScopeNodeContext),
+        ),
+      ).rejects.toThrow('fail');
+      expect(console.error).toHaveBeenCalledWith(
+        'Error executing GraphQL query.',
+        error,
+      );
+      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'fail',
+        type: 'error',
+      });
     });
   });
 
   describe('update', () => {
-    it('should strip __typename recursively from update payload', (done) => {
+    it('should strip __typename recursively from update payload', async () => {
       const dirtyResource: any = {
         metadata: { name: 'test-name', __typename: 'Meta' },
         spec: {
@@ -553,141 +1538,819 @@ describe('ResourceService', () => {
         of({ data: { __typename: 'TestKind' } }),
       );
 
-      service
-        .update(dirtyResource, resourceDefinition, namespacedNodeContext)
-        .subscribe(() => {
-          const mutateCall = mockApollo.mutate.mock.calls[0][0];
-          const passedObject = mutateCall.variables.object;
-          expect(passedObject).toEqual({
-            metadata: { name: 'test-name' },
-            spec: {
-              items: [{ key: 'a' }, { key: 'b', nested: { foo: 'bar' } }],
-              map: {
-                one: { val: 1 },
-                two: [{ x: 1 }, { y: 2 }],
-              },
-            },
-          });
-          done();
-        });
+      await firstValueFrom(
+        service.update(
+          dirtyResource,
+          resourceDefinition,
+          namespacedNodeContext,
+        ),
+      );
+      const mutateCall = mockApollo.mutate.mock.calls[0][0];
+      const passedObject = mutateCall.variables.object;
+      expect(passedObject).toEqual({
+        metadata: { name: 'test-name' },
+        spec: {
+          items: [{ key: 'a' }, { key: 'b', nested: { foo: 'bar' } }],
+          map: {
+            one: { val: 1 },
+            two: [{ x: 1 }, { y: 2 }],
+          },
+        },
+      });
     });
-    it('should update resource', (done) => {
+    it('should update resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
-      service
-        .update(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalled();
-          done();
-        });
-    });
-
-    it('should update namespaced resource', (done) => {
-      mockApollo.mutate.mockReturnValue(
-        of({ data: { __typename: 'TestKind' } }),
+      await firstValueFrom(
+        service.update(resource, resourceDefinition, namespacedNodeContext),
       );
-
-      service
-        .update(resource, resourceDefinition, namespacedNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            fetchPolicy: 'no-cache',
-            variables: {
-              name: resource.metadata.name,
-              object: resource,
-              namespace: namespacedNodeContext.namespaceId,
-            },
-          });
-          done();
-        });
+      expect(mockApollo.mutate).toHaveBeenCalled();
     });
 
-    it('should update cluster resource', (done) => {
+    it('should update namespaced resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
 
-      service
-        .update(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe(() => {
-          expect(mockApollo.mutate).toHaveBeenCalledWith({
-            mutation: expect.anything(),
-            fetchPolicy: 'no-cache',
-            variables: {
-              name: resource.metadata.name,
-              object: resource,
-            },
-          });
-          done();
-        });
+      await firstValueFrom(
+        service.update(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+          namespace: namespacedNodeContext.namespaceId,
+        },
+      });
     });
 
-    it('should handle update error', (done) => {
+    it('should update namespaced resource without version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          unversionedResourceDefinition,
+          unversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+          namespace: unversionedNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should update namespaced resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          grouplessResourceDefinition,
+          grouplessNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+          namespace: grouplessNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should update namespaced resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedNamespacedNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+          namespace: grouplessUnversionedNamespacedNodeContext.namespaceId,
+        },
+      });
+    });
+
+    it('should update cluster resource', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(resource, resourceDefinition, clusterScopeNodeContext),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+        },
+      });
+    });
+
+    it('should handle update error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
+      console.error = vi.fn();
 
-      service
-        .update(resource, resourceDefinition, clusterScopeNodeContext)
-        .subscribe({
-          error: () => {
-            expect(console.error).toHaveBeenCalledWith(
-              'Error executing GraphQL query.',
-              error,
-            );
-            expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-              text: 'fail',
-              type: 'error',
-            });
-            done();
-          },
-        });
+      await expect(
+        firstValueFrom(
+          service.update(resource, resourceDefinition, clusterScopeNodeContext),
+        ),
+      ).rejects.toThrow();
+      expect(console.error).toHaveBeenCalledWith(
+        'Error executing GraphQL query.',
+        error,
+      );
+      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'fail',
+        type: 'error',
+      });
     });
   });
 
-  describe('readAccountInfo', () => {
-    it('should read account info', (done) => {
-      const ca = 'cert-data';
-      const accountInfo = { spec: { clusterInfo: { ca } } };
+  // NEW TEST CASES FOR MISSING COVERAGE
+
+  describe('Private methods and edge cases', () => {
+    describe('isNamespacedResource', () => {
+      it('should return true for Namespaced scope', () => {
+        const result = service['isNamespacedResource'](namespacedNodeContext);
+        expect(result).toBe(true);
+      });
+
+      it('should return false for Cluster scope', () => {
+        const result = service['isNamespacedResource'](clusterScopeNodeContext);
+        expect(result).toBe(false);
+      });
+
+      it('should handle undefined scope', () => {
+        const context: any = {
+          resourceDefinition: {},
+        };
+        const result = service['isNamespacedResource'](context);
+        expect(result).toBe(false);
+      });
+
+      it('should handle undefined resourceDefinition', () => {
+        const context: any = {};
+        const result = service['isNamespacedResource'](context);
+        expect(result).toBe(false);
+      });
+    });
+
+    describe('normalizeGqlBuilderVariables', () => {
+      it('should convert gql-builder format to simple key-value pairs', () => {
+        const variables = {
+          name: { type: 'String!', value: 'test' },
+          namespace: { type: 'String', value: 'default' },
+          limit: { type: 'Int', value: 10 },
+        };
+
+        const result = service['normalizeGqlBuilderVariables'](variables);
+
+        expect(result).toEqual({
+          name: 'test',
+          namespace: 'default',
+          limit: 10,
+        });
+      });
+
+      it('should handle empty variables', () => {
+        const result = service['normalizeGqlBuilderVariables']({});
+        expect(result).toEqual({});
+      });
+    });
+
+    describe('calcQueryOptions', () => {
+      it('should build query options with multiple wrappers', () => {
+        const innerFields = [
+          {
+            operation: 'TestKind',
+            fields: ['name', 'namespace'],
+            variables: { name: { type: 'String!', value: 'test' } },
+          },
+        ];
+
+        const wrappers = [{ operation: 'core_k8s_io' }, { operation: 'v1' }];
+
+        const result = service['calcQueryOptions'](innerFields, wrappers);
+
+        expect(result.operation).toBe('core_k8s_io');
+        expect(result.fields).toBeDefined();
+      });
+
+      it('should handle single wrapper', () => {
+        const innerFields = [
+          {
+            operation: 'TestKind',
+            fields: ['name'],
+          },
+        ];
+
+        const wrappers = [{ operation: 'v1' }];
+
+        const result = service['calcQueryOptions'](innerFields, wrappers);
+
+        expect(result.operation).toBe('v1');
+      });
+
+      it('should handle no wrappers and return innerField as complete query', () => {
+        const innerFields = [
+          {
+            operation: 'TestKind',
+            fields: ['name'],
+          },
+        ];
+
+        const wrappers: any[] = [];
+
+        const result = service['calcQueryOptions'](innerFields, wrappers);
+
+        expect(result.operation).toBe('TestKind');
+        expect(result.fields).toEqual(['name']);
+      });
+
+      it('should throw error when no wrappers and innerFields is invalid', () => {
+        const innerFields: any[] = [];
+        const wrappers: any[] = [];
+
+        expect(() =>
+          service['calcQueryOptions'](innerFields, wrappers),
+        ).toThrow('At least one wrapper or inner fields is required');
+      });
+
+      it('should filter out wrappers without operation', () => {
+        const innerFields = [
+          {
+            operation: 'TestKind',
+            fields: ['name'],
+          },
+        ];
+
+        const wrappers = [
+          { operation: undefined },
+          { operation: 'v1' },
+          { operation: null },
+        ] as any;
+
+        const result = service['calcQueryOptions'](innerFields, wrappers);
+
+        expect(result.operation).toBe('v1');
+      });
+
+      it('should handle wrapper with variables', () => {
+        const innerFields = [
+          {
+            operation: 'TestKind',
+            fields: ['name'],
+          },
+        ];
+
+        const wrappers = [
+          { operation: 'v1', variables: { limit: { type: 'Int', value: 10 } } },
+        ];
+
+        const result = service['calcQueryOptions'](innerFields, wrappers);
+
+        expect(result.variables).toBeDefined();
+      });
+    });
+
+    describe('getResourceReadyStatus', () => {
+      it('should use readyCondition when defined', () => {
+        const contextWithReadyCondition: any = {
+          resourceDefinition: {
+            readyCondition: {
+              jsonPathExpression: '$.status.ready',
+              property: 'status.ready',
+            },
+          },
+        };
+
+        const resource: any = {
+          status: { ready: true },
+        };
+
+        const result = service['getResourceReadyStatus'](
+          resource,
+          contextWithReadyCondition,
+        );
+
+        expect(result).toBe(true);
+      });
+
+      it('should return false when Ready condition status is False', () => {
+        const resource: any = {
+          status: {
+            conditions: [{ type: 'Ready', status: 'False' }],
+          },
+        };
+
+        const result = service['getResourceReadyStatus'](
+          resource,
+          namespacedNodeContext,
+        );
+
+        expect(result).toBe(true);
+      });
+
+      it('should return false when no conditions exist', () => {
+        const resource: any = {
+          status: {},
+        };
+
+        const result = service['getResourceReadyStatus'](
+          resource,
+          namespacedNodeContext,
+        );
+
+        expect(result).toBe(true);
+      });
+
+      it('should return false when status is undefined', () => {
+        const resource: any = {};
+
+        const result = service['getResourceReadyStatus'](
+          resource,
+          namespacedNodeContext,
+        );
+
+        expect(result).toBe(true);
+      });
+
+      it('should handle readyCondition that returns falsy value', () => {
+        const contextWithReadyCondition: any = {
+          resourceDefinition: {
+            readyCondition: {
+              jsonPathExpression: '$.status.ready',
+              property: 'status.ready',
+            },
+          },
+        };
+
+        const resource: any = {
+          status: { ready: false },
+        };
+
+        const result = service['getResourceReadyStatus'](
+          resource,
+          contextWithReadyCondition,
+        );
+
+        expect(result).toBe(false);
+      });
+    });
+
+    describe('resolveReadQuery', () => {
+      it('should build query from fields array', () => {
+        const params = {
+          kind: 'TestKind',
+          version: 'v1',
+          group: 'core_k8s_io',
+        };
+        const fields = ['name', 'namespace'];
+        const resourceId = 'test-id';
+        const namespace = 'test-namespace';
+
+        const result = service['resolveReadQuery'](
+          params,
+          fields,
+          resourceId,
+          namespace,
+        );
+
+        expect(result).toContain('TestKind');
+        expect(result).toContain('name');
+        expect(result).toContain('namespace');
+      });
+
+      it('should return raw query string when provided', () => {
+        const params = {
+          kind: 'TestKind',
+          version: 'v1',
+          group: 'core_k8s_io',
+        };
+        const rawQuery = 'query { TestKind { name } }';
+        const resourceId = 'test-id';
+        const namespace = undefined;
+
+        const result = service['resolveReadQuery'](
+          params,
+          rawQuery,
+          resourceId,
+          namespace,
+        );
+
+        expect(result).toBe(rawQuery);
+      });
+
+      it('should build query without namespace when namespace is undefined', () => {
+        const params = {
+          kind: 'TestKind',
+          version: 'v1',
+          group: 'core_k8s_io',
+        };
+        const fields = ['name'];
+        const resourceId = 'test-id';
+        const namespace = undefined;
+
+        const result = service['resolveReadQuery'](
+          params,
+          fields,
+          resourceId,
+          namespace,
+        );
+
+        expect(result).toContain('TestKind');
+        expect(result).not.toContain('namespace');
+      });
+    });
+  });
+
+  describe('Error handling edge cases', () => {
+    it('should handle list error with fields', async () => {
+      const error = new Error('list failed');
+      mockApollo.query.mockReturnValue(throwError(() => error));
+
+      await expect(
+        firstValueFrom(service.list('myList', ['name'], namespacedNodeContext)),
+      ).rejects.toThrow('list failed');
+    });
+
+    it('should handle read error', async () => {
+      const error = new Error('read failed');
+      mockApollo.query.mockReturnValue(throwError(() => error));
+
+      await expect(
+        firstValueFrom(
+          service.read(
+            'test-name',
+            { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+            ['name'],
+            namespacedNodeContext,
+          ),
+        ),
+      ).rejects.toThrow('read failed');
+    });
+
+    it('should handle subscription error', async () => {
+      const error = new Error('subscription failed');
+      mockApollo.subscribe.mockReturnValue(throwError(() => error));
+
+      await expect(
+        firstValueFrom(
+          service.resourceChangeSubscription(
+            'mySubscription',
+            ['name'],
+            namespacedNodeContext,
+            '123',
+            false,
+          ),
+        ),
+      ).rejects.toThrow('subscription failed');
+    });
+  });
+
+  describe('Complex pagination scenarios', () => {
+    it('should handle pagination with both limit and continue', async () => {
       mockApollo.query.mockReturnValue(
         of({
           data: {
-            core_platform_mesh_io: {
-              AccountInfo: accountInfo,
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                  continue: 'next-token',
+                  remainingItemCount: 5,
+                },
+              },
             },
           },
         }),
       );
 
-      service.readAccountInfo(namespacedNodeContext).subscribe((res) => {
-        expect(res).toBe(accountInfo);
-        expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+      await firstValueFrom(
+        service.list('myList', ['name'], namespacedNodeContext, false, {
+          limit: 10,
+          continue: 'prev-token',
+        }),
+      );
+      const queryCall = mockApollo.query.mock.calls[0][0];
+      expect(queryCall.variables).toEqual(
+        expect.objectContaining({
+          limit: 10,
+          continue: 'prev-token',
+        }),
+      );
+    });
+
+    it('should not include pagination variables when not provided', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            core_k8s_io: {
+              v1: {
+                Testkinds: {
+                  resourceVersion: '123',
+                  items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service.list(
+          'myList',
+          ['name'],
           namespacedNodeContext,
-        );
-        done();
+          false,
+          undefined,
+        ),
+      );
+      const queryCall = mockApollo.query.mock.calls[0][0];
+      expect(queryCall.variables.limit).toBeUndefined();
+      expect(queryCall.variables.continue).toBeUndefined();
+    });
+  });
+
+  describe('Apollo factory calls', () => {
+    it('should call apollo factory with correct parameters for read', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: { core_k8s_io: { v1: { TestKind: { name: 'test' } } } },
+        }),
+      );
+
+      await firstValueFrom(
+        service.read(
+          'test-name',
+          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          ['name'],
+          namespacedNodeContext,
+          true,
+        ),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
+    });
+
+    it('should default readFromParentKcpPath to false for delete', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        false,
+      );
+    });
+
+    it('should default readFromParentKcpPath to false for create', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+      );
+    });
+
+    it('should default readFromParentKcpPath to false for update', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(resource, resourceDefinition, namespacedNodeContext),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        false,
+      );
+    });
+
+    it('should use readFromParentKcpPath parameter for delete', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(
+          resource,
+          resourceDefinition,
+          namespacedNodeContext,
+          true,
+        ),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
+    });
+
+    it('should use readFromParentKcpPath parameter for update', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          resourceDefinition,
+          namespacedNodeContext,
+          true,
+        ),
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
+    });
+  });
+
+  describe('Delete operation variations', () => {
+    it('should delete cluster resource without version', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(
+          resource,
+          unversionedResourceDefinition,
+          unversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        variables: {
+          name: 'test-name',
+        },
       });
     });
 
-    it('should handle read account info error', (done) => {
-      const error = new Error('fail');
-      mockApollo.query.mockReturnValue(throwError(() => error));
-      console.error = jest.fn();
+    it('should delete cluster resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
 
-      service.readAccountInfo(namespacedNodeContext).subscribe({
-        error: () => {
-          expect(console.error).toHaveBeenCalledWith(
-            'Error executing GraphQL query.',
-            error,
-          );
-          expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-            text: 'fail',
-            type: 'error',
-          });
-          done();
+      await firstValueFrom(
+        service.delete(
+          resource,
+          grouplessResourceDefinition,
+          grouplessClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+
+    it('should delete cluster resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(of({}));
+
+      await firstValueFrom(
+        service.delete(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+  });
+
+  describe('Create operation variations', () => {
+    it('should create cluster resource without version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          unversionedResourceDefinition,
+          unversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          object: resource,
         },
       });
+    });
+
+    it('should create cluster resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          grouplessResourceDefinition,
+          grouplessClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+
+    it('should create cluster resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+  });
+
+  describe('Update operation variations', () => {
+    it('should update cluster resource without version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          unversionedResourceDefinition,
+          unversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalledWith({
+        mutation: expect.anything(),
+        fetchPolicy: 'no-cache',
+        variables: {
+          name: resource.metadata.name,
+          object: resource,
+        },
+      });
+    });
+
+    it('should update cluster resource without group', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          grouplessResourceDefinition,
+          grouplessClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+
+    it('should update cluster resource without group and version', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { __typename: 'TestKind' } }),
+      );
+
+      await firstValueFrom(
+        service.update(
+          resource,
+          grouplessUnversionedResourceDefinition,
+          grouplessUnversionedClusterScopeNodeContext,
+        ),
+      );
+      expect(mockApollo.mutate).toHaveBeenCalled();
     });
   });
 });

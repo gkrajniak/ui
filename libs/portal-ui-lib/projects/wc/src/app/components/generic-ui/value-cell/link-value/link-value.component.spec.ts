@@ -1,13 +1,13 @@
-import { LinkValueComponent } from './link-value.component';
+import { LinkValue } from './link-value.component';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 describe('LinkValueComponent', () => {
-  let component: LinkValueComponent;
-  let fixture: ComponentFixture<LinkValueComponent>;
+  let component: LinkValue;
+  let fixture: ComponentFixture<LinkValue>;
 
   const makeComponent = (urlValue: string) => {
-    fixture = TestBed.createComponent(LinkValueComponent);
+    fixture = TestBed.createComponent(LinkValue);
     component = fixture.componentInstance;
 
     fixture.componentRef.setInput('urlValue', urlValue);
@@ -19,7 +19,7 @@ describe('LinkValueComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [LinkValueComponent],
+      imports: [LinkValue],
       schemas: [CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA],
     });
   });
@@ -52,7 +52,7 @@ describe('LinkValueComponent', () => {
     const linkElement = compiled.querySelector('ui5-link');
 
     const mockEvent = {
-      stopPropagation: jest.fn(),
+      stopPropagation: vi.fn(),
     };
 
     component.stopPropagation(mockEvent as any);
@@ -95,5 +95,22 @@ describe('LinkValueComponent', () => {
     const linkElement = compiled.querySelector('ui5-link');
 
     expect(linkElement).toBeTruthy();
+  });
+
+  it('should have default testId', () => {
+    const { component } = makeComponent('https://example.com');
+    expect(component.testId()).toBe('link-value-link');
+  });
+
+  it('should accept custom testId', () => {
+    fixture = TestBed.createComponent(LinkValue);
+    component = fixture.componentInstance;
+
+    fixture.componentRef.setInput('urlValue', 'https://example.com');
+    fixture.componentRef.setInput('testId', 'custom-link-test-id');
+
+    fixture.detectChanges();
+
+    expect(component.testId()).toBe('custom-link-test-id');
   });
 });

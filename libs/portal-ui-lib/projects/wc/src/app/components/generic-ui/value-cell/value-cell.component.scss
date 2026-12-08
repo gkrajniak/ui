@@ -10,3 +10,19 @@
   line-height: 1.4rem;
   margin: 3px 0;
 }
+
+.secret-value-container {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.toggle-icon {
+  cursor: pointer;
+  transition: color 0.2s ease;
+  padding: 0.25rem;
+
+  &:hover {
+    color: var(--sapButton_Hover_TextColor, #0854a0);
+  }
+}
