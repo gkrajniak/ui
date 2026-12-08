@@ -61,14 +61,14 @@ export class NodeChangeHookConfigServiceImpl implements NodeChangeHookConfigServ
   ) {
     const portalPermissions =
       prevNode?.context?.portalPermissions ??
-      currentContext?.portalPermissions ??
+      currentContext?.['portalPermissions'] ??
       {};
 
     nextNode.context?.nodesPermissions?.forEach((permission) => {
       portalPermissions[permission.resource] = permission.actions;
     });
 
-    currentContext.portalPermissions = portalPermissions;
+    currentContext['portalPermissions'] = portalPermissions;
 
     if (nextNode.context) {
       nextNode.context.portalPermissions = portalPermissions;

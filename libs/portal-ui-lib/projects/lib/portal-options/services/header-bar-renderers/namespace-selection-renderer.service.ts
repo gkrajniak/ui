@@ -68,7 +68,7 @@ export class NamespaceSelectionRendererService {
       const namespace = this.luigiCoreService
         .routing()
         .getSearchParams().namespace;
-      const kcpPath = lastNode?.context?.kcpPath;
+      const kcpPath = lastNode?.context?.['kcpPath'];
 
       if (lastNode?.context && !isNamespacedResource(lastNode.context)) {
         return containerElement;

@@ -23,8 +23,9 @@ export function withRouteNamespace(
   if (!isNamespacedResource(context) || namespace) {
     return context;
   }
-  const routeNamespace = (pathParams as Record<string, string> | undefined)
-    ?.namespaceId;
+  const routeNamespace = (pathParams as Record<string, string> | undefined)?.[
+    'namespaceId'
+  ];
   return routeNamespace && routeNamespace !== ALL_NAMESPACE
     ? { ...context, namespaceId: routeNamespace }
     : context;

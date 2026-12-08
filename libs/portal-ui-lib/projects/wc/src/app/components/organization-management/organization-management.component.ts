@@ -220,7 +220,7 @@ export class OrganizationManagementView implements OnInit {
       return;
     }
 
-    if (organization.spec?.creator !== this.creator()) {
+    if (organization.spec?.['creator'] !== this.creator()) {
       return;
     }
 

@@ -540,14 +540,14 @@ export class SearchListDynamicPage {
 
   private restoreStateFromNodeParams(): void {
     const params = this.getNodeParams();
-    this.currentPage.set(this.pageFromNodeParams(params.page));
-    this.paginationLimit.set(this.limitFromNodeParams(params.limit));
-    this.searchModel.set(params.q ?? '');
-    this.searchKey.set(params.q ?? '');
+    this.currentPage.set(this.pageFromNodeParams(params['page']));
+    this.paginationLimit.set(this.limitFromNodeParams(params['limit']));
+    this.searchModel.set(params['q'] ?? '');
+    this.searchKey.set(params['q'] ?? '');
 
     const filters = this.searchFilters();
     const filter = filters?.find(
-      (candidate) => this.tabSlug(candidate) === params.tab,
+      (candidate) => this.tabSlug(candidate) === params['tab'],
     );
     this.selectedSearchFilter.set(filter ?? this.defaultSearchFilter(filters));
   }

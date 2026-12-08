@@ -30,7 +30,7 @@ export class NamespaceService {
             entity: 'Namespace',
             scope: 'Cluster',
           } as ResourceDefinition,
-          kcpPath: nodeContext.kcpPath,
+          kcpPath: nodeContext['kcpPath'],
           token: nodeContext.token,
         },
       )
