@@ -1,5 +1,9 @@
+import {
+  IdentityProviderConfiguration,
+  K8sResourceDescriptor,
+} from './models/k8s.js';
+import { KcpKubernetesService } from './services/kcp-k8s.service.js';
 import { getDiscoveryEndpoint, getOrganization } from './utils/domain.js';
-import { CoreV1Api, KubeConfig } from '@kubernetes/client-node';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   AuthConfigService,
@@ -10,20 +14,20 @@ import type { Request } from 'express';
 
 @Injectable()
 export class PMAuthConfigProvider implements AuthConfigService {
-  private k8sApi: CoreV1Api;
-
-  constructor(private discoveryService: DiscoveryService) {
-    const kc = new KubeConfig();
-    kc.loadFromDefault();
-    this.k8sApi = kc.makeApiClient(CoreV1Api);
-  }
+  constructor(
+    private discoveryService: DiscoveryService,
+    private kcpKubernetesService: KcpKubernetesService,
+  ) {}
 
   async getAuthConfig(request: Request): Promise<ServerAuthVariables> {
     const oidcUrl = getDiscoveryEndpoint(request);
-    const clientId = getOrganization(request);
+    const org = getOrganization(request);
+
+    const { clientId, secretRefName } = await this.readClientId(org);
+    const clientSecret =
+      await this.kcpKubernetesService.getClientSecret(secretRefName);
 
     const baseDomain = process.env['BASE_DOMAINS_DEFAULT'];
-    const clientSecret = await this.getClientSecret(clientId);
     const oidc = await this.discoveryService.getOIDC(oidcUrl);
     const oauthServerUrl =
       oidc?.authorization_endpoint ?? process.env['AUTH_SERVER_URL_DEFAULT'];
@@ -45,7 +49,7 @@ export class PMAuthConfigProvider implements AuthConfigService {
     }
 
     return {
-      idpName: clientId,
+      idpName: org,
       baseDomain,
       clientId,
       clientSecret,
@@ -56,27 +60,33 @@ export class PMAuthConfigProvider implements AuthConfigService {
     };
   }
 
-  private async getClientSecret(orgName: string) {
-    const secretName = `portal-client-secret-${orgName}`;
-    const namespace = 'platform-mesh-system';
+  private async readClientId(
+    orgName: string,
+  ): Promise<{ clientId: string; secretRefName: string }> {
+    const k8sResourceDescriptor: K8sResourceDescriptor = {
+      group: 'core.platform-mesh.io',
+      version: 'v1alpha1',
+      plural: 'identityproviderconfigurations',
+      name: orgName,
+    };
 
-    try {
-      const res = await this.k8sApi.readNamespacedSecret({
-        namespace,
-        name: secretName,
-      });
-      const secretData = res.data;
+    // IDP resources for 'welcome' are in root:platform-mesh-system,
+    // for regular orgs they are in root:orgs
+    const workspacePath =
+      orgName === 'welcome' ? 'root:platform-mesh-system' : 'root:orgs';
 
-      return Buffer.from(
-        secretData['attribute.client_secret'],
-        'base64',
-      ).toString('utf-8');
-    } catch (err) {
-      console.error(
-        `Failed to fetch secret ${secretName}:`,
-        err.response?.body || err,
+    const result: IdentityProviderConfiguration =
+      await this.kcpKubernetesService.listClusterCustomObject(
+        k8sResourceDescriptor,
+        {
+          organization: orgName,
+        },
+        workspacePath,
       );
-      throw err;
-    }
+
+    return {
+      clientId: result.status.managedClients[orgName].clientId,
+      secretRefName: result.status.managedClients[orgName].secretRef.name,
+    };
   }
 }

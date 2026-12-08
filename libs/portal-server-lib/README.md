@@ -3,7 +3,8 @@
 This library helps you to set up the backend application using @openmfp/portal-server-lib by providing the set of the required implementations 
 in the scope of the Platform Mesh functionalities.
 
-![Build Status](https://github.com/platform-mesh/portal-server-lib/actions/workflows/pipeline.yaml/badge.svg)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/portal-server-lib/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/portal-server-lib)
+![Build Status](https://github.com/platform-mesh/portal-server-lib/actions/workflows/ci.yml/badge.svg)
 
 ## Project setup
 
@@ -31,11 +32,6 @@ Please refer to the [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository f
 
 ## Code of Conduct
 
-Please refer to the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) file in this repository for information on the expected Code of Conduct for contributing to platform-mesh.
+Please refer to our [Code of Conduct](https://github.com/platform-mesh/.github/blob/main/CODE_OF_CONDUCT.md) for information on the expected conduct for contributing to Platform Mesh.
 
-## Licensing
-
-Copyright 2025 SAP SE or an SAP affiliate company and platform-mesh contributors. Please see our [LICENSES](LICENSES) 
-for copyright and license information. Detailed information including third-party components and their licensing/copyright information 
-is available [via the REUSE tool](https://api.reuse.software/info/github.com/platform-mesh/portal-server-lib).
-
+<p align="center"><img alt="Bundesministerium für Wirtschaft und Energie (BMWE)-EU funding logo" src="https://apeirora.eu/assets/img/BMWK-EU.png" width="400"/></p>
