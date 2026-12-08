@@ -1,0 +1,77 @@
+<ui5-dynamic-page>
+  <ui5-dynamic-page-title slot="titleArea">
+
+    <ui5-title slot="heading">
+      <div class="resource-title">
+        {{ resource()?.spec?.displayName || resourceId() }}
+      </div>
+    </ui5-title>
+    <ui5-text class="resource-title-subheading" slot="subheading">
+      The {{ resourceDefinition()?.singular }} for
+      {{ resource()?.spec?.displayName || resourceId() }}
+    </ui5-text>
+
+    <ui5-toolbar
+      class="resource-title-actions"
+      id="actionsBar"
+      slot="actionsBar"
+      design="Transparent"
+    >
+      <ui5-toolbar-button
+        text="Download kubeconfig"
+        icon="download-from-cloud"
+        design="Emphasized"
+        (click)="downloadKubeConfig()"
+      ></ui5-toolbar-button>
+    </ui5-toolbar>
+  </ui5-dynamic-page-title>
+
+  <ui5-dynamic-page-header slot="headerArea">
+    <div class="resource-info">
+      @if (resourceDefinition()?.ui?.logoUrl) {
+        <img
+          class="resource-logo"
+          src="{{ resourceDefinition()?.ui?.logoUrl }}"
+          alt="Logo"
+        />
+      }
+      <div class="resource-info-cell">
+        <ui5-label>Workspace Path</ui5-label>
+        <p>{{ workspacePath() }}</p>
+      </div>
+      @if (resource(); as resource) {
+        @for (viewField of viewFields(); track viewField.property) {
+          <div class="resource-info-cell">
+            @if(viewField.group) {
+              <ui5-label>{{ viewField.group.label ?? viewField.group.name }}</ui5-label>
+              <p>
+                @for (field of viewField.group.fields; let last = $last; track field.label) {
+                  <span [class.multiline]="viewField.group.multiline ?? true">
+                    <span>{{ field.label }}: </span>
+                    <value-cell
+                    [labelDisplay]="field.labelDisplay"
+                    [value]="getResourceValueByJsonPath(resource, field)"
+                    [displayAsPlainText]="!!field.displayAsPlainText" />
+                  </span>
+                  @if (!last && viewField.group.delimiter) {
+                    <span>{{ viewField.group.delimiter }}</span>
+                  }
+                }
+              </p>
+            } @else {
+              <ui5-label>{{ viewField.label }}</ui5-label>
+              <p>
+                <value-cell
+                [labelDisplay]="viewField.labelDisplay"
+                [value]="getResourceValueByJsonPath(resource, viewField)"
+                [displayAsPlainText]="!!viewField.displayAsPlainText" />
+              </p>
+            }
+          </div>
+        }
+      }
+    </div>
+  </ui5-dynamic-page-header>
+
+  <slot></slot>
+</ui5-dynamic-page>
