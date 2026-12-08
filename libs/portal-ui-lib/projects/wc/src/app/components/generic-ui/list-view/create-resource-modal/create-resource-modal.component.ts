@@ -1,8 +1,9 @@
 import { k8sMessages } from '../../../../consts/k8s-messages';
 import { k8sNameValidator } from '../../../../validators/k8s-name-validator';
-import { DynamicSelectComponent } from '../../../dynamic-select/dynamic-select.component';
+import { DynamicSelect } from '../../../dynamic-select/dynamic-select.component';
 import { ResourceFieldNames } from './create-resource-modal.enums';
 import {
+  ChangeDetectionStrategy,
   Component,
   OnInit,
   ViewEncapsulation,
@@ -10,7 +11,6 @@ import {
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import {
   FormBuilder,
@@ -20,48 +20,49 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { Bar } from '@fundamental-ngx/ui5-webcomponents/bar';
+import { Dialog } from '@fundamental-ngx/ui5-webcomponents/dialog';
+import { Input } from '@fundamental-ngx/ui5-webcomponents/input';
+import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
+import { Option } from '@fundamental-ngx/ui5-webcomponents/option';
+import { Select } from '@fundamental-ngx/ui5-webcomponents/select';
+import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
+import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
+import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
 import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
 import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
-import { getValueByPath } from '@platform-mesh/portal-ui-lib/utils';
 import {
-  BarComponent,
-  DialogComponent,
-  InputComponent,
-  LabelComponent,
-  OptionComponent,
-  SelectComponent,
-  TitleComponent,
-  ToolbarButtonComponent,
-  ToolbarComponent,
-} from '@ui5/webcomponents-ngx';
-import { set } from 'lodash';
+  getResourceValueByJsonPath,
+  setPropertyByPath,
+} from '@platform-mesh/portal-ui-lib/utils';
 
 @Component({
-  selector: 'create-resource-modal',
+  selector: 'pm-create-resource-modal',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    DialogComponent,
-    OptionComponent,
-    SelectComponent,
-    InputComponent,
-    LabelComponent,
-    ToolbarButtonComponent,
-    ToolbarComponent,
-    DynamicSelectComponent,
-    BarComponent,
-    TitleComponent,
+    Dialog,
+    Option,
+    Select,
+    Input,
+    Label,
+    ToolbarButton,
+    Toolbar,
+    DynamicSelect,
+    Bar,
+    Title,
   ],
   templateUrl: './create-resource-modal.component.html',
   styleUrl: './create-resource-modal.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CreateResourceModalComponent implements OnInit {
+export class CreateResourceModal implements OnInit {
   fields = input<FieldDefinition[]>([]);
   context = input.required<ResourceNodeContext>();
   resource = output<Resource>();
   updateResource = output<Resource>();
-  dialog = viewChild<DialogComponent>('dialog');
+  dialogOpen = signal<boolean>(false);
 
   fb = inject(FormBuilder);
   form: FormGroup;
@@ -77,26 +78,24 @@ export class CreateResourceModalComponent implements OnInit {
   open(resource?: Resource) {
     this.originalResource.set(resource ?? null);
     this.form = this.fb.group(this.createControls(resource));
-    const dialog = this.dialog();
-    if (dialog) {
-      dialog.open = true;
-    }
+    this.dialogOpen.set(true);
   }
 
   close() {
-    const dialog = this.dialog();
-    if (dialog) {
-      dialog.open = false;
-      this.form.reset();
-      this.originalResource.set(null);
-    }
+    this.dialogOpen.set(false);
+    this.form.reset();
+    this.originalResource.set(null);
   }
 
   create() {
     if (this.form.valid) {
       const result = {} as Resource;
       for (const key in this.form.value) {
-        set(result, key.replaceAll('_', '.'), this.form.value[key]);
+        setPropertyByPath(
+          result,
+          key.replaceAll('_', '.'),
+          this.form.value[key],
+        );
       }
 
       if (this.isEditMode()) {
@@ -104,7 +103,6 @@ export class CreateResourceModalComponent implements OnInit {
       } else {
         this.resource.emit(result);
       }
-      this.close();
     }
   }
 
@@ -123,11 +121,16 @@ export class CreateResourceModalComponent implements OnInit {
     this.form.controls[formControlName].markAsTouched();
   }
 
-  sanitizePropertyName(property: string | string[]) {
+  sanitizePropertyName(field: FieldDefinition) {
+    const property: string | string[] = field.property;
     if (property instanceof Array) {
       throw new Error('Wrong property type, array not supported');
     }
-    return (property as string).replaceAll('.', '_');
+
+    return (
+      (property as string).replaceAll('.', '_') +
+      (field.propertyField ? `_${field.propertyField?.key}` : '')
+    );
   }
 
   isEditMode() {
@@ -146,10 +149,10 @@ export class CreateResourceModalComponent implements OnInit {
     return this.fields().reduce(
       (obj, fieldDefinition) => {
         const validators = this.getValidator(fieldDefinition);
-        const fieldName = this.sanitizePropertyName(fieldDefinition.property);
+        const fieldName = this.sanitizePropertyName(fieldDefinition);
         const fieldValue =
           resource && typeof fieldDefinition.property === 'string'
-            ? getValueByPath(resource, fieldDefinition.property)
+            ? getResourceValueByJsonPath(resource, fieldDefinition)
             : '';
         obj[fieldName] = new FormControl(fieldValue, validators);
 

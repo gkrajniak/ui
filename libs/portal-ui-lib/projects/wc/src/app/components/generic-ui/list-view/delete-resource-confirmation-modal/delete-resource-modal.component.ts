@@ -1,55 +1,45 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Bar } from '@fundamental-ngx/ui5-webcomponents/bar';
+import { Dialog } from '@fundamental-ngx/ui5-webcomponents/dialog';
+import { Icon } from '@fundamental-ngx/ui5-webcomponents/icon';
+import { Input } from '@fundamental-ngx/ui5-webcomponents/input';
+import { Text } from '@fundamental-ngx/ui5-webcomponents/text';
+import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
+import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
+import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
 import { Resource } from '@platform-mesh/portal-ui-lib/models';
 import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
-import {
-  BarComponent,
-  DialogComponent,
-  IconComponent,
-  InputComponent,
-  TextComponent,
-  TitleComponent,
-  ToolbarButtonComponent,
-  ToolbarComponent,
-} from '@ui5/webcomponents-ngx';
+
+
+
+
+
+
+
 
 @Component({
-  selector: 'delete-resource-modal',
+  selector: 'pm-delete-resource-modal',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    DialogComponent,
-    TitleComponent,
-    ToolbarButtonComponent,
-    ToolbarComponent,
-    InputComponent,
-    BarComponent,
-    IconComponent,
-    TextComponent,
+    Dialog,
+    Title,
+    ToolbarButton,
+    Toolbar,
+    Input,
+    Bar,
+    Icon,
+    Text,
   ],
   templateUrl: './delete-resource-modal.component.html',
   styleUrl: './delete-resource-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DeleteResourceModalComponent implements OnInit {
+export class DeleteResourceModal implements OnInit {
   context = input<ResourceNodeContext>();
-  dialog = viewChild<DialogComponent>('dialog');
   innerResource = signal<Resource | null>(null);
+  dialogOpen = signal<boolean>(false);
 
   resource = output<Resource>();
 
@@ -61,23 +51,17 @@ export class DeleteResourceModalComponent implements OnInit {
   }
 
   open(resource: Resource): void {
-    const dialog = this.dialog();
-    if (dialog) {
-      dialog.open = true;
-      this.innerResource.set(resource);
-      this.form?.controls?.resource?.updateValueAndValidity();
-    }
+    this.dialogOpen.set(true);
+    this.innerResource.set(resource);
+    this.form?.controls?.resource?.updateValueAndValidity();
   }
 
   close(): void {
-    const dialog = this.dialog();
-    if (dialog) {
-      this.form.controls.resource.setValue(null);
-      this.form.controls.resource.markAsPristine();
-      this.form.controls.resource.markAsUntouched();
-      this.form.controls.resource.updateValueAndValidity();
-      dialog.open = false;
-    }
+    this.form.controls.resource.setValue(null);
+    this.form.controls.resource.markAsPristine();
+    this.form.controls.resource.markAsUntouched();
+    this.form.controls.resource.updateValueAndValidity();
+    this.dialogOpen.set(false);
   }
 
   delete(): void {
@@ -85,7 +69,6 @@ export class DeleteResourceModalComponent implements OnInit {
     if (res) {
       this.resource.emit(res);
     }
-    this.close();
   }
 
   setFormControlValue($event: any, formControlName: string) {

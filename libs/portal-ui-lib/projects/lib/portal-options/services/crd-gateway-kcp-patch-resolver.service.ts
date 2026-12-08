@@ -1,54 +1,51 @@
 import { kcpRootOrgsPath } from '../models/constants';
 import { PortalLuigiNode } from '../models/luigi-node';
+import {
+  calculateAccountHierarchy,
+  getInitialAccountId,
+} from '../utils/account-hierarchy.util';
 import { Injectable, inject } from '@angular/core';
 import { EnvConfigService } from '@openmfp/portal-ui-lib';
 import { GatewayService } from '@platform-mesh/portal-ui-lib/services';
+
+export interface KcpData {
+  kcpPath: string;
+  accountPath: string | undefined;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CrdGatewayKcpPatchResolver {
   private gatewayService = inject(GatewayService);
   private envConfigService = inject(EnvConfigService);
 
-  public async resolveCrdGatewayKcpPathForNextAccountEntity(
-    entityId: string,
-    kind: string,
+  public async resolveCrdGatewayKcpPath(
     nextNode: PortalLuigiNode,
-  ) {
-    if (kind !== 'Account' || !entityId) {
-      return;
+    entityId?: string,
+    kind?: string,
+  ): Promise<KcpData> {
+    if (nextNode.context?.kcpPath && !getInitialAccountId(entityId, kind)) {
+      this.gatewayService.updateCrdGatewayUrlWithEntityPath(
+        nextNode.context.kcpPath,
+      );
+      return {
+        kcpPath: nextNode.context.kcpPath,
+        accountPath: nextNode.context.accountPath,
+      };
     }
 
-    let entityKcpPath = `:${entityId}`;
-    let node: PortalLuigiNode | undefined = nextNode.parent;
+    const accountNames = calculateAccountHierarchy(nextNode, entityId, kind);
 
-    do {
-      const entity = node?.context?.entity;
-      if (entity?.metadata?.name && entity['__typename'] === 'Account') {
-        entityKcpPath = `:${entity.metadata.name}${entityKcpPath}`;
-      }
-      node = node?.parent;
-    } while (node);
+    const accountPath =
+      accountNames.length > 0 ? `${accountNames.join(':')}` : '';
 
     const org = (await this.envConfigService.getEnvConfig()).idpName;
-    const kcpPath =
-      nextNode.context?.kcpPath || `${kcpRootOrgsPath}:${org}${entityKcpPath}`;
+    const kcpPath = `${kcpRootOrgsPath}:${org}${accountPath ? ':' + accountPath : ''}`;
     this.gatewayService.updateCrdGatewayUrlWithEntityPath(kcpPath);
-  }
 
-  public async resolveCrdGatewayKcpPath(nextNode: PortalLuigiNode) {
-    let entityKcpPath = '';
-    let node: PortalLuigiNode | undefined = nextNode;
-    do {
-      const entity = node.context?.entity;
-      if (entity?.metadata?.name && entity['__typename'] === 'Account') {
-        entityKcpPath = `:${entity.metadata.name}${entityKcpPath}`;
-      }
-      node = node.parent;
-    } while (node);
-
-    const org = (await this.envConfigService.getEnvConfig()).idpName;
-    const kcpPath =
-      nextNode.context?.kcpPath || `${kcpRootOrgsPath}:${org}${entityKcpPath}`;
-    this.gatewayService.updateCrdGatewayUrlWithEntityPath(kcpPath);
+    if (nextNode.context) {
+      nextNode.context.kcpPath = kcpPath;
+      nextNode.context.accountPath = accountPath;
+    }
+    return { kcpPath, accountPath };
   }
 }

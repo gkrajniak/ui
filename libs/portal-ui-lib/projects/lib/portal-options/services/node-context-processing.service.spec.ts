@@ -3,432 +3,383 @@ import { PortalLuigiNode } from '../models/luigi-node';
 import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.service';
 import { NodeContextProcessingServiceImpl } from './node-context-processing.service';
 import { TestBed } from '@angular/core/testing';
-import { Resource } from '@platform-mesh/portal-ui-lib/models';
-import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
+import { AccountInfo } from '@platform-mesh/portal-ui-lib/models';
+import {
+  AccountInfoService,
+  OrganizationReadyService,
+} from '@platform-mesh/portal-ui-lib/services';
 import { of, throwError } from 'rxjs';
+import { MockedObject } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 describe('NodeContextProcessingServiceImpl', () => {
   let service: NodeContextProcessingServiceImpl;
-  let mockResourceService: jest.Mocked<ResourceService>;
-  let mockCrdGatewayKcpPatchResolver: jest.Mocked<CrdGatewayKcpPatchResolver>;
+  let crdGatewayKcpPatchResolver: MockedObject<CrdGatewayKcpPatchResolver>;
+  let accountInfoService: MockedObject<AccountInfoService>;
+  let organizationReadyService: MockedObject<OrganizationReadyService>;
+
+  const mockEntityId = 'entity-123';
+  const mockKind = 'account';
+  const mockKcpPath = 'root:orgs:test-org:entity-123';
+  const mockAccountPath = '/test-org/entity-123';
+  const mockToken = 'test-token';
+
+  let mockEntityNode: PortalLuigiNode;
+  let mockContext: PortalNodeContext;
+
+  const mockAccountInfo: AccountInfo = {
+    spec: {
+      organization: {
+        originClusterId: 'cluster-org-1',
+        name: 'test-org',
+      },
+      clusterInfo: {
+        ca: 'certificate-data',
+      },
+      account: {
+        originClusterId: 'cluster-acc-1',
+      },
+    },
+  } as AccountInfo;
 
   beforeEach(() => {
-    mockResourceService = {
-      read: jest.fn(),
-    } as unknown as jest.Mocked<ResourceService>;
+    crdGatewayKcpPatchResolver = mock<CrdGatewayKcpPatchResolver>();
+    accountInfoService = mock<AccountInfoService>();
+    organizationReadyService = mock<OrganizationReadyService>();
 
-    mockCrdGatewayKcpPatchResolver = {
-      resolveCrdGatewayKcpPathForNextAccountEntity: jest.fn(),
-    } as unknown as jest.Mocked<CrdGatewayKcpPatchResolver>;
+    mockEntityNode = {
+      defineEntity: {
+        type: 'account',
+      },
+      context: {},
+    } as PortalLuigiNode;
+
+    mockContext = {
+      portalContext: {
+        crdGatewayApiUrl: 'https://api.example.com',
+      },
+      token: mockToken,
+    } as PortalNodeContext;
 
     TestBed.configureTestingModule({
       providers: [
         NodeContextProcessingServiceImpl,
-        { provide: ResourceService, useValue: mockResourceService },
         {
           provide: CrdGatewayKcpPatchResolver,
-          useValue: mockCrdGatewayKcpPatchResolver,
+          useValue: crdGatewayKcpPatchResolver,
+        },
+        { provide: AccountInfoService, useValue: accountInfoService },
+        {
+          provide: OrganizationReadyService,
+          useValue: organizationReadyService,
         },
       ],
     });
 
     service = TestBed.inject(NodeContextProcessingServiceImpl);
+
+    crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath.mockResolvedValue({
+      kcpPath: mockKcpPath,
+      accountPath: mockAccountPath,
+    });
+    accountInfoService.read.mockReturnValue(of(mockAccountInfo));
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
   });
 
   describe('processNodeContext', () => {
-    it('should call resolveCrdGatewayKcpPath and readAndStoreEntityInNodeContext', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
-
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
-        },
-      } as any;
-
-      mockResourceService.read.mockReturnValue(of(mockEntity));
-
-      await service.processNodeContext(entityId, entityNode, ctx);
+    it('should return early when entityId is missing', async () => {
+      await service.processNodeContext('', mockEntityNode, mockContext);
 
       expect(
-        mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPathForNextAccountEntity,
-      ).toHaveBeenCalledWith(entityId, 'TestKind', entityNode);
-      expect(mockResourceService.read).toHaveBeenCalled();
-    });
-  });
-
-  describe('readAndStoreEntityInNodeContext', () => {
-    it('should return early if entityId is missing', async () => {
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {} as any;
-
-      await service.processNodeContext('', entityNode, ctx);
-
-      expect(mockResourceService.read).not.toHaveBeenCalled();
+        crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).not.toHaveBeenCalled();
+      expect(accountInfoService.read).not.toHaveBeenCalled();
     });
 
-    it('should return early if group is missing', async () => {
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: '',
-            kind: 'TestKind',
-            query: '{ id }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {} as any;
+    it('should return early when entityId is null', async () => {
+      await service.processNodeContext(
+        null as any,
+        mockEntityNode,
+        mockContext,
+      );
 
-      await service.processNodeContext('test-id', entityNode, ctx);
-
-      expect(mockResourceService.read).not.toHaveBeenCalled();
+      expect(
+        crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).not.toHaveBeenCalled();
     });
 
-    it('should return early if kind is missing', async () => {
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: '',
-            query: '{ id }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {} as any;
+    it('should call resolveCrdGatewayKcpPath with correct parameters', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
 
-      await service.processNodeContext('test-id', entityNode, ctx);
-
-      expect(mockResourceService.read).not.toHaveBeenCalled();
+      expect(
+        crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).toHaveBeenCalledWith(mockEntityNode, mockEntityId, mockKind);
     });
 
-    it('should return early if queryPart is missing', async () => {
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {} as any;
+    it('should update context with kcpPath', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
 
-      await service.processNodeContext('test-id', entityNode, ctx);
-
-      expect(mockResourceService.read).not.toHaveBeenCalled();
+      expect(mockContext.kcpPath).toBe(mockKcpPath);
     });
 
-    it('should return early if defineEntity is missing', async () => {
-      const entityNode: PortalLuigiNode = {
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {} as any;
+    it('should update context with entityName', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
 
-      await service.processNodeContext('test-id', entityNode, ctx);
-
-      expect(mockResourceService.read).not.toHaveBeenCalled();
+      expect(mockContext.entityName).toBe(mockEntityId);
     });
 
-    it('should build query without namespace for non-namespaced resources', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
-          },
+    it('should update context with entityKind', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockContext.entityKind).toBe(mockKind);
+    });
+
+    it('should update context with accountPath', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockContext.accountPath).toBe(mockAccountPath);
+    });
+
+    it('should update entityNode context with same fields', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockEntityNode.context.kcpPath).toBe(mockKcpPath);
+      expect(mockEntityNode.context.entityName).toBe(mockEntityId);
+      expect(mockEntityNode.context.entityKind).toBe(mockKind);
+      expect(mockEntityNode.context.accountPath).toBe(mockAccountPath);
+    });
+
+    it('should call accountInfoService.read with correct parameters', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(accountInfoService.read).toHaveBeenCalledWith({
+        portalContext: {
+          crdGatewayApiUrl: 'https://api.example.com',
         },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-        resourceDefinition: { scope: 'Cluster' },
-      } as any;
+        token: mockToken,
+        accountId: mockEntityId,
+      });
+    });
 
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
+    it('should update context with organizationId from accountInfo', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockContext.organizationId).toBe('cluster-org-1/test-org');
+    });
+
+    it('should update context with base64 encoded kcpCA', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      const expectedCA = btoa('certificate-data');
+      expect(mockContext.kcpCA).toBe(expectedCA);
+    });
+
+    it('should update context with entityId from accountInfo', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockContext.entityId).toBe(`cluster-acc-1/${mockEntityId}`);
+    });
+
+    it('should not update accountInfo fields when read fails', async () => {
+      const mockContext = {
+        portalContext: {
+          crdGatewayApiUrl: 'https://api.example.com',
         },
-      } as any;
+        token: mockToken,
+      } as any as PortalNodeContext;
+      accountInfoService.read.mockReturnValue(
+        throwError(() => new Error('API error')),
+      );
 
-      mockResourceService.read.mockReturnValue(of(mockEntity));
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
 
-      await service.processNodeContext(entityId, entityNode, ctx);
+      expect(mockContext.organizationId).toBeUndefined();
+      expect(mockContext.kcpCA).toBeUndefined();
+      expect(mockContext.entityId).toBeUndefined();
+    });
 
-      expect(mockResourceService.read).toHaveBeenCalledWith(
-        entityId,
-        'test_group',
-        'TestKind',
-        'query ($name: String!) { test_group { TestKind(name: $name) { id name } }}',
-        {
-          resourceDefinition: ctx.resourceDefinition,
-          portalContext: {
-            crdGatewayApiUrl: ctx.portalContext.crdGatewayApiUrl,
-          },
-          token: ctx.token,
-          namespaceId: undefined,
-        },
-        false,
+    it('should update entityNode context with accountInfo fields', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockEntityNode.context.organizationId).toBe(
+        'cluster-org-1/test-org',
+      );
+      expect(mockEntityNode.context.kcpCA).toBe(btoa('certificate-data'));
+      expect(mockEntityNode.context.entityId).toBe(
+        `cluster-acc-1/${mockEntityId}`,
       );
     });
 
-    it('should build query with namespace for namespaced resources', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
+    it('should call checkOrganizationReady when accountInfo is retrieved', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(
+        organizationReadyService.checkOrganizationReady,
+      ).toHaveBeenCalled();
+    });
+
+    it('should handle accountInfoService error silently', async () => {
+      accountInfoService.read.mockReturnValue(
+        throwError(() => new Error('API error')),
+      );
+
+      await expect(
+        service.processNodeContext(mockEntityId, mockEntityNode, mockContext),
+      ).resolves.not.toThrow();
+
+      expect(
+        organizationReadyService.checkOrganizationReady,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should handle special characters in CA certificate', async () => {
+      const specialCA = 'cert+with/special=chars';
+      const accountInfoWithSpecialCA: AccountInfo = {
+        spec: {
+          organization: {
+            originClusterId: 'cluster-org-1',
           },
+          clusterInfo: {
+            ca: specialCA,
+          },
+          account: {
+            originClusterId: 'cluster-acc-1',
+          },
+        },
+      } as AccountInfo;
+
+      accountInfoService.read.mockReturnValue(of(accountInfoWithSpecialCA));
+
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(mockContext.kcpCA).toBe(btoa(specialCA));
+    });
+
+    it('should process all steps in sequence', async () => {
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        mockContext,
+      );
+
+      expect(
+        crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).toHaveBeenCalled();
+      expect(accountInfoService.read).toHaveBeenCalled();
+      expect(
+        organizationReadyService.checkOrganizationReady,
+      ).toHaveBeenCalled();
+    });
+
+    it('should handle empty entityNode context', async () => {
+      const nodeWithEmptyContext: PortalLuigiNode = {
+        defineEntity: {
+          type: mockKind,
         },
         context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-        resourceDefinition: { scope: 'Namespaced' },
-        namespaceId: 'test-namespace',
-      } as any;
+      } as PortalLuigiNode;
 
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
-        },
-      } as any;
+      await service.processNodeContext(
+        mockEntityId,
+        nodeWithEmptyContext,
+        mockContext,
+      );
 
-      mockResourceService.read.mockReturnValue(of(mockEntity));
+      expect(nodeWithEmptyContext.context.kcpPath).toBe(mockKcpPath);
+    });
 
-      await service.processNodeContext(entityId, entityNode, ctx);
+    it('should preserve existing context fields', async () => {
+      const contextWithExistingFields = {
+        ...mockContext,
+        customField: 'custom-value',
+      };
 
-      expect(mockResourceService.read).toHaveBeenCalledWith(
-        entityId,
-        'test_group',
-        'TestKind',
-        'query ($name: String!, $namespace: String!) { test_group { TestKind(name: $name, namespace: $namespace) { id name } }}',
-        {
-          resourceDefinition: ctx.resourceDefinition,
-          portalContext: {
-            crdGatewayApiUrl: ctx.portalContext.crdGatewayApiUrl,
-          },
-          token: ctx.token,
-          namespaceId: 'test-namespace',
-        },
-        false,
+      await service.processNodeContext(
+        mockEntityId,
+        mockEntityNode,
+        contextWithExistingFields,
+      );
+
+      expect((contextWithExistingFields as any).customField).toBe(
+        'custom-value',
       );
     });
 
-    it('should handle account kind with special flag', async () => {
-      const entityId = 'test-account';
-      const entityNode: PortalLuigiNode = {
+    it('should handle different kind values', async () => {
+      const differentKind = 'Organization';
+      const nodeWithDifferentKind: PortalLuigiNode = {
         defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'Account',
-            query: '{ id name }',
-          },
+          type: differentKind,
         },
         context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
+      } as PortalLuigiNode;
 
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
-        },
-      } as any;
-
-      mockResourceService.read.mockReturnValue(of(mockEntity));
-
-      await service.processNodeContext(entityId, entityNode, ctx);
-
-      expect(mockResourceService.read).toHaveBeenCalledWith(
-        entityId,
-        'test_group',
-        'Account',
-        'query ($name: String!) { test_group { Account(name: $name) { id name } }}',
-        {
-          resourceDefinition: undefined,
-          portalContext: {
-            crdGatewayApiUrl: ctx.portalContext.crdGatewayApiUrl,
-          },
-          token: ctx.token,
-          namespaceId: undefined,
-        },
-        true,
-      );
-    });
-
-    it('should update context and node when entity is successfully read', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
-
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
-        },
-        spec: { field: 'value' },
-      } as any;
-
-      mockResourceService.read.mockReturnValue(of(mockEntity));
-
-      await service.processNodeContext(entityId, entityNode, ctx);
-
-      expect(ctx.entity).toBe(mockEntity);
-      expect(ctx.entityId).toBe('cluster1/test-entity');
-      expect(entityNode.context!.entity).toBe(mockEntity);
-      expect(entityNode.context!.entityId).toBe('cluster1/test-entity');
-    });
-
-    it('should handle entity without kcp.io/cluster annotation', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
-
-      const mockEntity: Resource = {
-        metadata: { name: 'test' },
-        spec: { field: 'value' },
-      } as any;
-
-      mockResourceService.read.mockReturnValue(of(mockEntity));
-
-      await service.processNodeContext(entityId, entityNode, ctx);
-
-      expect(ctx.entity).toBe(mockEntity);
-      expect(ctx.entityId).toBe('undefined/test-entity');
-      expect(entityNode.context!.entity).toBe(mockEntity);
-      expect(entityNode.context!.entityId).toBe('undefined/test-entity');
-    });
-
-    it('should log error and not update context when read fails', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test.group',
-            kind: 'TestKind',
-            query: '{ id name }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
-
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
-      mockResourceService.read.mockReturnValue(
-        throwError(() => new Error('Network error')),
+      await service.processNodeContext(
+        mockEntityId,
+        nodeWithDifferentKind,
+        mockContext,
       );
 
-      await service.processNodeContext(entityId, entityNode, ctx);
-
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Not able to read entity test-entity from test_group',
-      );
-      expect(ctx.entity).toBeUndefined();
-      expect(entityNode.context!.entity).toBeUndefined();
-
-      consoleErrorSpy.mockRestore();
-    });
-
-    it('should handle dots and hyphens in group name', async () => {
-      const entityId = 'test-entity';
-      const entityNode: PortalLuigiNode = {
-        defineEntity: {
-          graphqlEntity: {
-            group: 'test-group.with-dots',
-            kind: 'TestKind',
-            query: '{ id }',
-          },
-        },
-        context: {},
-      } as any;
-      const ctx: PortalNodeContext = {
-        portalContext: { crdGatewayApiUrl: 'http://test.com' },
-        token: 'test-token',
-      } as any;
-
-      const mockEntity: Resource = {
-        metadata: {
-          name: 'test',
-          annotations: { 'kcp.io/cluster': 'cluster1' },
-        },
-      } as any;
-
-      mockResourceService.read.mockReturnValue(of(mockEntity));
-
-      await service.processNodeContext(entityId, entityNode, ctx);
-
-      expect(mockResourceService.read).toHaveBeenCalledWith(
-        entityId,
-        'test_group_with_dots',
-        'TestKind',
-        'query ($name: String!) { test_group_with_dots { TestKind(name: $name) { id } }}',
-        expect.any(Object),
-        false,
-      );
+      expect(mockContext.entityKind).toBe(differentKind);
     });
   });
 });

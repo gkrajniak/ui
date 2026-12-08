@@ -18,11 +18,20 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
+import { Icon } from '@fundamental-ngx/ui5-webcomponents/icon';
+import { Input } from '@fundamental-ngx/ui5-webcomponents/input';
+import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
+import { Option } from '@fundamental-ngx/ui5-webcomponents/option';
+import { Select } from '@fundamental-ngx/ui5-webcomponents/select';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import { EnvConfigService, I18nService } from '@openmfp/portal-ui-lib';
 import {
   Resource,
   ResourceDefinition,
+  ResourceListResult,
+  ResourceOperationTypeMap,
+  ResourceSubscriptionResult,
 } from '@platform-mesh/portal-ui-lib/models';
 import {
   ResourceNodeContext,
@@ -32,34 +41,27 @@ import {
   generateGraphQLFields,
   isLocalSetup,
 } from '@platform-mesh/portal-ui-lib/utils';
-import {
-  ButtonComponent,
-  IconComponent,
-  InputComponent,
-  LabelComponent,
-  OptionComponent,
-  SelectComponent,
-} from '@ui5/webcomponents-ngx';
+import { map, switchMap } from 'rxjs';
 
 @Component({
-  selector: 'organization-management',
+  selector: 'pm-organization-management',
   standalone: true,
   imports: [
-    LabelComponent,
-    InputComponent,
-    ButtonComponent,
-    OptionComponent,
-    SelectComponent,
+    Label,
+    Input,
+    Button,
+    Option,
+    Select,
     FormsModule,
     ReactiveFormsModule,
-    IconComponent,
+    Icon,
   ],
   templateUrl: './organization-management.component.html',
   styleUrl: './organization-management.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OrganizationManagementComponent implements OnInit {
+export class OrganizationManagementView implements OnInit {
   private i18nService = inject(I18nService);
   private resourceService = inject(ResourceService);
   private envConfigService = inject(EnvConfigService);
@@ -95,7 +97,7 @@ export class OrganizationManagementComponent implements OnInit {
   setOrganizationToSwitch($event: any) {
     this.organizationToSwitch.set(
       this.organizations().find(
-        (o) => o.name === $event.selectedOption._state.value,
+        (o) => o.name === $event.detail.selectedOption._state.value,
       ) ?? null,
     );
   }
@@ -110,37 +112,100 @@ export class OrganizationManagementComponent implements OnInit {
         ],
       },
     ]);
-    const queryOperation = 'core_platform_mesh_io_accounts';
+
+    const ctx = {
+      ...this.context(),
+      resourceDefinition: {
+        group: 'core.platform-mesh.io',
+        version: 'v1alpha1',
+        plural: 'accounts',
+        scope: 'Cluster',
+      } as ResourceDefinition,
+    };
+    const queryOperation = 'core_platform_mesh_io_v1alpha1_accounts';
     this.resourceService
-      .list(queryOperation, fields, this.context())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
+      .list(queryOperation, fields, ctx)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        map((result: ResourceListResult) => {
           this.organizations.set(
-            result.map((o) => ({
+            result.items.map((o) => ({
               name: o.metadata.name,
-              ready:
-                o.status.conditions.find((c) => c.type === 'Ready')?.status ===
-                'True',
+              ready: this.isOrganizationReady(o),
             })),
           );
 
-          const organizationToSwitch = this.organizationToSwitch();
-
-          if (!organizationToSwitch) {
-            this.organizationToSwitch.set(this.organizations()[0]);
-          } else {
-            this.organizationToSwitch.set(
-              this.organizations().find(
-                (o) => o.name === organizationToSwitch.name,
-              ) ?? null,
-            );
+          this.refreshOrganizationToSwitch();
+          return result;
+        }),
+        switchMap((result: ResourceListResult) => {
+          return this.resourceService.resourceChangeSubscription(
+            queryOperation,
+            fields,
+            ctx,
+            result.resourceVersion,
+            false,
+          );
+        }),
+      )
+      .subscribe({
+        next: (value) => {
+          if (!value) {
+            return;
           }
+
+          this.mergeResourcesWithSubscriptionResult(value);
+          this.refreshOrganizationToSwitch();
         },
         error: (error) => {
-          console.error('Error reading organizations', error);
+          console.error('Organization list retrieval failed', error);
         },
       });
+  }
+
+  private isOrganizationReady(organization: Resource) {
+    return !!(
+      organization.status?.conditions?.find((c) => c.type === 'Ready')
+        ?.status === 'True'
+    );
+  }
+
+  private refreshOrganizationToSwitch() {
+    const organizationToSwitch = this.organizationToSwitch();
+
+    if (!organizationToSwitch) {
+      this.organizationToSwitch.set(this.organizations()[0]);
+    } else {
+      this.organizationToSwitch.set(
+        this.organizations().find(
+          (o) => o.name === organizationToSwitch.name,
+        ) ?? null,
+      );
+    }
+  }
+
+  private mergeResourcesWithSubscriptionResult(
+    subscriptionResult: ResourceSubscriptionResult,
+  ) {
+    const result = new Map<string, any>(
+      this.organizations().map((item) => [item.name, item]),
+    );
+
+    const { type, object } = subscriptionResult;
+    const subscriptionObject = {
+      name: object.metadata.name,
+      ready: this.isOrganizationReady(object),
+    };
+    if (type === ResourceOperationTypeMap.ADDED) {
+      result.set(object.metadata.name, subscriptionObject);
+    } else if (type === ResourceOperationTypeMap.MODIFIED) {
+      result.has(object.metadata.name) &&
+        result.set(object.metadata.name, subscriptionObject);
+    } else if (type === ResourceOperationTypeMap.DELETED) {
+      result.delete(object.metadata.name);
+    }
+
+    this.organizations.set([...result.values()]);
   }
 
   onboardOrganization() {
@@ -154,6 +219,7 @@ export class OrganizationManagementComponent implements OnInit {
       plural: 'accounts',
       singular: 'account',
       scope: 'Cluster',
+      version: 'v1alpha1',
     };
 
     this.resourceService
@@ -166,14 +232,7 @@ export class OrganizationManagementComponent implements OnInit {
             ready: false,
           });
           this.newOrganizationControl.reset();
-          this.LuigiClient()
-            .uxManager()
-            .showAlert({
-              text: this.getMessageForOrganizationCreation(
-                this.newOrganizationControl.value,
-              ),
-              type: 'info',
-            });
+          this.showOnboardingSuccessMessage();
         },
         error: (_error) => {
           this.LuigiClient()
@@ -186,12 +245,13 @@ export class OrganizationManagementComponent implements OnInit {
       });
   }
 
-  private getMessageForOrganizationCreation(orgName: string) {
+  private showOnboardingSuccessMessage() {
     if (isLocalSetup()) {
-      return `A new organization has been onboarded. Since the portal runs on localhost, you need to add the organization to your machine's hosts file in order to switch to it. Add the following entry to your hosts configuration: 127.0.0.1 ${orgName}.portal.dev.local`;
+      this.LuigiClient().uxManager().showAlert({
+        text: `A new organization is creating. Once ready you can login using your e-mail. The default password is set to 'password'.`,
+        type: 'info',
+      });
     }
-
-    return 'A new organization has been created. Select it from the list to switch.';
   }
 
   private readTranslations() {

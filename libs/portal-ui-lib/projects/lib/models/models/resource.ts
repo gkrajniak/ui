@@ -1,29 +1,55 @@
 import { Condition, ObjectMeta } from 'kubernetes-types/meta/v1';
 
+export type TransformType =
+  | 'uppercase'
+  | 'lowercase'
+  | 'capitalize'
+  | 'decode'
+  | 'encode';
 
-export interface LabelDisplay {
-  backgroundColor?: string;
-  color?: string;
-  fontWeight?: string;
-  fontStyle?: string;
-  textDecoration?: string;
-  textTransform?: string;
+export interface PropertyField {
+  key: string;
+  transform?: TransformType[];
+}
+
+export interface UiSettings {
+  labelDisplay?: boolean;
+  displayAs?: 'secret' | 'boolIcon' | 'link' | 'tooltip' | 'img';
+  tooltipIcon?: string;
+  withCopyButton?: boolean;
+  cssCustomization?: Partial<CSSStyleDeclaration>;
+  cssRules?: CssRule[];
+}
+
+export type CssRuleCondition =
+  | 'equals'
+  | 'notEquals'
+  | 'greaterThan'
+  | 'greaterThanOrEqual'
+  | 'lessThan'
+  | 'lessThanOrEqual'
+  | 'contains';
+
+export interface CssRule {
+  if: { condition: CssRuleCondition; value: string };
+  styles: Partial<CSSStyleDeclaration>;
 }
 
 export interface FieldDefinition {
   label?: string;
   property: string | string[];
+  propertyField?: PropertyField;
   jsonPathExpression?: string;
   required?: boolean;
   values?: string[];
+  value?: string;
   group?: {
     name: string;
     label?: string;
     delimiter?: string;
     multiline?: boolean;
   };
-  labelDisplay?: LabelDisplay | boolean;
-  displayAsPlainText?: boolean;
+  uiSettings?: UiSettings;
   dynamicValuesDefinition?: {
     operation: string;
     gqlQuery: string;
@@ -42,27 +68,26 @@ export interface ResourceSpec extends Record<string, any> {
   displayName?: string;
 }
 
-export interface AccountInfo {
-  metadata: ObjectMeta;
-  spec: {
-    clusterInfo: { ca: string };
-    organization: { originClusterId: string };
-  };
+export interface ResourceMeta extends ObjectMeta {
+  name: string;
 }
 
 export interface Resource extends Record<string, any> {
-  metadata: ObjectMeta;
+  metadata: ResourceMeta;
   spec?: ResourceSpec;
   status?: ResourceStatus;
   __typename?: string;
   ready?: boolean;
+  data?: Record<string, any>;
 }
 
 export interface ResourceDefinition {
-  group: string;
+  group?: string;
+  version: string;
   plural: string;
   singular: string;
   kind: string;
+  name?: string;
   scope?: KubernetesScope;
   namespace?: string;
   readyCondition?: {
@@ -74,13 +99,45 @@ export interface ResourceDefinition {
 
 interface UiView {
   fields: FieldDefinition[];
+  resourceDescription?: FieldDefinition;
+  resourceTitle?: FieldDefinition;
 }
 
 export interface UIDefinition {
   logoUrl?: string;
   listView?: UiView;
   createView?: UiView;
-  detailView?: UiView;
+  detailView?: DetailView;
+}
+
+export interface DetailView extends UiView {
+  showDownloadKubeconfig?: boolean;
+}
+
+export const ResourceOperationTypeMap = {
+  ADDED: 'ADDED',
+  MODIFIED: 'MODIFIED',
+  DELETED: 'DELETED',
+} as const;
+
+export type ResourceOperationType =
+  (typeof ResourceOperationTypeMap)[keyof typeof ResourceOperationTypeMap];
+
+export interface ResourceSubscriptionResult {
+  type: ResourceOperationType;
+  object: Resource;
+}
+
+export interface ResourcePagination {
+  limit: number | undefined;
+  continue: string | undefined;
+}
+
+export interface ResourceListResult {
+  resourceVersion: string;
+  items: Resource[];
+  continue: string | undefined;
+  remainingItemCount?: number;
 }
 
 export type KubernetesScope = 'Cluster' | 'Namespaced';

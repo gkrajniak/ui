@@ -4,16 +4,19 @@ import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.ser
 import { TestBed } from '@angular/core/testing';
 import { EnvConfigService } from '@openmfp/portal-ui-lib';
 import { GatewayService } from '@platform-mesh/portal-ui-lib/services/resource';
+import { MockedFunction, MockedObject } from 'vitest';
 
 describe('CrdGatewayKcpPatchResolver', () => {
   let resolver: CrdGatewayKcpPatchResolver;
-  let envConfigServiceMock: jest.Mocked<EnvConfigService>;
-  let gatewayServiceMock: { updateCrdGatewayUrlWithEntityPath: jest.Mock };
+  let envConfigServiceMock: MockedObject<EnvConfigService>;
+  let gatewayServiceMock: {
+    updateCrdGatewayUrlWithEntityPath: MockedFunction<any>;
+  };
 
   beforeEach(() => {
-    gatewayServiceMock = { updateCrdGatewayUrlWithEntityPath: jest.fn() };
+    gatewayServiceMock = { updateCrdGatewayUrlWithEntityPath: vi.fn() };
     envConfigServiceMock = {
-      getEnvConfig: jest.fn().mockResolvedValue({ idpName: 'org1' }),
+      getEnvConfig: vi.fn().mockResolvedValue({ idpName: 'org1' }),
     } as any;
 
     TestBed.configureTestingModule({
@@ -29,23 +32,28 @@ describe('CrdGatewayKcpPatchResolver', () => {
   it('should build kcpPath from entity metadata and organization, skipping non-Account types', async () => {
     const node: PortalLuigiNode = {
       context: {
-        entity: { metadata: { name: 'acc3' }, __typename: 'Account' },
+        entityName: 'acc3',
+        entityKind: 'Account',
       },
       parent: {
         context: {
-          entity: { metadata: { name: 'proj1' }, __typename: 'Project' },
+          entityName: 'proj1',
+          entityKind: 'Project',
         },
         parent: {
           context: {
-            entity: { metadata: { name: 'acc2' }, __typename: 'Account' },
+            entityName: 'acc2',
+            entityKind: 'Account',
           },
           parent: {
             context: {
-              entity: { metadata: { name: 'team1' }, __typename: 'Team' },
+              entityName: 'team1',
+              entityKind: 'Team',
             },
             parent: {
               context: {
-                entity: { metadata: { name: 'acc1' }, __typename: 'Account' },
+                entityName: 'acc1',
+                entityKind: 'Account',
               },
               parent: undefined,
             },
@@ -61,7 +69,18 @@ describe('CrdGatewayKcpPatchResolver', () => {
     ).toHaveBeenCalledWith(`${kcpRootOrgsPath}:org1:acc1:acc2:acc3`);
   });
 
-  it('should use kcpPath from node context if provided', async () => {
+  it('should set kcpPath for node context if not provided', async () => {
+    const node: PortalLuigiNode = {
+      context: {},
+      parent: undefined,
+    } as any;
+
+    await resolver.resolveCrdGatewayKcpPath(node);
+
+    expect(node.context.kcpPath).toEqual('root:orgs:org1');
+  });
+
+  it('should not set kcpPath for node context if present', async () => {
     const node: PortalLuigiNode = {
       context: { kcpPath: 'customPath' },
       parent: undefined,
@@ -69,9 +88,7 @@ describe('CrdGatewayKcpPatchResolver', () => {
 
     await resolver.resolveCrdGatewayKcpPath(node);
 
-    expect(
-      gatewayServiceMock.updateCrdGatewayUrlWithEntityPath,
-    ).toHaveBeenCalledWith('customPath');
+    expect(node.context.kcpPath).toEqual('customPath');
   });
 
   it('should handle node without entity metadata', async () => {
@@ -84,57 +101,24 @@ describe('CrdGatewayKcpPatchResolver', () => {
     ).toHaveBeenCalledWith(`${kcpRootOrgsPath}:org1`);
   });
 
-  describe('resolveCrdGatewayKcpPathForNextAccountEntity', () => {
-    it('should return early if kind is not Account', async () => {
-      const nextNode: PortalLuigiNode = {
-        context: {},
-        parent: undefined,
-      } as any;
-
-      await resolver.resolveCrdGatewayKcpPathForNextAccountEntity(
-        'leafAcc',
-        'Project',
-        nextNode,
-      );
-
-      expect(
-        gatewayServiceMock.updateCrdGatewayUrlWithEntityPath,
-      ).not.toHaveBeenCalled();
-      expect(envConfigServiceMock.getEnvConfig).not.toHaveBeenCalled();
-    });
-
-    it('should return early if entityId is empty', async () => {
-      const nextNode: PortalLuigiNode = {
-        context: {},
-        parent: undefined,
-      } as any;
-
-      await resolver.resolveCrdGatewayKcpPathForNextAccountEntity(
-        '',
-        'Account',
-        nextNode,
-      );
-
-      expect(
-        gatewayServiceMock.updateCrdGatewayUrlWithEntityPath,
-      ).not.toHaveBeenCalled();
-      expect(envConfigServiceMock.getEnvConfig).not.toHaveBeenCalled();
-    });
-
+  describe('resolveCrdGatewayKcpPath', () => {
     it('should aggregate parent Account entities and append entityId', async () => {
       const nextNode: PortalLuigiNode = {
         context: {},
         parent: {
           context: {
-            entity: { metadata: { name: 'acc2' }, __typename: 'Account' },
+            entityName: 'acc2',
+            entityKind: 'Account',
           },
           parent: {
             context: {
-              entity: { metadata: { name: 'team1' }, __typename: 'Team' },
+              entityName: 'team1',
+              entityKind: 'Team',
             },
             parent: {
               context: {
-                entity: { metadata: { name: 'acc1' }, __typename: 'Account' },
+                entityName: 'acc1',
+                entityKind: 'Account',
               },
               parent: undefined,
             },
@@ -142,38 +126,12 @@ describe('CrdGatewayKcpPatchResolver', () => {
         },
       } as any;
 
-      await resolver.resolveCrdGatewayKcpPathForNextAccountEntity(
-        'leafAcc',
-        'Account',
-        nextNode,
-      );
+      await resolver.resolveCrdGatewayKcpPath(nextNode, 'leafAcc', 'Account');
 
       expect(envConfigServiceMock.getEnvConfig).toHaveBeenCalled();
       expect(
         gatewayServiceMock.updateCrdGatewayUrlWithEntityPath,
       ).toHaveBeenCalledWith(`${kcpRootOrgsPath}:org1:acc1:acc2:leafAcc`);
-    });
-
-    it('should use kcpPath from node context if provided (override)', async () => {
-      const nextNode: PortalLuigiNode = {
-        context: { kcpPath: 'overridePath' },
-        parent: {
-          context: {
-            entity: { metadata: { name: 'accParent' }, __typename: 'Account' },
-          },
-          parent: undefined,
-        },
-      } as any;
-
-      await resolver.resolveCrdGatewayKcpPathForNextAccountEntity(
-        'leafAcc',
-        'Account',
-        nextNode,
-      );
-
-      expect(
-        gatewayServiceMock.updateCrdGatewayUrlWithEntityPath,
-      ).toHaveBeenCalledWith('overridePath');
     });
   });
 });

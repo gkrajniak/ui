@@ -1,192 +1,244 @@
+import { kcpRootOrgsPath } from '../models/constants';
 import { LuigiExtendedGlobalContextConfigServiceImpl } from './luigi-extended-global-context-config.service';
 import { TestBed } from '@angular/core/testing';
-import {
-  AuthService,
-  ConfigService,
-  EnvConfigService,
-} from '@openmfp/portal-ui-lib';
-import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
-import { of, throwError } from 'rxjs';
+import { EnvConfigService } from '@openmfp/portal-ui-lib';
+import { MockedObject } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 describe('LuigiExtendedGlobalContextConfigServiceImpl', () => {
   let service: LuigiExtendedGlobalContextConfigServiceImpl;
-  let mockResourceService: jest.Mocked<ResourceService>;
-  let mockEnvConfigService: jest.Mocked<EnvConfigService>;
-  let mockConfigService: jest.Mocked<ConfigService>;
-  let mockAuthService: jest.Mocked<AuthService>;
+  let envConfigService: MockedObject<EnvConfigService>;
 
   beforeEach(() => {
-    const resourceServiceMock = {
-      readAccountInfo: jest.fn(),
-    } as jest.Mocked<Partial<ResourceService>>;
-
-    const envConfigServiceMock = {
-      getEnvConfig: jest.fn(),
-    } as jest.Mocked<Partial<EnvConfigService>>;
-
-    const configServiceMock = {
-      getPortalConfig: jest.fn(),
-    } as jest.Mocked<Partial<ConfigService>>;
-
-    const authServiceMock = {
-      getToken: jest.fn(),
-    } as jest.Mocked<Partial<AuthService>>;
+    envConfigService = mock<EnvConfigService>();
 
     TestBed.configureTestingModule({
       providers: [
         LuigiExtendedGlobalContextConfigServiceImpl,
-        { provide: ResourceService, useValue: resourceServiceMock },
-        { provide: EnvConfigService, useValue: envConfigServiceMock },
-        { provide: ConfigService, useValue: configServiceMock },
-        { provide: AuthService, useValue: authServiceMock },
+        { provide: EnvConfigService, useValue: envConfigService },
       ],
     });
 
     service = TestBed.inject(LuigiExtendedGlobalContextConfigServiceImpl);
-    mockResourceService = TestBed.inject(
-      ResourceService,
-    ) as jest.Mocked<ResourceService>;
-    mockEnvConfigService = TestBed.inject(
-      EnvConfigService,
-    ) as jest.Mocked<EnvConfigService>;
-    mockConfigService = TestBed.inject(
-      ConfigService,
-    ) as jest.Mocked<ConfigService>;
-    mockAuthService = TestBed.inject(AuthService) as jest.Mocked<AuthService>;
   });
 
-  it('should return organizationId with the same entityId when resource is successfully read', async () => {
-    const mockPortalConfig = {
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-    } as any;
-    const mockEnvConfig = {
-      idpName: 'test-org',
-    } as any;
-    const mockResource = {
-      metadata: {
-        annotations: {
-          'kcp.io/cluster': 'cluster-123',
-        },
-      },
-      spec: {
-        organization: {
-          originClusterId: 'originClusterId',
-        },
-      },
-    } as any;
-    const mockToken = 'mock-token';
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
 
-    mockConfigService.getPortalConfig.mockResolvedValue(mockPortalConfig);
-    mockEnvConfigService.getEnvConfig.mockResolvedValue(mockEnvConfig);
-    mockAuthService.getToken.mockReturnValue(mockToken);
-    mockResourceService.readAccountInfo.mockReturnValue(of(mockResource));
+  describe('createLuigiExtendedGlobalContext', () => {
+    it('should return empty object when idpName is welcome', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'welcome',
+      } as any);
 
-    const result = await service.createLuigiExtendedGlobalContext();
+      const result = await service.createLuigiExtendedGlobalContext();
 
-    expect(result).toEqual({
-      organizationId: 'originClusterId/test-org',
-      kcpCA: 'dW5kZWZpbmVk',
-      organization: 'test-org',
-      entityId: 'originClusterId/test-org',
+      expect(result).toEqual({});
     });
 
-    expect(mockResourceService.readAccountInfo).toHaveBeenCalledWith({
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-      token: 'mock-token',
-      accountId: 'test-org',
+    it('should return context with organization when idpName is not welcome', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'test-org',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result).toEqual({
+        organization: 'test-org',
+        kcpPath: `${kcpRootOrgsPath}:test-org`,
+        entityName: 'test-org',
+      });
     });
-  });
 
-  it('should return empty object when cluster annotations not present', async () => {
-    const mockPortalConfig = {
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-    } as any;
-    const mockEnvConfig = {
-      idpName: 'test-org',
-    } as any;
-    const mockResource = {
-      metadata: {},
-    } as any;
-    const mockToken = 'mock-token';
+    it('should call envConfigService.getEnvConfig', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'test-org',
+      } as any);
 
-    mockConfigService.getPortalConfig.mockResolvedValue(mockPortalConfig);
-    mockEnvConfigService.getEnvConfig.mockResolvedValue(mockEnvConfig);
-    mockAuthService.getToken.mockReturnValue(mockToken);
-    mockResourceService.readAccountInfo.mockReturnValue(of(mockResource));
+      await service.createLuigiExtendedGlobalContext();
 
-    const result = await service.createLuigiExtendedGlobalContext();
-
-    expect(result).toEqual({});
-
-    expect(mockResourceService.readAccountInfo).toHaveBeenCalledWith({
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-      token: 'mock-token',
-      accountId: 'test-org',
+      expect(envConfigService.getEnvConfig).toHaveBeenCalled();
     });
-  });
 
-  it('should return empty object for welcome idp provider', async () => {
-    const mockPortalConfig = {
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-    } as any;
-    const mockEnvConfig = {
-      idpName: 'welcome',
-    } as any;
-    const mockResource = {
-      metadata: {},
-    } as any;
-    const mockToken = 'mock-token';
+    it('should call envConfigService.getEnvConfig only once', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'test-org',
+      } as any);
 
-    mockConfigService.getPortalConfig.mockResolvedValue(mockPortalConfig);
-    mockEnvConfigService.getEnvConfig.mockResolvedValue(mockEnvConfig);
-    mockAuthService.getToken.mockReturnValue(mockToken);
-    mockResourceService.readAccountInfo.mockReturnValue(of(mockResource));
+      await service.createLuigiExtendedGlobalContext();
 
-    const result = await service.createLuigiExtendedGlobalContext();
+      expect(envConfigService.getEnvConfig).toHaveBeenCalledTimes(1);
+    });
 
-    expect(result).toEqual({});
-    expect(mockResourceService.readAccountInfo).not.toHaveBeenCalled();
-  });
+    it('should construct kcpPath with kcpRootOrgsPath constant', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'my-organization',
+      } as any);
 
-  it('should return empty object when resource read fails', async () => {
-    const mockPortalConfig = {
-      portalContext: {
-        crdGatewayApiUrl: 'https://api.example.com/graphql',
-      },
-    } as any;
-    const mockEnvConfig = {
-      idpName: 'test-org',
-    } as any;
-    const mockToken = 'mock-token';
+      const result = await service.createLuigiExtendedGlobalContext();
 
-    const error = new Error('API Error');
-    mockConfigService.getPortalConfig.mockResolvedValue(mockPortalConfig);
-    mockEnvConfigService.getEnvConfig.mockResolvedValue(mockEnvConfig);
-    mockAuthService.getToken.mockReturnValue(mockToken);
-    mockResourceService.readAccountInfo.mockReturnValue(
-      throwError(() => error),
-    );
+      expect(result.kcpPath).toBe(`${kcpRootOrgsPath}:my-organization`);
+    });
 
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    it('should set organization to idpName value', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'acme-corp',
+      } as any);
 
-    const result = await service.createLuigiExtendedGlobalContext();
+      const result = await service.createLuigiExtendedGlobalContext();
 
-    expect(result).toEqual({});
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'Failed to read entity test-org from core_platform_mesh_io',
-      error,
-    );
+      expect(result.organization).toBe('acme-corp');
+    });
 
-    consoleSpy.mockRestore();
+    it('should set entityName to idpName value', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'enterprise-inc',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.entityName).toBe('enterprise-inc');
+    });
+
+    it('should handle idpName with special characters', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'org-name_123',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result).toEqual({
+        organization: 'org-name_123',
+        kcpPath: `${kcpRootOrgsPath}:org-name_123`,
+        entityName: 'org-name_123',
+      });
+    });
+
+    it('should handle idpName with hyphens', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'my-test-org',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.organization).toBe('my-test-org');
+      expect(result.kcpPath).toBe(`${kcpRootOrgsPath}:my-test-org`);
+      expect(result.entityName).toBe('my-test-org');
+    });
+
+    it('should handle case-sensitive idpName', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'TestOrg',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.organization).toBe('TestOrg');
+    });
+
+    it('should handle welcome with different casing', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'welcome',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result).toEqual({});
+    });
+
+    it('should not return empty object for Welcome with capital W', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'Welcome',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result).not.toEqual({});
+      expect(result.organization).toBe('Welcome');
+    });
+
+    it('should handle numeric idpName', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: '12345',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.organization).toBe('12345');
+      expect(result.kcpPath).toBe(`${kcpRootOrgsPath}:12345`);
+    });
+
+    it('should return object with all three properties for non-welcome idp', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'test-org',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(Object.keys(result)).toEqual([
+        'organization',
+        'kcpPath',
+        'entityName',
+      ]);
+    });
+
+    it('should return object with no properties for welcome idp', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'welcome',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(Object.keys(result)).toHaveLength(0);
+    });
+
+    it('should propagate error when envConfigService throws', async () => {
+      const error = new Error('Config service error');
+      envConfigService.getEnvConfig.mockRejectedValue(error);
+
+      await expect(service.createLuigiExtendedGlobalContext()).rejects.toThrow(
+        'Config service error',
+      );
+    });
+
+    it('should handle envConfig with additional properties', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: 'test-org',
+        oauthServerUrl: 'https://auth.example.com',
+        clientId: 'client123',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.organization).toBe('test-org');
+    });
+
+    it('should handle empty string idpName', async () => {
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName: '',
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result).toEqual({
+        organization: '',
+        kcpPath: `${kcpRootOrgsPath}:`,
+        entityName: '',
+      });
+    });
+
+    it('should use same idpName for all three context properties', async () => {
+      const idpName = 'consistent-org';
+      envConfigService.getEnvConfig.mockResolvedValue({
+        idpName,
+      } as any);
+
+      const result = await service.createLuigiExtendedGlobalContext();
+
+      expect(result.organization).toBe(idpName);
+      expect(result.entityName).toBe(idpName);
+      expect(result.kcpPath).toContain(idpName);
+    });
   });
 });

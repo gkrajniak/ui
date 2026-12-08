@@ -1,19 +1,25 @@
-import { TestBed } from '@angular/core/testing';
-import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.service';
 import { NodeChangeHookConfigServiceImpl } from './node-change-hook-config.service';
+import { TestBed } from '@angular/core/testing';
+import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { MockedObject } from 'vitest';
 
 describe('NodeChangeHookConfigServiceImpl', () => {
   let service: NodeChangeHookConfigServiceImpl;
   let mockLuigiCoreService: any;
+  let mockCrdGatewayKcpPatchResolver: MockedObject<CrdGatewayKcpPatchResolver>;
 
   beforeEach(() => {
     mockLuigiCoreService = {
-      navigation: jest.fn().mockReturnValue({
-        navigate: jest.fn(),
+      navigation: vi.fn().mockReturnValue({
+        navigate: vi.fn(),
       }),
-      getGlobalContext: jest.fn().mockReturnValue({ organization: 'org1' }),
+      getGlobalContext: vi.fn().mockReturnValue({ organization: 'org1' }),
     };
+
+    mockCrdGatewayKcpPatchResolver = {
+      resolveCrdGatewayKcpPath: vi.fn(),
+    } as unknown as MockedObject<CrdGatewayKcpPatchResolver>;
 
     TestBed.configureTestingModule({
       providers: [
@@ -21,7 +27,7 @@ describe('NodeChangeHookConfigServiceImpl', () => {
         { provide: LuigiCoreService, useValue: mockLuigiCoreService },
         {
           provide: CrdGatewayKcpPatchResolver,
-          useValue: { resolveCrdGatewayKcpPath: jest.fn() },
+          useValue: mockCrdGatewayKcpPatchResolver,
         },
       ],
     });
@@ -29,7 +35,7 @@ describe('NodeChangeHookConfigServiceImpl', () => {
     service = TestBed.inject(NodeChangeHookConfigServiceImpl);
   });
 
-  it('should navigate when initialRoute and virtualTree exist and _virtualTree does not exist', () => {
+  it('should navigate when initialRoute and virtualTree exist and _virtualTree does not exist', async () => {
     const prevNode = {} as any;
     const nextNode = {
       initialRoute: '/some/path',
@@ -37,10 +43,13 @@ describe('NodeChangeHookConfigServiceImpl', () => {
       context: {},
     } as any;
 
-    service.nodeChangeHook(prevNode, nextNode);
+    await service.nodeChangeHook(prevNode, nextNode, {} as any);
 
     expect(mockLuigiCoreService.navigation().navigate).toHaveBeenCalledWith(
       '/some/path',
     );
+    expect(
+      mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+    ).toHaveBeenCalledWith(nextNode);
   });
 });
