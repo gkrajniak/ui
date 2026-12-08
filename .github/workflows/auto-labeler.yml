@@ -1,7 +1,7 @@
 name: auto-labeler
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  pull_request:
     types:
       - opened
       - edited
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   type:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     uses: platform-mesh/.github/.github/workflows/job-auto-labeler.yml@3fd2ebc065b1d2a209f8fba3f6537501c66de97e # zizmor: ignore[stale-action-refs]
     permissions:
       contents: read # Needed to read repository contents
@@ -25,6 +26,7 @@ jobs:
 
   package:
     name: Label changed packages
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
