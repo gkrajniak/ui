@@ -1,0 +1,209 @@
+name: release
+
+on:
+  push:
+    tags:
+      - '*/v*'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package to release.'
+        type: choice
+        required: true
+        options:
+          - portal-server-lib
+      version:
+        description: 'Version to release (e.g. 1.2.0 or 1.2.0-rc.1). The tag <package>/v<version> is created on the latest commit of the selected branch.'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.package }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Validate release
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    outputs:
+      package: ${{ steps.resolve.outputs.package }}
+      path: ${{ steps.resolve.outputs.path }}
+      npmName: ${{ steps.resolve.outputs.npmName }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+      latest: ${{ steps.resolve.outputs.latest }}
+      distTag: ${{ steps.resolve.outputs.distTag }}
+      previousTag: ${{ steps.resolve.outputs.previousTag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate tag and resolve version
+        id: resolve
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+        run: scripts/release-version.sh
+
+  push-tag:
+    name: Push release tag
+    needs: version
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    environment: release
+    steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: '1415820'
+          private-key: ${{ secrets.PM_PUBLISHER_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Push tag
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: |
+          gh api --method POST "repos/${REPOSITORY}/git/refs" -f "ref=refs/tags/${TAG}" -f "sha=${SHA}" --silent
+          {
+            echo "### Tag ${TAG} pushed"
+            echo ""
+            echo "The tag points to \`${SHA}\`. The release workflow now runs for the tag."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build ${{ needs.version.outputs.package }}
+    needs: version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      NPM_NAME: ${{ needs.version.outputs.npmName }}
+      PACKAGE_PATH: ${{ needs.version.outputs.path }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-pnpm
+
+      - name: Build dependencies
+        run: pnpm --filter "${NPM_NAME}^..." run --if-present build
+
+      - name: Lint
+        run: pnpm --filter "${NPM_NAME}" run --if-present lint
+
+      - name: Test
+        run: pnpm --filter "${NPM_NAME}" run --if-present test
+
+      - name: Build
+        run: pnpm --filter "${NPM_NAME}" run --if-present build
+
+      - name: Pack
+        working-directory: ${{ needs.version.outputs.path }}
+        run: |
+          npm pkg set "version=${VERSION}"
+          pnpm pack --pack-destination "${RUNNER_TEMP}/package"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish ${{ needs.version.outputs.npmName }}
+    needs: [version, build]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    environment: npmjs:${{ needs.version.outputs.npmName }}
+    permissions:
+      id-token: write # Needed for npm trusted publishing and provenance via OIDC
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+
+      - name: Publish to npm
+        env:
+          DIST_TAG: ${{ needs.version.outputs.distTag }}
+        run: npm publish "${RUNNER_TEMP}"/package/*.tgz --provenance --access public --tag "$DIST_TAG"
+
+  github-release:
+    name: Create GitHub release
+    needs: [version, publish]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: write # Needed to create the GitHub release
+    env:
+      PACKAGE: ${{ needs.version.outputs.package }}
+      PACKAGE_PATH: ${{ needs.version.outputs.path }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+      PREVIOUS_TAG: ${{ needs.version.outputs.previousTag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.version.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Generate release notes
+        env:
+          GIT_CLIFF_VERSION: 2.14.2
+        run: |
+          set -euo pipefail
+          tag_pattern="${TAG//./\\.}"
+          range=(--latest)
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            tag_pattern="${tag_pattern}|${PREVIOUS_TAG//./\\.}"
+            range=("${PREVIOUS_TAG}..${TAG}")
+          fi
+          npx --yes "git-cliff@${GIT_CLIFF_VERSION}" --config .github/cliff.toml \
+            --tag-pattern "^(${tag_pattern})\$" --include-path "${PACKAGE_PATH}/**" \
+            "${range[@]}" --tag "$TAG" --strip all --output "${RUNNER_TEMP}/RELEASE_NOTES.md"
+          cat "${RUNNER_TEMP}/RELEASE_NOTES.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          LATEST: ${{ needs.version.outputs.latest }}
+        run: |
+          set -euo pipefail
+          args=(--verify-tag --title "${PACKAGE} ${VERSION}" --notes-file "${RUNNER_TEMP}/RELEASE_NOTES.md" "--latest=${LATEST}")
+          if [[ "$PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "${args[@]}"
