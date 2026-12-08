@@ -14,6 +14,7 @@ Each repository moves into this workspace with its full history and its release 
 ## Before you start
 
 - Install [git filter-repo](https://github.com/newren/git-filter-repo/blob/main/INSTALL.md).
+- [Set up commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification) with a key that is added to your GitHub account as a signing key, and use an email of your GitHub account as `git config user.email`. The `all branches - signed commits` ruleset only accepts commits whose signature GitHub verifies. With a passphrase-protected key, load it into your agent first, for example with `ssh-add`, so that you are not asked for the passphrase once per commit.
 - Create a branch from an up-to-date `main` with a clean working tree.
 
 ## What the script does
@@ -24,6 +25,7 @@ Each repository moves into this workspace with its full history and its release 
 1. Moves every file of every commit into the target folder with `git filter-repo`. It writes the rewritten history with SHA-256 object IDs like this repository, because git cannot fetch between a SHA-1 and a SHA-256 repository.
 1. Rewrites pull request references in commit messages, such as `(#123)`, to `(platform-mesh/iam-ui#123)`, so that they keep pointing at the pull requests in the old repository.
 1. Signs off every commit that has no `Signed-off-by` of its author, so that the DCO check passes. Commits of bots, such as Renovate, are left as they are, because the DCO check skips them. Your own commits, with the email of your `git config user.email`, get your sign-off. Any other commit gets you as author and committer, keeps its author in a `Co-authored-by` trailer, and gets your sign-off: you certify it under clause (b) of the [Developer Certificate of Origin](https://developercertificate.org/), as work under an open source license. The files and dates of every commit stay the same.
+1. Signs every commit with your key, with you as committer, so that the `all branches - signed commits` ruleset accepts them. `git filter-repo` cannot keep the original signatures. Authors and dates stay the same.
 1. Fetches the rewritten history and the tags, and stages a merge of it into your branch.
 
 At the end it lists the tags it left out and why: tags of a version that another tag of the same version replaced, tags not on `main`, and tags that are not version tags.
@@ -38,7 +40,6 @@ At the end it lists the tags it left out and why: tags of a version that another
 
 ## What needs an exception
 
-- **Signed commits:** `git filter-repo` rewrites every commit, so the imported commits lose their signatures. If the `all branches - signed commits` ruleset blocks the merge, it needs a one-time bypass agreed with `@platform-mesh/tsc`, who own the rulesets in [`safe-settings/settings.yml`](https://github.com/platform-mesh/.github/blob/main/safe-settings/settings.yml).
 - **Tags:** the `component release tags` ruleset lets only the `release-managers` team create `*/v*` tags, so one of them pushes the tags.
 
 ## What stays in the old repository

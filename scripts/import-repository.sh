@@ -25,6 +25,7 @@ git filter-repo --version >/dev/null 2>&1 || fail "git filter-repo is not instal
 IMPORT_SIGNOFF_NAME="$(git config user.name)" || fail "git config user.name is not set"
 IMPORT_SIGNOFF_EMAIL="$(git config user.email)" || fail "git config user.email is not set"
 export IMPORT_SIGNOFF_NAME IMPORT_SIGNOFF_EMAIL
+[[ -n "$(git config user.signingkey)" ]] || fail "commit signing is not set up: git config user.signingkey is empty, see https://docs.github.com/en/authentication/managing-commit-signature-verification"
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -102,6 +103,64 @@ git filter-repo --quiet \
   --tag-rename "v:${name}/v" \
   --replace-message "$work/messages" \
   --commit-callback "$(cat "$work/signoff.py")"
+
+cat >"$work/sign.py" <<'EOF'
+import os
+import subprocess
+import sys
+
+repository = sys.argv[1]
+
+
+def git(*args, stdin=None, env=None):
+    return subprocess.run(
+        ["git", "-C", repository, *args], input=stdin, env=env, capture_output=True, check=True
+    ).stdout
+
+
+def identity(value):
+    person, _, rest = value.rpartition(b"> ")
+    name, _, email = person.partition(b" <")
+    return name, email, rest
+
+
+committer_name = os.environb[b"IMPORT_SIGNOFF_NAME"]
+committer_email = os.environb[b"IMPORT_SIGNOFF_EMAIL"]
+signed = {}
+for commit in git("rev-list", "--reverse", "--topo-order", "--all").split():
+    header, _, message = git("cat-file", "commit", commit).partition(b"\n\n")
+    tree, parents, author, committer = None, [], None, None
+    for line in header.split(b"\n"):
+        key, _, value = line.partition(b" ")
+        if key == b"tree":
+            tree = value
+        elif key == b"parent":
+            parents += [b"-p", signed[value]]
+        elif key == b"author":
+            author = identity(value)
+        elif key == b"committer":
+            committer = identity(value)
+        else:
+            sys.exit(f"error: commit {commit.decode()} has an unexpected header: {key.decode()}")
+    env = dict(os.environb)
+    env.update({
+        b"GIT_AUTHOR_NAME": author[0], b"GIT_AUTHOR_EMAIL": author[1], b"GIT_AUTHOR_DATE": author[2],
+        b"GIT_COMMITTER_NAME": committer_name, b"GIT_COMMITTER_EMAIL": committer_email,
+        b"GIT_COMMITTER_DATE": committer[2],
+    })
+    signed[commit] = git("commit-tree", "-S", tree, *parents, stdin=message, env=env).strip()
+
+updates = []
+for line in git("for-each-ref", "--format=%(refname) %(objectname) %(objecttype)", "refs/heads", "refs/tags").splitlines():
+    ref, target, kind = line.split()
+    if kind != b"commit":
+        sys.exit(f"error: {ref.decode()} points at a {kind.decode()}, not at a commit")
+    updates.append(b"update " + ref + b" " + signed[target] + b" " + target + b"\n")
+git("update-ref", "--stdin", stdin=b"".join(updates))
+EOF
+
+echo "Signing the rewritten commits"
+python3 "$work/sign.py" "$rewritten"
 
 head="$(git -C "$rewritten" rev-parse "refs/heads/${branch}")"
 git fetch --quiet --no-tags "$rewritten" "refs/heads/${branch}" "refs/tags/${name}/*:refs/tags/${name}/*"
