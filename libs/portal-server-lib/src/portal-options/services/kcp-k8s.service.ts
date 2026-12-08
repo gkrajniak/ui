@@ -64,7 +64,7 @@ export class KcpKubernetesService {
     return this.k8sCoreV1Api;
   }
 
-  getKcpVirtualWorkspaceUrl(organization: string, account: string) {
+  getKcpVirtualWorkspaceUrl(organization: string, account?: string) {
     const path = buildWorkspacePath([organization, account]);
     return new URL(
       `${this.baseUrl.origin}/services/contentconfigurations/clusters/${path}`,

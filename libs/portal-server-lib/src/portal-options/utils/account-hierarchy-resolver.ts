@@ -1,3 +1,4 @@
+import type { RequestContext } from '../pm-request-context-provider.js';
 import { replaceStringDeep } from './replace-string-deep.js';
 import { ContentConfiguration } from '@openmfp/portal-server-lib';
 
@@ -55,7 +56,7 @@ export const updateAccountNodeChildren = (
 
 export const processContentConfigurationForAccountHierarchy = (
   contentConfiguration: ContentConfiguration,
-  context: Record<string, any>,
+  context: Pick<RequestContext, 'accountPath' | typeof ACCOUNT_ENTITY_TYPE>,
 ): ContentConfiguration => {
   const accountPath = context.accountPath || context[ACCOUNT_ENTITY_TYPE];
   if (accountPath) {

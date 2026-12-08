@@ -22,7 +22,7 @@ export class PMLogoutService implements LogoutCallback {
 
   public async handleLogout(
     request: Request,
-    response: Response,
+    _response: Response,
   ): Promise<void | string> {
     const authConfig = await this.authConfigService.getAuthConfig(request);
     // Not every identity provider has an end session endpoint, the portal
@@ -50,10 +50,14 @@ export class PMLogoutService implements LogoutCallback {
           },
         }),
       );
-    } catch (error: any) {
+    } catch (error) {
+      const { response, message } = error as {
+        response?: { data?: unknown };
+        message?: string;
+      };
       this.logger.error(
         'Error during keycloak logout',
-        error?.response?.data || error.message,
+        response?.data || message,
       );
       this.logger.warn('Trying to log out with the id token');
       return this.logoutWithIdToken(

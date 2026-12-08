@@ -113,6 +113,7 @@ export class ContentConfigurationServiceProvidersService implements ServiceProvi
               }
               throw new Error(
                 `Invalid JSON in configurationResult for item: ${item.metadata?.name || 'unknown'}`,
+                { cause: parseError },
               );
             }
           });
@@ -146,6 +147,7 @@ export class ContentConfigurationServiceProvidersService implements ServiceProvi
       }
       throw new Error(
         `Failed to fetch content configurations: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        { cause: error },
       );
     }
   }
