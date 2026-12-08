@@ -158,7 +158,11 @@ describe('CustomNodeProcessingServiceImpl', () => {
     });
 
     it('handles an original children function resolving to nothing', async () => {
-      const node = entityNode(async () => undefined as any);
+      const node = entityNode(
+        async () =>
+          undefined as unknown as
+            PortalLuigiNode[] | PromiseLike<PortalLuigiNode[]>,
+      );
       await service.processNode(context(), node);
 
       expect(await resolveChildren(node, context())).toEqual([]);

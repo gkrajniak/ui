@@ -2,12 +2,14 @@ import {
   isMissingRequiredNamespace,
   withRouteNamespace,
 } from './route-namespace';
+import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
 
 describe('withRouteNamespace', () => {
-  const namespacedContext = (overrides: object = {}): any => ({
-    resourceDefinition: { scope: 'Namespaced' },
-    ...overrides,
-  });
+  const namespacedContext = (overrides: object = {}) =>
+    ({
+      resourceDefinition: { scope: 'Namespaced' },
+      ...overrides,
+    }) as ResourceNodeContext;
 
   it('uses the route namespace when the selection resolves none (-all-)', () => {
     const context = namespacedContext();
@@ -30,7 +32,9 @@ describe('withRouteNamespace', () => {
   });
 
   it('keeps the context for cluster-scoped resources', () => {
-    const context: any = { resourceDefinition: { scope: 'Cluster' } };
+    const context = {
+      resourceDefinition: { scope: 'Cluster' },
+    } as ResourceNodeContext;
 
     expect(
       withRouteNamespace(context, undefined, { namespaceId: 'default' }),

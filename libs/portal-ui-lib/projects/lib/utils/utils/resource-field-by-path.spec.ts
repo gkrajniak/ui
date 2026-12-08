@@ -12,7 +12,7 @@ describe('getResourceValueByJsonPath', () => {
   const mockResource: Resource = {
     metadata: { name: 'test-resource' },
     spec: { value: 'test-value', nested: { field: 'nested-value' } },
-  } as any;
+  } as unknown as Resource;
 
   const resourceWithData = (data: unknown): Resource =>
     ({
@@ -31,7 +31,9 @@ describe('getResourceValueByJsonPath', () => {
   });
 
   it('should return undefined and log error when property is an array', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const result = getResourceValueByJsonPath(mockResource, {
       property: ['path1', 'path2'],
     });
@@ -96,7 +98,13 @@ describe('getResourceValueByJsonPath', () => {
 
     const result = getResourceValueByJsonPath(resourceWithData(mockValue), {
       property: 'spec.data',
-      propertyField: { key: 'text', transform: ['notknown' as any] },
+      propertyField: {
+        key: 'text',
+        transform: [
+          'notknown' as
+            'uppercase' | 'lowercase' | 'capitalize' | 'decode' | 'encode',
+        ],
+      },
     });
 
     expect(result).toBe('hello world');
@@ -161,7 +169,7 @@ describe('getResourceValueByJsonPath', () => {
     vi.spyOn(globalThis, 'btoa').mockImplementation(() => {
       throw new Error('btoa error');
     });
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const mockValue = { text: 'test-value' };
 
@@ -277,14 +285,16 @@ describe('encodeBase64', () => {
   });
 
   it('should log error when encoding fails', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     vi.spyOn(globalThis, 'btoa').mockImplementation(() => {
       throw new Error('btoa error');
     });
 
-    try {
-      encodeBase64('test');
-    } catch {}
+    expect(() => encodeBase64('test')).toThrow(
+      'Failed to encode string to Base64',
+    );
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'Base64 encoding failed:',
@@ -327,11 +337,13 @@ describe('decodeBase64', () => {
   });
 
   it('should log error when decoding fails', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
-    try {
-      decodeBase64('invalid!!!');
-    } catch {}
+    expect(() => decodeBase64('invalid!!!')).toThrow(
+      'Failed to decode Base64 string',
+    );
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'Base64 decoding failed:',

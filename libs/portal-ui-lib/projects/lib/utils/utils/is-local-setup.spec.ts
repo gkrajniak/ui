@@ -1,20 +1,12 @@
 import { isLocalSetup } from './is-local-setup';
 
 describe('isLocalSetup', () => {
-  let originalLocation: Location;
-
   beforeEach(() => {
-    originalLocation = window.location;
-
-    delete (window as any).location;
-    (window as any).location = {
-      ...originalLocation,
-      hostname: '',
-    };
+    vi.stubGlobal('location', { ...window.location, hostname: '' });
   });
 
   afterEach(() => {
-    (window as any).location = originalLocation;
+    vi.unstubAllGlobals();
   });
 
   it('should return true for localhost', () => {

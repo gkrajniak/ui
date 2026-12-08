@@ -8,9 +8,13 @@ import {
   Observable,
   execute,
 } from '@apollo/client/core';
-import { AuthService, LuigiCoreService } from '@openmfp/portal-ui-lib';
+import {
+  AuthData,
+  AuthService,
+  LuigiCoreService,
+} from '@openmfp/portal-ui-lib';
 import { Apollo } from 'apollo-angular';
-import { HttpLink } from 'apollo-angular/http';
+import { HttpLink, HttpLinkHandler } from 'apollo-angular/http';
 import { parse } from 'graphql';
 import { MockedFunction, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -26,9 +30,9 @@ describe('ApolloFactory', () => {
   let GatewayServiceToken: typeof import('./gateway.service').GatewayService;
   let createClient: typeof import('graphql-sse').createClient;
   let factory: ApolloFactory;
-  let luigiCoreServiceMock: any;
-  let authServiceMock: any;
-  let httpLinkMock: any;
+  let luigiCoreServiceMock: MockedObject<LuigiCoreService>;
+  let authServiceMock: MockedObject<AuthService>;
+  let httpLinkMock: MockedObject<HttpLink>;
   let gatewayServiceMock: MockedObject<GatewayService>;
 
   beforeEach(async () => {
@@ -40,7 +44,7 @@ describe('ApolloFactory', () => {
     ({ ApolloFactory: ApolloFactoryClass } = await import('./apollo-factory'));
     httpLinkMock = {
       create: vi.fn().mockReturnValue({ request: [] }),
-    };
+    } as unknown as MockedObject<HttpLink>;
     luigiCoreServiceMock = {
       getWcExtendedContext: vi.fn().mockReturnValue({
         portalContext: { crdGatewayApiUrl: 'http://example.com/graphql' },
@@ -50,10 +54,10 @@ describe('ApolloFactory', () => {
       // default: no shell store token — resolveToken must fall through to
       // the node context
       getAuthData: vi.fn().mockReturnValue(undefined),
-    };
+    } as unknown as MockedObject<LuigiCoreService>;
     authServiceMock = {
       getToken: vi.fn().mockReturnValue(undefined),
-    };
+    } as unknown as MockedObject<AuthService>;
     gatewayServiceMock = mock<GatewayService>();
     TestBed.configureTestingModule({
       providers: [
@@ -72,12 +76,12 @@ describe('ApolloFactory', () => {
   });
 
   it('should create Apollo options with InMemoryCache', () => {
-    const options = (factory as any).createApolloOptions();
+    const options = factory['createApolloOptions']({} as ResourceNodeContext);
     expect(options.cache).toBeInstanceOf(InMemoryCache);
   });
 
   it('should create HttpLink with default options', () => {
-    (factory as any).createApolloOptions({
+    factory['createApolloOptions']({
       token: 't',
     } as unknown as ResourceNodeContext);
     expect(httpLinkMock.create).toHaveBeenCalledWith({});
@@ -101,7 +105,7 @@ describe('ApolloFactory', () => {
       'http://example.com/graphql',
     );
 
-    (factory as any).createApolloOptions(nodeContext, false);
+    factory['createApolloOptions'](nodeContext, false);
 
     expect(createClient).toHaveBeenCalledTimes(1);
     const clientOptions = createClientMock.mock.calls[0][0] as {
@@ -135,7 +139,7 @@ describe('ApolloFactory', () => {
 
     // client created BEFORE any token exists (the sticky-401 scenario)
     const nodeContext = { token: undefined } as unknown as ResourceNodeContext;
-    (factory as any).createApolloOptions(nodeContext, false);
+    factory['createApolloOptions'](nodeContext, false);
     const clientOptions = createClientMock.mock.calls[0][0] as unknown as {
       headers: () => Record<string, string>;
     };
@@ -165,7 +169,7 @@ describe('ApolloFactory', () => {
     const nodeContext = {
       token: 'context-token',
     } as unknown as ResourceNodeContext;
-    (factory as any).createApolloOptions(nodeContext, false);
+    factory['createApolloOptions'](nodeContext, false);
     const clientOptions = createClientMock.mock.calls[0][0] as unknown as {
       headers: () => Record<string, string>;
     };
@@ -183,7 +187,7 @@ describe('ApolloFactory', () => {
       mockedCreateClient.mockReturnValue({
         subscribe: vi.fn().mockReturnValue(() => void 0),
       } as unknown as ReturnType<typeof createClient>);
-      (factory as any).createApolloOptions(nodeContext, false);
+      factory['createApolloOptions'](nodeContext, false);
       return (
         mockedCreateClient.mock.calls[0][0] as unknown as {
           headers: () => Record<string, string>;
@@ -198,7 +202,7 @@ describe('ApolloFactory', () => {
       authServiceMock.getToken.mockReturnValue(undefined);
       luigiCoreServiceMock.getAuthData.mockReturnValue({
         idToken: 'store-token',
-      });
+      } as AuthData);
       const headers = sseHeaders({
         token: undefined,
       } as unknown as ResourceNodeContext);
@@ -209,7 +213,7 @@ describe('ApolloFactory', () => {
       authServiceMock.getToken.mockReturnValue('live-token');
       luigiCoreServiceMock.getAuthData.mockReturnValue({
         idToken: 'store-token',
-      });
+      } as AuthData);
       const headers = sseHeaders({
         token: 'context-token',
       } as unknown as ResourceNodeContext);
@@ -222,7 +226,7 @@ describe('ApolloFactory', () => {
       authServiceMock.getToken.mockReturnValue(undefined);
       luigiCoreServiceMock.getAuthData.mockReturnValue({
         idToken: 'store-token',
-      });
+      } as AuthData);
       const headers = sseHeaders({
         token: 'stale-context-token',
       } as unknown as ResourceNodeContext);
@@ -255,9 +259,10 @@ describe('ApolloFactory', () => {
       const seenAuthHeaders: (string | null)[] = [];
       let attempts = 0;
       const link = new ApolloLink((operation) => {
-        return new Observable((observer: any) => {
+        return new Observable<ApolloLink.Result>((observer) => {
           attempts++;
-          const headers = operation.getContext().headers as any;
+          const headers = operation.getContext()['headers'] as
+            { get?: (name: string) => string | null } | undefined;
           seenAuthHeaders.push(headers?.get?.('Authorization') ?? null);
           if (attempts <= failures) {
             observer.error(error);
@@ -279,13 +284,9 @@ describe('ApolloFactory', () => {
         error: undefined as unknown,
         complete: false,
       };
-      (
-        execute(
-          link,
-          { query: parse('query Q { x }') } as any,
-          { client: {} } as any,
-        ) as any
-      ).subscribe({
+      execute(link, { query: parse('query Q { x }') }, {
+        client: {},
+      } as ApolloLink.ExecuteContext).subscribe({
         next: (value: unknown) => (result.data = value),
         error: (err: unknown) => (result.error = err),
         complete: () => (result.complete = true),
@@ -304,12 +305,12 @@ describe('ApolloFactory', () => {
       // token exists (Bearer undefined -> 401), the retry picks up the live
       // token and succeeds
       const flaky = makeFlakyHttpLink(1, { status: 401 });
-      httpLinkMock.create.mockReturnValue(flaky.link);
+      httpLinkMock.create.mockReturnValue(flaky.link as HttpLinkHandler);
       authServiceMock.getToken
         .mockReturnValueOnce(undefined)
         .mockReturnValue('fresh-token');
 
-      const options = (factory as any).createApolloOptions({
+      const options = factory['createApolloOptions']({
         token: undefined,
       } as unknown as ResourceNodeContext);
       const result = await runQuery(options.link);
@@ -328,12 +329,12 @@ describe('ApolloFactory', () => {
       // boot race sub-case: the first request can fire while the boot
       // refresh is still in flight — an instant retry would lose again
       const flaky = makeFlakyHttpLink(1, { status: 401 });
-      httpLinkMock.create.mockReturnValue(flaky.link);
+      httpLinkMock.create.mockReturnValue(flaky.link as HttpLinkHandler);
       authServiceMock.getToken
         .mockReturnValueOnce(undefined)
         .mockReturnValue('late-token');
 
-      const options = (factory as any).createApolloOptions({
+      const options = factory['createApolloOptions']({
         token: undefined,
       } as unknown as ResourceNodeContext);
       const result = startQuery(options.link);
@@ -352,9 +353,9 @@ describe('ApolloFactory', () => {
 
     it('does not retry non-401 errors', async () => {
       const flaky = makeFlakyHttpLink(1, { status: 500 });
-      httpLinkMock.create.mockReturnValue(flaky.link);
+      httpLinkMock.create.mockReturnValue(flaky.link as HttpLinkHandler);
 
-      const options = (factory as any).createApolloOptions({
+      const options = factory['createApolloOptions']({
         token: 't',
       } as unknown as ResourceNodeContext);
       const result = await runQuery(options.link);
@@ -365,9 +366,9 @@ describe('ApolloFactory', () => {
 
     it('surfaces the error when the retry also gets 401', async () => {
       const flaky = makeFlakyHttpLink(2, { status: 401 });
-      httpLinkMock.create.mockReturnValue(flaky.link);
+      httpLinkMock.create.mockReturnValue(flaky.link as HttpLinkHandler);
 
-      const options = (factory as any).createApolloOptions({
+      const options = factory['createApolloOptions']({
         token: 't',
       } as unknown as ResourceNodeContext);
       const result = await runQuery(options.link);
@@ -378,9 +379,9 @@ describe('ApolloFactory', () => {
 
     it('recognizes a 401 wrapped as networkError', async () => {
       const flaky = makeFlakyHttpLink(1, { networkError: { status: 401 } });
-      httpLinkMock.create.mockReturnValue(flaky.link);
+      httpLinkMock.create.mockReturnValue(flaky.link as HttpLinkHandler);
 
-      const options = (factory as any).createApolloOptions({
+      const options = factory['createApolloOptions']({
         token: 't',
       } as unknown as ResourceNodeContext);
       const result = await runQuery(options.link);
@@ -406,7 +407,7 @@ describe('ApolloFactory', () => {
     } as unknown as ResourceNodeContext;
     gatewayServiceMock.getGatewayUrl.mockReturnValue('http://gw/graphql');
 
-    (factory as any).createApolloOptions(nodeContext, true);
+    factory['createApolloOptions'](nodeContext, true);
 
     const clientOptions = createClientMock.mock.calls.at(-1)?.[0] as {
       url: () => string;
@@ -420,7 +421,12 @@ describe('ApolloFactory', () => {
 
   it('should pass readFromParentKcpPath from apollo() to options builder', () => {
     const nodeContext = { token: 'x' } as unknown as ResourceNodeContext;
-    const spy = vi.spyOn<any, any>(factory as any, 'createApolloOptions');
+    const spy = vi.spyOn(
+      factory as unknown as {
+        createApolloOptions: ApolloFactory['createApolloOptions'];
+      },
+      'createApolloOptions',
+    );
     factory.apollo(nodeContext, true);
     expect(spy).toHaveBeenCalledWith(nodeContext, true);
   });
@@ -433,7 +439,7 @@ describe('ApolloFactory', () => {
   });
 
   it('should compose a valid ApolloLink chain', () => {
-    const options = (factory as any).createApolloOptions({
+    const options = factory['createApolloOptions']({
       token: 't',
     } as unknown as ResourceNodeContext);
     expect(options.link).toBeInstanceOf(ApolloLink);
@@ -442,7 +448,7 @@ describe('ApolloFactory', () => {
 
   it('should not eagerly resolve gateway URL during options creation', () => {
     gatewayServiceMock.getGatewayUrl.mockClear();
-    (factory as any).createApolloOptions({
+    factory['createApolloOptions']({
       token: 't',
     } as unknown as ResourceNodeContext);
     expect(gatewayServiceMock.getGatewayUrl).not.toHaveBeenCalled();
@@ -450,22 +456,23 @@ describe('ApolloFactory', () => {
 
   it('routes query operations without errors', () => {
     const httpReturnLink = new ApolloLink(
-      () => ({ subscribe: vi.fn() }) as any,
+      () =>
+        ({
+          subscribe: vi.fn(),
+        }) as unknown as ReturnType<ApolloLink.RequestHandler>,
     );
-    httpLinkMock.create.mockReturnValue(httpReturnLink as any);
+    httpLinkMock.create.mockReturnValue(httpReturnLink as HttpLinkHandler);
 
     const nodeContext = {
       token: 't',
       portalContext: { crdGatewayApiUrl: 'http://x/:kcp/graphql' },
     } as unknown as ResourceNodeContext;
 
-    const options = (factory as any).createApolloOptions(nodeContext, false);
+    const options = factory['createApolloOptions'](nodeContext, false);
     const queryDoc = parse('query Q { x }');
-    const obs = execute(
-      options.link,
-      { query: queryDoc } as any,
-      { client: {} } as any,
-    ) as any;
+    const obs = execute(options.link, { query: queryDoc }, {
+      client: {},
+    } as ApolloLink.ExecuteContext);
     expect(obs).toBeTruthy();
     expect(typeof obs.subscribe).toBe('function');
     expect(() => obs.subscribe({})).not.toThrow();
@@ -485,13 +492,11 @@ describe('ApolloFactory', () => {
       portalContext: { crdGatewayApiUrl: 'http://x/:kcp/graphql' },
     } as unknown as ResourceNodeContext;
 
-    const options = (factory as any).createApolloOptions(nodeContext, false);
+    const options = factory['createApolloOptions'](nodeContext, false);
     const subDoc = parse('subscription S { x }');
-    const obs = execute(
-      options.link,
-      { query: subDoc } as any,
-      { client: {} } as any,
-    ) as any;
+    const obs = execute(options.link, { query: subDoc }, {
+      client: {},
+    } as ApolloLink.ExecuteContext);
     expect(obs).toBeTruthy();
     expect(typeof obs.subscribe).toBe('function');
     expect(() => obs.subscribe({})).not.toThrow();

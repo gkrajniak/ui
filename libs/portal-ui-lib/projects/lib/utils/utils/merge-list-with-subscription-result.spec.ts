@@ -17,7 +17,7 @@ describe('mergeListWithSubscriptionResult', () => {
     getItemKey: (item) => item.name,
     mapSubscriptionObjectToItem: (object) => ({
       name: object.metadata?.name,
-      value: object.spec?.value,
+      value: object.spec?.['value'] as string | undefined,
     }),
   };
 

@@ -149,7 +149,7 @@ describe('CustomRoutingConfigServiceImpl', () => {
     it('should redirect to error/404 when envConfig.baseDomain is undefined', async () => {
       service['envConfig'] = {
         ...mockClientEnvironment,
-        baseDomain: undefined as any,
+        baseDomain: undefined,
       };
 
       Object.defineProperty(window, 'location', {
@@ -243,9 +243,7 @@ describe('CustomRoutingConfigServiceImpl', () => {
         writable: true,
       });
 
-      try {
-        await service.getEnvConfig();
-      } catch (error) {}
+      await service.getEnvConfig().catch(() => undefined);
 
       const config = service.getRoutingConfig();
       const result = await config.pageNotFoundHandler();

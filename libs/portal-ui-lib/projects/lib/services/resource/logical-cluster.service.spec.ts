@@ -6,13 +6,13 @@ import {
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import { firstValueFrom, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
+import { Mock, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-describe(LogicalClusterService, () => {
+describe('LogicalClusterService', () => {
   let service: LogicalClusterService;
-  let mockApollo: any;
-  let mockApolloFactory: any;
+  let mockApollo: { query: Mock };
+  let mockApolloFactory: ApolloFactory;
   let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe(LogicalClusterService, () => {
     mockApollo = mock();
     mockApolloFactory = {
       apollo: vi.fn().mockReturnValue(mockApollo),
-    };
+    } as unknown as ApolloFactory;
 
     TestBed.configureTestingModule({
       providers: [
@@ -53,13 +53,13 @@ describe(LogicalClusterService, () => {
       const navigateMock = vi.fn();
       mockLuigiCoreService.navigation.mockReturnValue({
         navigate: navigateMock,
-      } as any);
+      });
 
       const response = await firstValueFrom(
         service.read({
           portalContext: { crdGatewayApiUrl: 'http://gw/graphql' },
           token: 't',
-        } as any),
+        }),
       );
 
       expect(response).toEqual(logicalCluster);
@@ -69,14 +69,14 @@ describe(LogicalClusterService, () => {
     it('should rethrow Apollo query error', async () => {
       const error = new Error('fail');
       mockApollo.query.mockReturnValue(throwError(() => error));
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
       await expect(
         firstValueFrom(
           service.read({
             portalContext: { crdGatewayApiUrl: 'http://gw/graphql' },
             token: 't',
-          } as any),
+          }),
         ),
       ).rejects.toThrow(error);
     });

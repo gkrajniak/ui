@@ -1,9 +1,12 @@
+import { LogicalCluster } from '../models/models';
 import { OrganizationReadyService } from './org-ready.service';
 import { TestBed } from '@angular/core/testing';
 import {
   AuthService,
+  ClientEnvironment,
   ConfigService,
   EnvConfigService,
+  PortalConfig,
 } from '@openmfp/portal-ui-lib';
 import { LogicalClusterService } from '@platform-mesh/portal-ui-lib/services';
 import { Subject, of, throwError } from 'rxjs';
@@ -27,11 +30,11 @@ describe('OrganizationReadyService', () => {
 
     mockConfigService.getPortalConfig.mockResolvedValue({
       portalContext: { crdGatewayApiUrl: 'http://crd-gateway' },
-    } as any);
+    } as unknown as PortalConfig);
 
     mockEnvConfigService.getEnvConfig.mockResolvedValue({
       idpName: 'account-1',
-    } as any);
+    } as ClientEnvironment);
 
     mockAuthService.getToken.mockReturnValue('token-1');
 
@@ -91,16 +94,16 @@ describe('OrganizationReadyService', () => {
   });
 
   it('shares one read between concurrent checks', async () => {
-    const logicalCluster$ = new Subject<any>();
+    const logicalCluster$ = new Subject<LogicalCluster>();
     mockLogicalClusterService.read.mockReturnValueOnce(logicalCluster$);
 
     const checks = Promise.all([
       service.isOrganizationReady(),
       service.isOrganizationReady(),
     ]);
-    await vi.waitFor(() =>
-      expect(mockLogicalClusterService.read).toHaveBeenCalled(),
-    );
+    await vi.waitFor(() => {
+      expect(mockLogicalClusterService.read).toHaveBeenCalled();
+    });
     logicalCluster$.next({ status: { phase: 'Ready' } });
 
     expect(await checks).toEqual([true, true]);
@@ -110,7 +113,7 @@ describe('OrganizationReadyService', () => {
   it('reports ready without reading when the env idpName is welcome', async () => {
     mockEnvConfigService.getEnvConfig.mockResolvedValueOnce({
       idpName: 'welcome',
-    } as any);
+    } as ClientEnvironment);
 
     expect(await service.isOrganizationReady()).toBe(true);
 
@@ -118,7 +121,9 @@ describe('OrganizationReadyService', () => {
   });
 
   it('logs a failed read, reports ready and reads again on the next check', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const error = new Error('API error');
     mockLogicalClusterService.read
       .mockReturnValueOnce(throwError(() => error))

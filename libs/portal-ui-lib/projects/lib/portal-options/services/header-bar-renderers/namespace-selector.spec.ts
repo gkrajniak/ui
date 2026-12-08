@@ -12,8 +12,8 @@ describe('createNamespaceSelector', () => {
   let onSelect: Mock<(value: string) => void>;
   let selector: NamespaceSelector;
   let button: HTMLElement;
-  let popover: any;
-  let search: any;
+  let popover: HTMLElement & { open: boolean };
+  let search: HTMLInputElement;
 
   const option = (value: string) =>
     selector.element.querySelector<HTMLElement>(
@@ -34,9 +34,9 @@ describe('createNamespaceSelector', () => {
     vi.stubGlobal(
       'IntersectionObserver',
       class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
       },
     );
     onSelect = vi.fn();
@@ -44,8 +44,10 @@ describe('createNamespaceSelector', () => {
     button = selector.element.querySelector(
       '[data-testid="namespace-selection-combobox"]',
     )!;
-    popover = selector.element.querySelector('ui5-popover');
-    search = selector.element.querySelector('ui5-input');
+    popover = selector.element.querySelector('ui5-popover') as HTMLElement & {
+      open: boolean;
+    };
+    search = selector.element.querySelector('ui5-input') as HTMLInputElement;
   });
 
   afterEach(() => {

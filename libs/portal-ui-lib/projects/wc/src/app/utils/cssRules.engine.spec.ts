@@ -3,6 +3,7 @@ import {
   evaluateCssRules,
   parseStringValue,
 } from './cssRules.engine';
+import { RuleCondition } from '@openmfp/ngx';
 import { CssRule } from '@platform-mesh/portal-ui-lib/models/models';
 
 describe('cssRules.engine', () => {
@@ -92,7 +93,7 @@ describe('cssRules.engine', () => {
 
     it('returns false for unsupported conditions', () => {
       const rule: CssRule = {
-        if: { condition: 'unknown' as any, value: 'x' },
+        if: { condition: 'unknown' as RuleCondition, value: 'x' },
         styles: {},
       };
 

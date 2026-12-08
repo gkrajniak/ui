@@ -1,7 +1,7 @@
 import { HeaderBarConfigServiceImpl } from './header-bar-config.service';
 import { NamespaceSelectionRendererService } from './header-bar-renderers/namespace-selection-renderer.service';
 import { TestBed } from '@angular/core/testing';
-import { ConfigService } from '@openmfp/portal-ui-lib';
+import { ConfigService, PortalConfig } from '@openmfp/portal-ui-lib';
 import { MockedObject } from 'vitest';
 
 describe('HeaderBarConfigServiceImpl', () => {
@@ -15,7 +15,7 @@ describe('HeaderBarConfigServiceImpl', () => {
     };
     const namespaceSelectionRendererServiceMock = {
       create: vi.fn().mockReturnValue(() => document.createElement('div')),
-    } as any;
+    } as unknown as NamespaceSelectionRendererService;
 
     TestBed.configureTestingModule({
       providers: [
@@ -38,7 +38,7 @@ describe('HeaderBarConfigServiceImpl', () => {
   });
 
   it('should provide default header bar config and set renderers', async () => {
-    const portalConfig = { portalContext: {} } as any;
+    const portalConfig = { portalContext: {} } as PortalConfig;
     mockConfigService.getPortalConfig.mockResolvedValue(portalConfig);
 
     const cfg = await service.getConfig();

@@ -37,7 +37,7 @@ function makeDeps(
 describe('resolveFieldDynamicValuesResult', () => {
   it('returns blocked when the field has no dynamicValuesDefinition', async () => {
     const deps = makeDeps();
-    const field: PlatformMeshFieldDefinition = { property: 'x' } as any;
+    const field: PlatformMeshFieldDefinition = { property: 'x' };
     const result = await resolveFieldDynamicValuesResult(
       field,
       baseContext,
@@ -142,7 +142,9 @@ describe('resolveFieldDynamicValuesResult', () => {
     const deps = makeDeps({
       getNamespace: vi.fn().mockReturnValue(undefined),
     });
-    const ctx = { resourceDefinition: baseContext.resourceDefinition } as any;
+    const ctx = {
+      resourceDefinition: baseContext.resourceDefinition,
+    } as ResourceNodeContext;
     const field = {
       dynamicValuesDefinition: {
         operation: 'v1.Secrets.items',

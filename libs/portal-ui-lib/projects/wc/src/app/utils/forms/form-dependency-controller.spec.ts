@@ -67,7 +67,9 @@ describe('FormDependencyController', () => {
       clear: true,
       pending: true,
     });
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalled());
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalled();
+    });
     expect(resolve.mock.calls[0][1]).toEqual({
       namespace: 'staging',
       region: 'us',
@@ -75,14 +77,14 @@ describe('FormDependencyController', () => {
     });
 
     request.resolve({ kind: 'ready', values: ['new'] });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith({
         name: 'secret',
         values: ['new'],
         clear: false,
         pending: false,
-      }),
-    );
+      });
+    });
   });
 
   it('keeps only the latest answer across an A→B→A change', async () => {
@@ -101,16 +103,18 @@ describe('FormDependencyController', () => {
     for (const value of ['A', 'B', 'A']) {
       controller.handleChange({ fieldProperty: 'namespace', value });
     }
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(3);
+    });
     requests[2].resolve({ kind: 'ready', values: ['latest'] });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith(
         expect.objectContaining({
           values: ['latest'],
           clear: false,
         }),
-      ),
-    );
+      );
+    });
     requests[0].resolve({ kind: 'ready', values: ['stale-a'] });
     requests[1].resolve({ kind: 'ready', values: ['stale-b'] });
     await Promise.resolve();
@@ -143,16 +147,18 @@ describe('FormDependencyController', () => {
       formValues: { namespace: 'staging', region: 'us' },
     });
     controller.handleChange({ fieldProperty: 'region', value: 'us' });
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(2);
+    });
     first.resolve({ kind: 'ready', values: ['secret-us'] });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith(
         expect.objectContaining({
           name: 'secret',
           pending: true,
         }),
-      ),
-    );
+      );
+    });
     controller.handleChange({ fieldProperty: 'namespace', value: '' });
     expect(apply).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -163,15 +169,15 @@ describe('FormDependencyController', () => {
       }),
     );
     second.resolve({ kind: 'ready', values: ['zone-us'] });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith(
         expect.objectContaining({
           name: 'zone',
           values: ['zone-us'],
           pending: false,
         }),
-      ),
-    );
+      );
+    });
   });
 
   it('drops previous-session results and reports a current request failure', async () => {
@@ -186,20 +192,24 @@ describe('FormDependencyController', () => {
     const fields = [field('namespace'), field('secret', ['namespace'])];
     const firstGeneration = controller.begin(fields, { namespace: 'prod' });
     controller.handleChange({ fieldProperty: 'namespace', value: 'staging' });
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(1);
+    });
     controller.end();
     const nextGeneration = controller.begin(fields, { namespace: 'prod' });
     expect(controller.isCurrent(firstGeneration)).toBe(false);
     expect(controller.isCurrent(nextGeneration)).toBe(true);
     controller.handleChange({ fieldProperty: 'namespace', value: 'staging' });
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(2);
+    });
     old.resolve({ kind: 'ready', values: ['old'] });
     await Promise.resolve();
     expect(apply.mock.calls.filter(([update]) => !update.clear)).toHaveLength(
       0,
     );
     current.reject(new Error('query failed'));
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith(
         expect.objectContaining({
           name: 'secret',
@@ -207,8 +217,8 @@ describe('FormDependencyController', () => {
           pending: false,
           clear: false,
         }),
-      ),
-    );
+      );
+    });
   });
 
   it('rejects duplicate, self and transitive dependencies', () => {
@@ -243,15 +253,17 @@ describe('FormDependencyController', () => {
       {},
     );
     controller.handleChange({ fieldProperty: 'region', value: 'eu' });
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalled());
+    await vi.waitFor(() => {
+      expect(resolve).toHaveBeenCalled();
+    });
     expect(resolve.mock.calls[0][1]).toEqual({ region: 'eu', secret: '' });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(apply).toHaveBeenLastCalledWith({
         name: 'secret',
         values: ['new'],
         clear: false,
         pending: false,
-      }),
-    );
+      });
+    });
   });
 });

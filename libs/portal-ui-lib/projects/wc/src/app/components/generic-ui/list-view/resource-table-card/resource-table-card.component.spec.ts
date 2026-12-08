@@ -1,8 +1,16 @@
 import { InstancePermissionsStore } from '../../store/instance-permissions-store.service';
 import { ResourceTableCard } from './resource-table-card.component';
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  InputSignal,
+  WritableSignal,
+  signal,
+} from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
+import { DeclarativeTableCard, FormFieldDefinition } from '@openmfp/ngx';
+import {
+  Resource,
   ResourceDefinition,
   ResourceListResult,
   ResourceSubscriptionResult,
@@ -10,10 +18,11 @@ import {
 import {
   ErrorHandlerService,
   InstancePermissionsService,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import * as utils from '@platform-mesh/portal-ui-lib/utils';
-import { Subject, of, throwError } from 'rxjs';
+import { Subject, Subscription, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -38,7 +47,7 @@ describe('ResourceTableCard', () => {
         },
         ...overrides,
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
   const makeLuigiClient = (navSpy = vi.fn(), addCoreSearchParams = vi.fn()) =>
     (() => ({
@@ -46,7 +55,7 @@ describe('ResourceTableCard', () => {
       uxManager: () => ({ showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
       addCoreSearchParams,
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
   beforeEach(() => {
     mockResourceService = mock();
@@ -105,7 +114,7 @@ describe('ResourceTableCard', () => {
   it.each([false, true])(
     'reports invalid form configuration without an unhandled rejection (edit=%s)',
     async (editMode) => {
-      (component.context as any).set(
+      (component.context as unknown as WritableSignal<unknown>).set(
         makeContext({
           ui: {
             listView: { fields: [] },
@@ -120,10 +129,10 @@ describe('ResourceTableCard', () => {
       );
       const closeCreateDialog = vi.fn();
       const closeEditDialog = vi.fn();
-      (component as any).tableCard = () => ({
+      component.tableCard = signal({
         closeCreateDialog,
         closeEditDialog,
-      });
+      } as unknown as DeclarativeTableCard<Resource>);
       const config = editMode
         ? component.config().editResourceFormConfig!({
             metadata: { name: 'resource' },
@@ -192,7 +201,7 @@ describe('ResourceTableCard', () => {
         readyCondition,
         ui: { listView: { fields: [{ property: 'metadata.name' }] } },
       } as ResourceDefinition,
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = makeLuigiClient();
 
     const expectedContext = newComponent.context();
@@ -227,7 +236,7 @@ describe('ResourceTableCard', () => {
         scope: 'Namespaced',
         ui: { listView: { fields: [{ property: 'metadata.name' }] } },
       } as ResourceDefinition,
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = makeLuigiClient();
 
     newFixture.detectChanges();
@@ -251,7 +260,7 @@ describe('ResourceTableCard', () => {
 
       newComponent.navigateToResource({
         metadata: { name: 'res1', namespace: 'test-namespace' },
-      } as any);
+      });
 
       expect(addCoreSearchParams).toHaveBeenCalledWith(
         { namespace: 'test-namespace' },
@@ -271,7 +280,7 @@ describe('ResourceTableCard', () => {
 
       component.navigateToResource({
         metadata: { name: 'res1', namespace: 'test-namespace' },
-      } as any);
+      });
 
       expect(addCoreSearchParams).toHaveBeenCalledWith(
         { namespace: undefined },
@@ -299,7 +308,7 @@ describe('ResourceTableCard', () => {
       component.navigateToResource({
         accountName: 'alert-notification-service',
         metadata: { name: 'alert-notification-service' },
-      } as any);
+      });
 
       expect(navSpy).toHaveBeenCalledWith(
         '/workspaces/alert-notification-service/components/alert-notification-service',
@@ -315,7 +324,7 @@ describe('ResourceTableCard', () => {
       });
       component.LuigiClient = makeLuigiClient(navSpy);
 
-      component.navigateToResource({ metadata: { name: 'res1' } } as any);
+      component.navigateToResource({ metadata: { name: 'res1' } });
 
       expect(navSpy).toHaveBeenCalledWith('/workspaces/res1');
     });
@@ -325,7 +334,7 @@ describe('ResourceTableCard', () => {
       component.context = makeContext({ ui: { listView: { fields: [] } } });
       component.LuigiClient = makeLuigiClient(navSpy);
 
-      component.navigateToResource({ metadata: { name: 'res1' } } as any);
+      component.navigateToResource({ metadata: { name: 'res1' } });
 
       expect(navSpy).not.toHaveBeenCalled();
     });
@@ -338,10 +347,10 @@ describe('ResourceTableCard', () => {
           entity: 'Cluster',
           apiGroup: 'core_k8s_io',
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       component.LuigiClient = makeLuigiClient(navSpy);
 
-      component.navigateToResource({ metadata: { name: 'res1' } } as any);
+      component.navigateToResource({ metadata: { name: 'res1' } });
 
       expect(navSpy).not.toHaveBeenCalled();
     });
@@ -351,11 +360,11 @@ describe('ResourceTableCard', () => {
       component.LuigiClient = (() => ({
         linkManager: () => ({ navigate: vi.fn() }),
         uxManager: () => ({ showAlert: showAlertSpy }),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
-      expect(() =>
-        component.navigateToResource({ metadata: {} } as any),
-      ).toThrow('Resource name is not defined');
+      expect(() => {
+        component.navigateToResource({ metadata: {} } as Resource);
+      }).toThrow('Resource name is not defined');
       expect(showAlertSpy).toHaveBeenCalledWith({
         text: 'Resource name is not defined',
         type: 'error',
@@ -367,13 +376,13 @@ describe('ResourceTableCard', () => {
     it('should delegate non-delete button actions to executeButtonAction', () => {
       // executeAction now always calls executeButtonAction - delete is handled
       // by DeclarativeTableCard via deleteResourceConfirmationConfig, not here
-      const resource = { metadata: { name: 'test' } } as any;
+      const resource = { metadata: { name: 'test' } } as Resource;
       const event = {
         stopPropagation: vi.fn(),
       } as unknown as MouseEvent;
 
       // A non-delete action (e.g. navigate) should not throw
-      expect(() =>
+      expect(() => {
         component.executeAction({
           event,
           resource,
@@ -384,17 +393,19 @@ describe('ResourceTableCard', () => {
               buttonSettings: { action: 'navigate' },
             },
           },
-        }),
-      ).not.toThrow();
+        });
+      }).not.toThrow();
     });
 
     it('should delete the resource and close the dialog via tableCard', () => {
-      const resource = { metadata: { name: 'test' } } as any;
+      const resource = { metadata: { name: 'test' } } as Resource;
       const closeDeleteDialog = vi.fn();
-      mockResourceService.delete.mockReturnValue(of(resource));
-      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+      mockResourceService.delete.mockReturnValue(
+        of(resource) as unknown as ReturnType<ResourceService['delete']>,
+      );
+      component.tableCard = signal({
         closeDeleteDialog,
-      }));
+      } as unknown as DeclarativeTableCard<Resource>);
 
       component.delete(resource);
 
@@ -407,7 +418,7 @@ describe('ResourceTableCard', () => {
     });
 
     it('should handle delete errors', () => {
-      const resource = { metadata: { name: 'test' } } as any;
+      const resource = { metadata: { name: 'test' } } as Resource;
       const error = new Error('delete failed');
       mockResourceService.delete.mockReturnValue(throwError(() => error));
 
@@ -420,7 +431,7 @@ describe('ResourceTableCard', () => {
       const deleteConfig = component.config().deleteResourceConfirmationConfig!(
         {
           metadata: { name: 'My-Cluster' },
-        } as any,
+        },
       );
 
       // name is lower-cased and used as the confirmation text
@@ -437,7 +448,7 @@ describe('ResourceTableCard', () => {
       const deleteConfig = component.config().deleteResourceConfirmationConfig!(
         {
           metadata: {},
-        } as any,
+        } as Resource,
       );
 
       expect(deleteConfig.title).toBe('Delete ');
@@ -458,7 +469,7 @@ describe('ResourceTableCard', () => {
         { metadata: { name: 'res3' } },
         { metadata: { name: 'res4' } },
         { metadata: { name: 'res5' } },
-      ] as any);
+      ]);
       component.remainingItemCount.set(10);
 
       component.onLimitChange(3);
@@ -486,7 +497,7 @@ describe('ResourceTableCard', () => {
       component.resources.set([
         { metadata: { name: 'res1' } },
         { metadata: { name: 'res2' } },
-      ] as any);
+      ]);
       component.remainingItemCount.set(8);
       expect(component.totalItemsCount()).toBe(10);
     });
@@ -507,7 +518,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(newComponent.hasUiCreateViewFields()).toBe(true);
@@ -535,7 +546,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
 
@@ -545,7 +556,9 @@ describe('ResourceTableCard', () => {
       // options on demand rather than prefetching them on render).
       expect(typeof formConfig!.fields).toBe('function');
 
-      const resolved = await (formConfig!.fields as () => Promise<any[]>)();
+      const resolved = await (
+        formConfig!.fields as () => Promise<FormFieldDefinition[]>
+      )();
       expect(resolved[0].name).toBe('metadata.name');
       expect(resolved[0].label).toBe('Name');
       expect(resolved[0].required).toBe(true);
@@ -560,9 +573,9 @@ describe('ResourceTableCard', () => {
         .fn()
         .mockReturnValue(of({ metadata: { name: 'new' } }));
       const mockCloseDialog = vi.fn();
-      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+      component.tableCard = signal({
         closeCreateDialog: mockCloseDialog,
-      }));
+      } as unknown as DeclarativeTableCard<Resource>);
       component.onCreateSubmit({ metadata: { name: 'new' } });
       expect(mockResourceService.create).toHaveBeenCalled();
     });
@@ -582,13 +595,14 @@ describe('ResourceTableCard', () => {
       const error = new Error('list failed');
       mockResourceService.list.mockReturnValue(throwError(() => error));
 
-      const result = await (component as any).resolveDynamicValuesResult(
+      const result = await component['resolveDynamicValuesResult'](
         {
           dynamicValuesDefinition: {
             operation: 'v1.Namespaces.items',
             gqlQuery:
               'query { v1 { Namespaces { items { metadata { name } } } } }',
             value: 'metadata.name',
+            key: 'metadata.name',
           },
         },
         {},
@@ -602,9 +616,9 @@ describe('ResourceTableCard', () => {
       mockResourceService.create = vi
         .fn()
         .mockReturnValue(of({ metadata: { name: 'new' } }));
-      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+      component.tableCard = signal({
         closeCreateDialog: vi.fn(),
-      }));
+      } as unknown as DeclarativeTableCard<Resource>);
       component.onCreateFieldChange({
         fieldProperty: 'metadata.name',
         value: 'bad value!!',
@@ -650,7 +664,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
     it('should not add a metadata.namespace field when a namespace is already resolved', () => {
       mockResourceService.getNamespace.mockReturnValue('default');
@@ -683,10 +697,10 @@ describe('ResourceTableCard', () => {
         contextOverrides: object = {},
       ) => {
         mockResourceService.getNamespace.mockImplementation(
-          (context: any) => context.namespaceId,
+          (context) => context.namespaceId,
         );
         mockResourceService.list.mockImplementation(
-          (_operation: string, fieldsOrQuery: any) =>
+          (_operation: string, fieldsOrQuery: unknown) =>
             typeof fieldsOrQuery === 'string'
               ? of([{ metadata: { name: 'llm-credentials' } }])
               : of({ items: [], resourceVersion: '1' }),
@@ -722,16 +736,16 @@ describe('ResourceTableCard', () => {
             },
           },
           ...contextOverrides,
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
         newComponent.LuigiClient = (() => ({
           linkManager: () => ({ navigate: vi.fn() }),
           uxManager: () => ({ showAlert: vi.fn() }),
           getNodeParams: vi.fn(),
           getPathParams: vi.fn(() => pathParams),
-        })) as any;
-        vi.spyOn(newComponent as any, 'tableCard', 'get').mockReturnValue(
-          () => ({ closeCreateDialog: vi.fn() }),
-        );
+        })) as unknown as InputSignal<LuigiClient>;
+        newComponent.tableCard = signal({
+          closeCreateDialog: vi.fn(),
+        } as unknown as DeclarativeTableCard<Resource>);
         newFixture.detectChanges();
         return { newComponent };
       };
@@ -739,7 +753,7 @@ describe('ResourceTableCard', () => {
       const openCreate = (component: ResourceTableCard) =>
         (
           component.config().createResourceFormConfig!.fields as () => Promise<
-            any[]
+            FormFieldDefinition[]
           >
         )();
 
@@ -764,9 +778,9 @@ describe('ResourceTableCard', () => {
         ).toEqual(['llm-credentials']);
         expect(secretQueryCalls()).toHaveLength(1);
         expect(secretQueryCalls()[0][2].namespaceId).toBe('default');
-        expect(
-          (mockResourceService.create as any).mock.calls[0][2].namespaceId,
-        ).toBe('default');
+        expect(mockResourceService.create.mock.calls[0][2].namespaceId).toBe(
+          'default',
+        );
       });
 
       it('lets a concrete namespace selection win over the route', async () => {
@@ -779,9 +793,9 @@ describe('ResourceTableCard', () => {
         newComponent.onCreateSubmit({ metadata: { name: 'chat' } });
 
         expect(secretQueryCalls()[0][2].namespaceId).toBe('team-b');
-        expect(
-          (mockResourceService.create as any).mock.calls[0][2].namespaceId,
-        ).toBe('team-b');
+        expect(mockResourceService.create.mock.calls[0][2].namespaceId).toBe(
+          'team-b',
+        );
       });
 
       it('skips a query that requires $namespace when no namespace resolves', async () => {
@@ -821,10 +835,10 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
-      await newComponent.onCreateFieldChange({
+      newComponent.onCreateFieldChange({
         fieldProperty: 'spec.type',
         value: '',
       });
@@ -836,64 +850,6 @@ describe('ResourceTableCard', () => {
     describe('B5: onFieldChange hook and resolveDynamicValues (formValues-aware)', () => {
       const depQuery =
         'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
-
-      const makeDepComponent = (pathParams?: Record<string, string>) => {
-        mockResourceService.getNamespace.mockImplementation(
-          (context: any) => context.namespaceId,
-        );
-        // dynamic-values calls return resources; list calls return ResourceListResult
-        mockResourceService.list.mockImplementation(
-          (_op: string, fieldsOrQuery: any) =>
-            typeof fieldsOrQuery === 'string'
-              ? of([{ metadata: { name: 'secret-a' } }])
-              : of({ items: [], resourceVersion: '1' }),
-        );
-
-        const newFixture = TestBed.createComponent(ResourceTableCard);
-        const newComponent = newFixture.componentInstance;
-        newComponent.context = signal({
-          namespaceId: 'ns-from-context',
-          resourceDefinition: {
-            entityCollection: 'ChatUIInstances',
-            entity: 'ChatUIInstance',
-            apiGroup: 'ui_privatellms_msp',
-            version: 'v1alpha1',
-            scope: 'Namespaced',
-            ui: {
-              createView: {
-                fields: [
-                  { property: 'metadata.name', required: true },
-                  {
-                    property: 'spec.secretRef',
-                    required: true,
-                    dynamicValuesDefinition: {
-                      operation: 'v1.Secrets.items',
-                      gqlQuery: depQuery,
-                      value: 'metadata.name',
-                      key: 'metadata.name',
-                      gqlQueryVariables: {
-                        namespace: '{form.metadata.namespace}',
-                      },
-                    },
-                  },
-                ],
-              },
-              listView: { fields: [] },
-            },
-          },
-        }) as any;
-        newComponent.LuigiClient = (() => ({
-          linkManager: () => ({ navigate: vi.fn() }),
-          uxManager: () => ({ showAlert: vi.fn() }),
-          getNodeParams: vi.fn(),
-          getPathParams: vi.fn(() => pathParams),
-        })) as any;
-        vi.spyOn(newComponent as any, 'tableCard', 'get').mockReturnValue(
-          () => ({ closeCreateDialog: vi.fn() }),
-        );
-        newFixture.detectChanges();
-        return newComponent;
-      };
 
       it('namespace field is FIRST in the createFormFields array', () => {
         mockResourceService.getNamespace.mockReturnValue(undefined);
@@ -913,7 +869,7 @@ describe('ResourceTableCard', () => {
               listView: { fields: [] },
             },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
         newComponent.LuigiClient = makeLuigiClient();
         newFixture.detectChanges();
         const fields = newComponent.createFormFields();
@@ -922,10 +878,11 @@ describe('ResourceTableCard', () => {
 
       it('resolveDynamicValuesResult injects {form.namespace} into list call variables', async () => {
         mockResourceService.list.mockClear();
-        mockResourceService.list.mockImplementation((_op: string, q: any) =>
-          typeof q === 'string'
-            ? of([{ metadata: { name: 'secret-a' } }])
-            : of({ items: [], resourceVersion: '1' }),
+        mockResourceService.list.mockImplementation(
+          (_op: string, q: unknown) =>
+            typeof q === 'string'
+              ? of([{ metadata: { name: 'secret-a' } }])
+              : of({ items: [], resourceVersion: '1' }),
         );
         mockResourceService.getNamespace.mockReturnValue('ns-test');
 
@@ -944,21 +901,22 @@ describe('ResourceTableCard', () => {
               listView: { fields: [] },
             },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
         newComponent.LuigiClient = (() => ({
           linkManager: () => ({ navigate: vi.fn() }),
           uxManager: () => ({ showAlert: vi.fn() }),
           getNodeParams: vi.fn(),
           getPathParams: vi.fn(() => undefined),
-        })) as any;
+        })) as unknown as InputSignal<LuigiClient>;
         newFixture.detectChanges();
 
-        const result = await (newComponent as any).resolveDynamicValuesResult(
+        const result = await newComponent['resolveDynamicValuesResult'](
           {
             dynamicValuesDefinition: {
               operation: 'v1.Secrets.items',
               gqlQuery: depQuery,
               value: 'metadata.name',
+              key: 'metadata.name',
               gqlQueryVariables: { namespace: '{form.metadata.namespace}' },
             },
           },
@@ -995,21 +953,22 @@ describe('ResourceTableCard', () => {
               listView: { fields: [] },
             },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
         newComponent.LuigiClient = (() => ({
           linkManager: () => ({ navigate: vi.fn() }),
           uxManager: () => ({ showAlert: vi.fn() }),
           getNodeParams: vi.fn(),
           getPathParams: vi.fn(() => undefined),
-        })) as any;
+        })) as unknown as InputSignal<LuigiClient>;
         newFixture.detectChanges();
 
-        const result = await (newComponent as any).resolveDynamicValuesResult(
+        const result = await newComponent['resolveDynamicValuesResult'](
           {
             dynamicValuesDefinition: {
               operation: 'v1.Secrets.items',
               gqlQuery: depQuery,
               value: 'metadata.name',
+              key: 'metadata.name',
               gqlQueryVariables: { namespace: '{form.metadata.namespace}' },
             },
           },
@@ -1026,10 +985,11 @@ describe('ResourceTableCard', () => {
         // Use a namespaced context with NO resolved namespace so the synthetic
         // namespace field is added to createFormFields and becomes a trigger.
         mockResourceService.getNamespace.mockReturnValue(undefined);
-        mockResourceService.list.mockImplementation((_op: string, q: any) =>
-          typeof q === 'string'
-            ? of([{ metadata: { name: 'secret-a' } }])
-            : of({ items: [], resourceVersion: '1' }),
+        mockResourceService.list.mockImplementation(
+          (_op: string, q: unknown) =>
+            typeof q === 'string'
+              ? of([{ metadata: { name: 'secret-a' } }])
+              : of({ items: [], resourceVersion: '1' }),
         );
 
         const newFixture = TestBed.createComponent(ResourceTableCard);
@@ -1063,17 +1023,19 @@ describe('ResourceTableCard', () => {
               listView: { fields: [] },
             },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
         newComponent.LuigiClient = (() => ({
           linkManager: () => ({ navigate: vi.fn() }),
           uxManager: () => ({ showAlert: vi.fn() }),
           getNodeParams: vi.fn(),
           getPathParams: vi.fn(() => undefined),
-        })) as any;
+        })) as unknown as InputSignal<LuigiClient>;
         newFixture.detectChanges();
 
         const formConfig = newComponent.config().createResourceFormConfig!;
-        const fields = await (formConfig.fields as () => Promise<any[]>)();
+        const fields = await (
+          formConfig.fields as () => Promise<FormFieldDefinition[]>
+        )();
 
         // metadata.namespace is a parent trigger (spec.secretRef references it)
         const nsField = fields.find((f) => f.name === 'metadata.namespace');
@@ -1086,7 +1048,7 @@ describe('ResourceTableCard', () => {
     it.each(['', null, undefined, 'replacement'])(
       'omits empty write-only values before updating (%s)',
       (password) => {
-        (component.context as any).set(
+        (component.context as unknown as WritableSignal<unknown>).set(
           makeContext({
             ui: {
               listView: { fields: [] },
@@ -1104,7 +1066,9 @@ describe('ResourceTableCard', () => {
           })(),
         );
         const closeEditDialog = vi.fn();
-        (component as any).tableCard = () => ({ closeEditDialog });
+        component.tableCard = signal({
+          closeEditDialog,
+        } as unknown as DeclarativeTableCard<Resource>);
         mockResourceService.update.mockReturnValue(
           of({ metadata: { name: 'resource' } }),
         );
@@ -1146,7 +1110,7 @@ describe('ResourceTableCard', () => {
           },
           ...overrides,
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
     it('should include editResourceFormConfig when createView fields exist and canDo("update") is true', () => {
       const newFixture = TestBed.createComponent(ResourceTableCard);
@@ -1165,13 +1129,15 @@ describe('ResourceTableCard', () => {
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
 
-      const resource = { metadata: { name: 'test' } } as any;
+      const resource = { metadata: { name: 'test' } } as Resource;
       const editConfig =
         newComponent.config().editResourceFormConfig!(resource);
       expect(editConfig).toBeDefined();
       expect(typeof editConfig.fields).toBe('function');
 
-      const resolved = await (editConfig.fields as () => Promise<any[]>)();
+      const resolved = await (
+        editConfig.fields as () => Promise<FormFieldDefinition[]>
+      )();
       expect(resolved[0].name).toBe('metadata.name');
       expect(resolved[0].label).toBe('Name');
       expect(resolved[0].required).toBe(true);
@@ -1199,7 +1165,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
 
@@ -1215,7 +1181,7 @@ describe('ResourceTableCard', () => {
       const depQuery =
         'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
       mockResourceService.getNamespace.mockReturnValue(undefined);
-      mockResourceService.list.mockImplementation((_op: string, q: any) =>
+      mockResourceService.list.mockImplementation((_op: string, q: unknown) =>
         typeof q === 'string'
           ? of([{ metadata: { name: 'secret-a' } }])
           : of({ items: [], resourceVersion: '1' }),
@@ -1252,22 +1218,24 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({ navigate: vi.fn() }),
         uxManager: () => ({ showAlert: vi.fn() }),
         getNodeParams: vi.fn(),
         getPathParams: vi.fn(() => undefined),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
       newFixture.detectChanges();
 
-      const resource = { metadata: { name: 'test' } } as any;
+      const resource = { metadata: { name: 'test' } } as Resource;
       const editConfig =
         newComponent.config().editResourceFormConfig!(resource);
-      const fields = await (editConfig.fields as () => Promise<any[]>)();
+      const fields = await (
+        editConfig.fields as () => Promise<FormFieldDefinition[]>
+      )();
 
       // metadata.namespace is a parent trigger (spec.secretRef references it)
-      const nsField = fields.find((f: any) => f.name === 'metadata.namespace');
+      const nsField = fields.find((f) => f.name === 'metadata.namespace');
       expect(nsField?.validation).toBe('onChange');
     });
 
@@ -1282,7 +1250,7 @@ describe('ResourceTableCard', () => {
       const depQuery =
         'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
       mockResourceService.getNamespace.mockReturnValue(undefined);
-      mockResourceService.list.mockImplementation((_op: string, q: any) =>
+      mockResourceService.list.mockImplementation((_op: string, q: unknown) =>
         typeof q === 'string'
           ? of([{ metadata: { name: 'secret-for-ns-a' } }])
           : of({ items: [], resourceVersion: '1' }),
@@ -1319,13 +1287,13 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({ navigate: vi.fn() }),
         uxManager: () => ({ showAlert: vi.fn() }),
         getNodeParams: vi.fn(),
         getPathParams: vi.fn(() => undefined),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
       newFixture.detectChanges();
 
       // Resource with a prefilled namespace. The edit thunk MUST pass this
@@ -1334,12 +1302,14 @@ describe('ResourceTableCard', () => {
       const resource = {
         metadata: { name: 'edited', namespace: 'ns-a' },
         spec: { secretRef: 'secret-for-ns-a' },
-      } as any;
+      } as unknown as Resource;
       const editConfig =
         newComponent.config().editResourceFormConfig!(resource);
-      const fields = await (editConfig.fields as () => Promise<any[]>)();
+      const fields = await (
+        editConfig.fields as () => Promise<FormFieldDefinition[]>
+      )();
 
-      const dep = fields.find((f: any) => f.name === 'spec.secretRef');
+      const dep = fields.find((f) => f.name === 'spec.secretRef');
       expect(dep?.values).toEqual(['secret-for-ns-a']);
 
       // And the resolver was actually called with the resolved namespace,
@@ -1396,18 +1366,22 @@ describe('ResourceTableCard', () => {
             },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       local.LuigiClient = makeLuigiClient();
       const applyPatch = vi.fn();
-      (local as any).tableCard = () => ({ applyEditFormPatch: applyPatch });
+      local.tableCard = signal({
+        applyEditFormPatch: applyPatch,
+      } as unknown as DeclarativeTableCard<Resource>);
       localFixture.detectChanges();
 
       const resource = {
         metadata: { namespace: 'prod' },
         spec: { targetNamespace: 'prod', secretRef: { name: 'db-password' } },
-      } as any;
+      } as unknown as Resource;
       const config = local.config().editResourceFormConfig!(resource);
-      const fields = await (config.fields as () => Promise<any[]>)();
+      const fields = await (
+        config.fields as () => Promise<FormFieldDefinition[]>
+      )();
       expect(
         fields.find((field) => field.name === 'metadata.namespace')?.disabled,
       ).toBe(true);
@@ -1442,15 +1416,15 @@ describe('ResourceTableCard', () => {
         local.editFormState().fieldErrors?.['spec.secretRef.name'],
       ).toBeNull();
 
-      await vi.waitFor(() =>
+      await vi.waitFor(() => {
         expect(applyPatch).toHaveBeenLastCalledWith(
           expect.objectContaining({
             fieldUpdates: {
               'spec.secretRef.name': { values: ['db-password'] },
             },
           }),
-        ),
-      );
+        );
+      });
       expect(local.editFormState().pending).toBe(true);
       local.onEditFieldChange({
         resource,
@@ -1486,13 +1460,13 @@ describe('ResourceTableCard', () => {
       mockResourceService.update = vi
         .fn()
         .mockReturnValue(of({ metadata: { name: 'updated' } }));
-      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+      component.tableCard = signal({
         closeEditDialog,
-      }));
+      } as unknown as DeclarativeTableCard<Resource>);
 
       component.onEditSubmit({
-        resource: { metadata: { name: 'existing' } } as any,
-        value: { metadata: { name: 'updated' } } as any,
+        resource: { metadata: { name: 'existing' } },
+        value: { metadata: { name: 'updated' } },
       });
 
       expect(mockResourceService.update).toHaveBeenCalled();
@@ -1503,15 +1477,15 @@ describe('ResourceTableCard', () => {
       mockResourceService.update = vi
         .fn()
         .mockReturnValue(of({ metadata: { name: 'updated' } }));
-      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+      component.tableCard = signal({
         closeEditDialog: vi.fn(),
-      }));
+      } as unknown as DeclarativeTableCard<Resource>);
 
-      (component as any).editFieldErrors.set({ 'metadata.name': 'Some error' });
+      component['editFieldErrors'].set({ 'metadata.name': 'Some error' });
 
       component.onEditSubmit({
-        resource: { metadata: { name: 'existing' } } as any,
-        value: { metadata: { name: 'updated' } } as any,
+        resource: { metadata: { name: 'existing' } },
+        value: { metadata: { name: 'updated' } },
       });
 
       expect(component.editFormState().fieldErrors).toEqual({});
@@ -1524,16 +1498,16 @@ describe('ResourceTableCard', () => {
         .mockReturnValue(throwError(() => error));
 
       component.onEditSubmit({
-        resource: { metadata: { name: 'existing' } } as any,
-        value: { metadata: { name: 'bad' } } as any,
+        resource: { metadata: { name: 'existing' } },
+        value: { metadata: { name: 'bad' } },
       });
 
       expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
     });
 
     it('onEditFieldChange validates metadata.name with k8s name regex via wrapper shape', async () => {
-      await component.onEditFieldChange({
-        resource: { metadata: { name: 'existing' } } as any,
+      component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } },
         formChangeEvent: {
           fieldProperty: 'metadata.name',
           value: 'Invalid Name!!',
@@ -1545,15 +1519,15 @@ describe('ResourceTableCard', () => {
     });
 
     it('onEditFieldChange clears error for valid metadata.name', async () => {
-      await component.onEditFieldChange({
-        resource: { metadata: { name: 'existing' } } as any,
+      component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } },
         formChangeEvent: {
           fieldProperty: 'metadata.name',
           value: 'Invalid Name!!',
         },
       });
-      await component.onEditFieldChange({
-        resource: { metadata: { name: 'existing' } } as any,
+      component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } },
         formChangeEvent: {
           fieldProperty: 'metadata.name',
           value: 'valid-name',
@@ -1683,7 +1657,9 @@ describe('ResourceTableCard', () => {
       mockResourceService.resourceChangeSubscription.mockReturnValue(
         subscriptionSubject,
       );
-      const initialResources = [{ metadata: { name: 'existing' } }] as any;
+      const initialResources = [
+        { metadata: { name: 'existing' } },
+      ] as Resource[];
       mockResourceService.list.mockReturnValue(
         of({ items: initialResources, resourceVersion: '1' }),
       );
@@ -1700,7 +1676,7 @@ describe('ResourceTableCard', () => {
     });
 
     it('should unsubscribe from subscription on cleanup', () => {
-      const subscription = { unsubscribe: vi.fn() } as any;
+      const subscription = { unsubscribe: vi.fn() } as unknown as Subscription;
       const subscriptionSubject: MockedObject<
         Subject<ResourceSubscriptionResult | undefined>
       > = mock();
@@ -1768,7 +1744,7 @@ describe('ResourceTableCard', () => {
         newFixture.detectChanges();
 
         expect(newComponent.hasMore()).toBe(true);
-        expect((newComponent as any).currentContinueToken).toBe('next-token');
+        expect(newComponent['currentContinueToken']).toBe('next-token');
       });
 
       it('should merge existing resources with new ones from list', () => {
@@ -1807,7 +1783,7 @@ describe('ResourceTableCard', () => {
         const res1 = newComponent
           .resources()
           .find((r) => r.metadata.name === 'res1');
-        expect(res1?.spec?.version).toBe('v2');
+        expect(res1?.spec?.['version']).toBe('v2');
       });
 
       it('should keep the code of a failed list as the read error', () => {
@@ -1822,7 +1798,7 @@ describe('ResourceTableCard', () => {
         newFixture.detectChanges();
 
         expect(mockErrorHandlerService.errorCode).toHaveBeenCalledWith(error);
-        expect((newComponent as any).listError()).toEqual({
+        expect(newComponent['listError']()).toEqual({
           status: 403,
           message: 'Forbidden',
           withRetryButton: true,
@@ -1851,17 +1827,17 @@ describe('ResourceTableCard', () => {
         const newComponent = newFixture.componentInstance;
         newComponent.context = signal({
           resourceDefinition: undefined,
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
 
         const showAlertSpy = vi.fn();
         newComponent.LuigiClient = (() => ({
           linkManager: () => ({ navigate: vi.fn() }),
           uxManager: () => ({ showAlert: showAlertSpy }),
-        })) as any;
+        })) as unknown as InputSignal<LuigiClient>;
 
-        expect(() => newComponent.list()).toThrow(
-          'Resource definition is not defined',
-        );
+        expect(() => {
+          newComponent.list();
+        }).toThrow('Resource definition is not defined');
         expect(showAlertSpy).toHaveBeenCalledWith({
           text: 'Resource definition is not defined',
           type: 'error',
@@ -1870,7 +1846,8 @@ describe('ResourceTableCard', () => {
     });
 
     describe('Request recovery', () => {
-      const row = (name: string) => ({ id: name, metadata: { name } }) as any;
+      const row = (name: string) =>
+        ({ id: name, metadata: { name } }) as Resource;
 
       function createReactiveTable(showAlert = vi.fn()) {
         mockResourceService.list.mockClear();
@@ -1952,10 +1929,10 @@ describe('ResourceTableCard', () => {
         const { card } = createReactiveTable();
 
         expect(card.loading()).toBe(true);
-        expect((card as any).listError()).toBeNull();
+        expect(card['listError']()).toBeNull();
         initial.error(new Error('Gateway unavailable'));
         expect(card.loading()).toBe(false);
-        expect((card as any).listError()).not.toBeNull();
+        expect(card['listError']()).not.toBeNull();
         expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
 
         card.resources.set([row('stale')]);
@@ -1963,7 +1940,7 @@ describe('ResourceTableCard', () => {
         card.retryList();
         expect(mockResourceService.list).toHaveBeenCalledTimes(2);
         expect(card.loading()).toBe(true);
-        expect((card as any).listError()).toBeNull();
+        expect(card['listError']()).toBeNull();
         retry.next({
           items: [row('current')],
           resourceVersion: '2',
@@ -1995,7 +1972,7 @@ describe('ResourceTableCard', () => {
         const { card } = createReactiveTable();
 
         card.loadMore();
-        expect((card as any).listError()).not.toBeNull();
+        expect(card['listError']()).not.toBeNull();
         expect(card.resources()).toEqual([row('first')]);
         card.retryList();
 
@@ -2006,7 +1983,7 @@ describe('ResourceTableCard', () => {
           });
         }
         expect(card.resources()).toEqual([row('first'), row('second')]);
-        expect((card as any).listError()).toBeNull();
+        expect(card['listError']()).toBeNull();
         expect(card.hasMore()).toBe(false);
       });
 
@@ -2040,7 +2017,7 @@ describe('ResourceTableCard', () => {
         oldRead.error(new Error('Forbidden'));
         expect(mockErrorHandlerService.errorCode).not.toHaveBeenCalled();
         expect(card.loading()).toBe(true);
-        expect((card as any).listError()).toBeNull();
+        expect(card['listError']()).toBeNull();
         currentRead.next({
           items: [row('current')],
           resourceVersion: '2',
@@ -2072,7 +2049,7 @@ describe('ResourceTableCard', () => {
           .mockReturnValueOnce(currentRead);
         const { table, card, context } = createReactiveTable();
         card.loadMore();
-        expect((card as any).listError()).not.toBeNull();
+        expect(card['listError']()).not.toBeNull();
 
         table.componentRef.setInput('context', {
           ...context,
@@ -2087,7 +2064,7 @@ describe('ResourceTableCard', () => {
         expect(card.resourceVersion()).toBeUndefined();
         expect(card.remainingItemCount()).toBe(0);
         expect(card.hasMore()).toBe(false);
-        expect((card as any).listError()).toBeNull();
+        expect(card['listError']()).toBeNull();
         card.retryList();
         expect(mockResourceService.list).toHaveBeenCalledTimes(3);
         expect(mockResourceService.list.mock.calls.at(-1)?.[3]).toEqual({
@@ -2098,7 +2075,7 @@ describe('ResourceTableCard', () => {
       it.each(['list', 'watch'])(
         'ignores a stale %s error before context cleanup runs',
         (source) => {
-          const oldRequest = new Subject<any>();
+          const oldRequest = new Subject<never>();
           const currentRead = new Subject<ResourceListResult>();
           mockResourceService.list
             .mockReturnValueOnce(
@@ -2120,7 +2097,7 @@ describe('ResourceTableCard', () => {
           oldRequest.error(new Error('Forbidden'));
           expect(mockErrorHandlerService.errorCode).not.toHaveBeenCalled();
           expect(showAlert).not.toHaveBeenCalled();
-          expect((card as any).listError()).toBeNull();
+          expect(card['listError']()).toBeNull();
 
           table.detectChanges();
           expect(currentRead.observed).toBe(true);
@@ -2151,10 +2128,10 @@ describe('ResourceTableCard', () => {
         const { table, card } = createReactiveTable();
         card.loadMore();
         oldWatch.error(new Error('Watch disconnected'));
-        expect((card as any).watchError()).not.toBeNull();
+        expect(card['watchError']()).not.toBeNull();
         card.retryList();
         expect(mockResourceService.list).toHaveBeenCalledTimes(2);
-        expect((card as any).watchError()).not.toBeNull();
+        expect(card['watchError']()).not.toBeNull();
 
         nextPage.next({
           items: [row('second')],
@@ -2170,7 +2147,7 @@ describe('ResourceTableCard', () => {
         expect(mockResourceService.list.mock.calls.at(-1)?.[3]).toEqual({
           pagination: { continue: undefined, limit: 5 },
         });
-        expect((card as any).watchError()).toBeNull();
+        expect(card['watchError']()).toBeNull();
         expect(card.loading()).toBe(true);
 
         refresh.next({
@@ -2204,8 +2181,8 @@ describe('ResourceTableCard', () => {
         watch.error(error);
 
         expect(mockErrorHandlerService.errorCode).toHaveBeenCalledWith(error);
-        expect((card as any).watchError().status).toBe(403);
-        expect((card as any).listError()).toBeNull();
+        expect(card['watchError']()?.status).toBe(403);
+        expect(card['listError']()).toBeNull();
         card.retryList();
         expect(mockResourceService.list).toHaveBeenCalledTimes(2);
       });
@@ -2289,7 +2266,7 @@ describe('ResourceTableCard', () => {
           },
           // no permissionsDefinition — canCreate defaults to true
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(newComponent.config().createResourceFormConfig).toBeDefined();
@@ -2317,7 +2294,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(newComponent.config().createResourceFormConfig).toBeUndefined();
@@ -2345,7 +2322,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(newComponent.config().createResourceFormConfig).toBeDefined();
@@ -2376,7 +2353,7 @@ describe('ResourceTableCard', () => {
           },
           ui: { listView: { fields: [] } },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       // permissionKey({ resource: 'clusters', namespace: 'ns1', name: 'c1' }) = 'clusters/ns1/c1'
@@ -2400,7 +2377,7 @@ describe('ResourceTableCard', () => {
           version: 'v1alpha1',
           ui: { listView: { fields: [] } },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       // permissionKey({ resource: undefined, name: 'c1' }) = 'c1'
@@ -2421,7 +2398,7 @@ describe('ResourceTableCard', () => {
           version: 'v1alpha1',
           ui: { listView: { fields: [] } },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(
@@ -2450,7 +2427,7 @@ describe('ResourceTableCard', () => {
           },
           ui: { listView: { fields: [] } },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(
@@ -2481,7 +2458,7 @@ describe('ResourceTableCard', () => {
           permissionsDefinition: pd,
           ui: { listView: { fields: [] } },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(
@@ -2513,7 +2490,7 @@ describe('ResourceTableCard', () => {
             },
             ui: { listView: { fields: [] } },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
 
       it('does NOT call resourceService.list when portalPermissions has the resource entry without "list"', () => {
         mockResourceService.list.mockClear();
@@ -2597,7 +2574,7 @@ describe('ResourceTableCard', () => {
             },
             ui: { listView: { fields: [] } },
           },
-        }) as any;
+        }) as unknown as InputSignal<ResourceNodeContext>;
 
       it('does NOT open a watch subscription when portalPermissions lacks "watch" for the resource', () => {
         mockResourceService.list.mockReturnValue(

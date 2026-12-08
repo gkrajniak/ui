@@ -1,5 +1,5 @@
 import { OpenSearchRequest, OpenSearchService } from './open-search.service';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
 import { EMPTY, firstValueFrom, of } from 'rxjs';
@@ -22,7 +22,7 @@ describe('OpenSearchService', () => {
       entity: 'TestKind',
       entityCollection: 'testkinds',
     },
-  } as any;
+  };
 
   const sampleHit = {
     id: 'r1',
@@ -65,7 +65,7 @@ describe('OpenSearchService', () => {
   describe('listResources', () => {
     it('should call the openSearchApiUrl with auth header and query params', async () => {
       mockHttpClient.get.mockReturnValue(
-        of({ results: [sampleHit], source: 'os', nextCursor: 'c1' }) as any,
+        of({ results: [sampleHit], source: 'os', nextCursor: 'c1' }),
       );
 
       const request: OpenSearchRequest = {
@@ -99,7 +99,7 @@ describe('OpenSearchService', () => {
       const ctx = {
         ...baseContext,
         portalContext: { crdGatewayApiUrl: 'x' },
-      } as any;
+      } as ResourceNodeContext;
 
       await expect(
         firstValueFrom(service.listResources(ctx, { q: 'a' })),
@@ -112,7 +112,7 @@ describe('OpenSearchService', () => {
   describe('asReadResources', () => {
     it('should map OpenSearchResult to ReadResourcesResult', async () => {
       mockHttpClient.get.mockReturnValue(
-        of({ results: [sampleHit], source: 'os', nextCursor: 'next1' }) as any,
+        of({ results: [sampleHit], source: 'os', nextCursor: 'next1' }),
       );
 
       const result = await firstValueFrom(
@@ -133,19 +133,19 @@ describe('OpenSearchService', () => {
 
     it('should default the resource from resourceDefinition.entityCollection', async () => {
       mockHttpClient.get.mockReturnValue(
-        of({ results: [], source: 'os', nextCursor: '' }) as any,
+        of({ results: [], source: 'os', nextCursor: '' }),
       );
 
       await firstValueFrom(service.asReadResources().list(baseContext, {}, {}));
 
-      const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
       expect(params.get('resource')).toBe('testkinds');
       expect(params.get('q')).toBe('*');
     });
 
     it('should handle a missing resourceDefinition gracefully when no resource is given', async () => {
       mockHttpClient.get.mockReturnValue(
-        of({ results: [], source: 'os', nextCursor: '' }) as any,
+        of({ results: [], source: 'os', nextCursor: '' }),
       );
 
       const ctx = {
@@ -158,7 +158,7 @@ describe('OpenSearchService', () => {
       );
 
       expect(result.items).toEqual([]);
-      const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
       // resource should not be set when neither param nor resourceDefinition provides it
       expect(params.has('resource')).toBe(false);
     });
@@ -167,7 +167,7 @@ describe('OpenSearchService', () => {
       const subscribed = service.asReadResources().subscribe(baseContext, {});
 
       // EMPTY completes immediately without emitting
-      const events: any[] = [];
+      const events: unknown[] = [];
       let completed = false;
       subscribed.subscribe({
         next: (v) => events.push(v),
@@ -188,7 +188,7 @@ describe('OpenSearchService', () => {
     describe('filter → filter.<field> query param', () => {
       it('sends the filter as filter.<field>=<value> and leaves q untouched', async () => {
         mockHttpClient.get.mockReturnValue(
-          of({ results: [], source: 'os', nextCursor: '' }) as any,
+          of({ results: [], source: 'os', nextCursor: '' }),
         );
 
         await firstValueFrom(
@@ -203,7 +203,8 @@ describe('OpenSearchService', () => {
           ),
         );
 
-        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        const params = mockHttpClient.get.mock.calls[0][1]
+          ?.params as HttpParams;
         expect(params.get('q')).toBe('oprt');
         expect(params.get('filter.metadata.namespace')).toBe('default');
         // The filter is not folded into q, and there is no bare `filter` param.
@@ -213,7 +214,7 @@ describe('OpenSearchService', () => {
 
       it('sends filter.<field> even when q is empty (q defaults to "*")', async () => {
         mockHttpClient.get.mockReturnValue(
-          of({ results: [], source: 'os', nextCursor: '' }) as any,
+          of({ results: [], source: 'os', nextCursor: '' }),
         );
 
         await firstValueFrom(
@@ -228,14 +229,15 @@ describe('OpenSearchService', () => {
           ),
         );
 
-        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        const params = mockHttpClient.get.mock.calls[0][1]
+          ?.params as HttpParams;
         expect(params.get('q')).toBe('*');
         expect(params.get('filter.metadata.namespace')).toBe('default');
       });
 
       it('sends only q when filter is absent', async () => {
         mockHttpClient.get.mockReturnValue(
-          of({ results: [], source: 'os', nextCursor: '' }) as any,
+          of({ results: [], source: 'os', nextCursor: '' }),
         );
 
         await firstValueFrom(
@@ -244,7 +246,8 @@ describe('OpenSearchService', () => {
             .list(baseContext, {}, { q: 'oprt', resource: 'testkinds' }),
         );
 
-        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        const params = mockHttpClient.get.mock.calls[0][1]
+          ?.params as HttpParams;
         expect(params.get('q')).toBe('oprt');
         expect(params.has('filter')).toBe(false);
       });
@@ -253,7 +256,7 @@ describe('OpenSearchService', () => {
         // No Lucene escaping any more — `kube-system` is sent as-is because
         // exact-match filters are a separate param, not part of the query DSL.
         mockHttpClient.get.mockReturnValue(
-          of({ results: [], source: 'os', nextCursor: '' }) as any,
+          of({ results: [], source: 'os', nextCursor: '' }),
         );
 
         await firstValueFrom(
@@ -268,7 +271,8 @@ describe('OpenSearchService', () => {
           ),
         );
 
-        const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
+        const params = mockHttpClient.get.mock.calls[0][1]
+          ?.params as HttpParams;
         expect(params.get('filter.metadata.namespace')).toBe('kube-system');
       });
     });
@@ -282,7 +286,7 @@ describe('OpenSearchService', () => {
    */
   describe('parseFilter', () => {
     const parse = (filter: string | undefined) =>
-      (service as any).parseFilter(filter) as Record<string, string>;
+      service['parseFilter'](filter) as Record<string, string>;
 
     it('returns an empty object when the filter is undefined', () => {
       expect(parse(undefined)).toEqual({});
@@ -333,19 +337,19 @@ describe('OpenSearchService', () => {
       };
       const snapshot = structuredClone(hit);
       mockHttpClient.get.mockReturnValue(
-        of({ results: [hit], source: 'os', nextCursor: '' }) as any,
+        of({ results: [hit], source: 'os', nextCursor: '' }),
       );
 
       const result = await firstValueFrom(
         service.listResources(baseContext, { q: '*' }),
       );
 
-      expect(result.results[0].spec).toEqual({
+      expect(result.results[0]['spec']).toEqual({
         description: 'Workspace description',
         tags: ['team'],
         type: 'workspace',
       });
-      expect(result.results[0].resource_counts).toEqual({ components: 8 });
+      expect(result.results[0]['resource_counts']).toEqual({ components: 8 });
       expect(hit).toEqual(snapshot);
     });
 
@@ -362,7 +366,7 @@ describe('OpenSearchService', () => {
         },
       };
       mockHttpClient.get.mockReturnValue(
-        of({ results: [nestedHit], source: 'os', nextCursor: '' }) as any,
+        of({ results: [nestedHit], source: 'os', nextCursor: '' }),
       );
 
       const result = await firstValueFrom(

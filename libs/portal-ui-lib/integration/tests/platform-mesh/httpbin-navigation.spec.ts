@@ -12,8 +12,7 @@ import { ErrorPage } from '../../pages/error.page.ts';
 import { HttpBinPage } from '../../pages/httpbin.page.ts';
 import { HttpBinsListPage } from '../../pages/httpbins-list.page.ts';
 import { OverviewPage } from '../../pages/overview.page.ts';
-import { PortalShell } from '../../pages/portal-shell.ts';
-import type { NavigationNode } from '../../pages/portal-shell.ts';
+import { type NavigationNode, PortalShell } from '../../pages/portal-shell.ts';
 import type { Page } from '@playwright/test';
 
 const selectedAccount = 'account-gamma';

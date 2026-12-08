@@ -12,7 +12,7 @@ describe('FormValidationController', () => {
       value: '',
       source: 'seed',
     });
-    expect(controller.errors().required).toBe('This field is required');
+    expect(controller.errors()['required']).toBe('This field is required');
     controller.handleChange({
       fieldProperty: 'required',
       value: '',
@@ -25,7 +25,7 @@ describe('FormValidationController', () => {
       source: 'seed',
     });
     expect(validate).toHaveBeenCalledTimes(2);
-    expect(controller.errors().required).toBeNull();
+    expect(controller.errors()['required']).toBeNull();
   });
 
   it('keeps an automatic reset invalid and hidden across seed events until user interaction', () => {
@@ -33,7 +33,7 @@ describe('FormValidationController', () => {
     const controller = new FormValidationController(validate);
     controller.handleChange({ fieldProperty: 'required', value: 'old' });
     controller.resetField('required', '');
-    expect(controller.errors().required).toBeNull();
+    expect(controller.errors()['required']).toBeNull();
     expect(controller.hasDeferredErrors()).toBe(true);
     controller.handleChange({
       fieldProperty: 'required',
@@ -41,17 +41,17 @@ describe('FormValidationController', () => {
       source: 'seed',
     });
     expect(validate).toHaveBeenCalledTimes(2);
-    expect(controller.errors().required).toBeNull();
+    expect(controller.errors()['required']).toBeNull();
     expect(controller.hasDeferredErrors()).toBe(true);
     controller.handleChange({
       fieldProperty: 'required',
       value: '',
       source: 'user',
     });
-    expect(controller.errors().required).toBe('This field is required');
+    expect(controller.errors()['required']).toBe('This field is required');
     expect(controller.hasDeferredErrors()).toBe(false);
     controller.handleChange({ fieldProperty: 'required', value: 'new' });
-    expect(controller.errors().required).toBeNull();
+    expect(controller.errors()['required']).toBeNull();
   });
 
   it('allows optional resets and clears all validation state between dialog sessions', () => {
@@ -68,7 +68,7 @@ describe('FormValidationController', () => {
       value: '',
       source: 'seed',
     });
-    expect(controller.errors().required).toBe('This field is required');
+    expect(controller.errors()['required']).toBe('This field is required');
     expect(validate).toHaveBeenCalledTimes(3);
   });
 });

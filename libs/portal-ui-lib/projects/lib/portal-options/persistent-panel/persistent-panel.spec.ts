@@ -657,7 +657,9 @@ function frameWith(postMessage: ReturnType<typeof vi.fn>) {
 }
 
 function nextMicrotask(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(resolve));
+  return new Promise((resolve) => {
+    queueMicrotask(resolve);
+  });
 }
 
 function resizeHandle(hasCapture = true) {

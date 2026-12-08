@@ -1,3 +1,4 @@
+import { PortalNodeContext } from '../models/luigi-context';
 import { PortalLuigiNode } from '../models/luigi-node';
 import {
   createEntityErrorNode,
@@ -104,7 +105,9 @@ describe('entity error node', () => {
       );
 
       expect(errorNode.entityType).toBe(EntityType.ENTITY_ERROR);
-      expect((errorNode.context as any).entityErrorCode).toBe(403);
+      expect((errorNode.context as PortalNodeContext).entityErrorCode).toBe(
+        403,
+      );
     });
   });
 });

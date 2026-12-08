@@ -14,7 +14,7 @@ class SecondTestElement {
 }
 
 describe('Luigi WebComponents Utils', () => {
-  let originalCurrentScript: any;
+  let originalCurrentScript: HTMLOrSVGScriptElement | null;
   let injector: Injector;
   let _registerWebcomponent: ReturnType<typeof vi.fn>;
 
@@ -35,8 +35,7 @@ describe('Luigi WebComponents Utils', () => {
     originalCurrentScript = document.currentScript;
     injector = TestBed.inject(Injector);
     _registerWebcomponent = vi.fn();
-    // @ts-ignore
-    window.Luigi = { _registerWebcomponent };
+    (window as unknown as { Luigi: unknown }).Luigi = { _registerWebcomponent };
   });
 
   afterEach(() => {

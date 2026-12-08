@@ -80,7 +80,7 @@ describe('columns-to-gql-fields', () => {
     it('should handle empty or null property values', () => {
       const fields: PlatformMeshFieldDefinition[] = [
         { property: '', label: 'Empty' },
-        { property: null as any, label: 'Null' },
+        { property: null as unknown as string | string[], label: 'Null' },
       ];
       const result = generateGraphQLFields(fields);
       expect(result).toEqual([]);

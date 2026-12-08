@@ -1,30 +1,42 @@
+import { ResourceFormModal } from '../resource-form-modal/resource-form-modal.component';
 import { InstancePermissionsStore } from '../store/instance-permissions-store.service';
 import { SearchListDynamicPage } from './search-list-dynamic-page.component';
 import {
+  OpenSearchResource,
   OpenSearchResult,
   OpenSearchService,
 } from './services/open-search.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, InputSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
+import {
+  FieldDefinition,
+  GenericResource,
+  ResourceFieldButtonClickEvent,
+} from '@openmfp/ngx';
+import { ModalResult, Resource } from '@platform-mesh/portal-ui-lib/models';
 import {
   ErrorHandlerService,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import { Subject, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
+import { MockedFunction, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 describe('SearchListDynamicPage', () => {
   let component: SearchListDynamicPage;
   let fixture: ComponentFixture<SearchListDynamicPage>;
   let mockResourceService: MockedObject<ResourceService>;
-  let mockOpenSearchService: { listResources: ReturnType<typeof vi.fn> };
+  let mockOpenSearchService: {
+    listResources: MockedFunction<OpenSearchService['listResources']>;
+  };
   let mockErrorHandlerService: MockedObject<ErrorHandlerService>;
   let mockInstancePermissionsStore: MockedObject<InstancePermissionsStore>;
   let listSubject: Subject<OpenSearchResult>;
 
-  const buildContext = (overrides: Partial<any> = {}) =>
+  const buildContext = (overrides: Record<string, unknown> = {}) =>
     (() => ({
       resourceDefinition: {
         entityCollection: 'clusters',
@@ -35,11 +47,11 @@ describe('SearchListDynamicPage', () => {
           listView: { fields: [] },
           detailView: { fields: [] },
         },
-        ...(overrides.resourceDefinition ?? {}),
+        ...((overrides['resourceDefinition'] as object | undefined) ?? {}),
       },
       portalContext: {},
       ...overrides,
-    })) as any;
+    })) as unknown as () => ResourceNodeContext;
 
   const buildLuigiClient = (
     nodeParams: Record<string, string | undefined> = {},
@@ -56,8 +68,8 @@ describe('SearchListDynamicPage', () => {
   };
 
   const createComponent = (
-    contextOverrides: Partial<any> = {},
-    luigiClient: any = buildLuigiClient(),
+    contextOverrides: Record<string, unknown> = {},
+    luigiClient: object = buildLuigiClient(),
   ): ComponentFixture<SearchListDynamicPage> => {
     const f = TestBed.createComponent(SearchListDynamicPage);
     f.componentRef.setInput('context', buildContext(contextOverrides)());
@@ -334,20 +346,17 @@ describe('SearchListDynamicPage', () => {
         results: [
           { id: 'r1', metadata: { name: 'r1' } },
           { id: 'r2', metadata: { name: 'r2' } },
-        ] as any,
+        ] as unknown as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
       listSubject.complete();
-      expect(component.resources().map((r) => (r as any).id)).toEqual([
-        'r1',
-        'r2',
-      ]);
+      expect(component.resources().map((r) => r.id)).toEqual(['r1', 'r2']);
     });
 
     it('defaults to empty array when result.results is undefined', () => {
       listSubject.next({
-        results: undefined as any,
+        results: undefined as unknown as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
@@ -357,7 +366,7 @@ describe('SearchListDynamicPage', () => {
 
     it('sets hasMore=true when nextCursor is present', () => {
       listSubject.next({
-        results: [{ id: 'a' }] as any,
+        results: [{ id: 'a' }] as OpenSearchResource[],
         nextCursor: 'cursor1',
         source: 'os',
       });
@@ -390,7 +399,7 @@ describe('SearchListDynamicPage', () => {
 
     it('replaces resources on each page load (no append)', () => {
       listSubject.next({
-        results: [{ id: 'r1' }] as any,
+        results: [{ id: 'r1' }] as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
@@ -403,16 +412,13 @@ describe('SearchListDynamicPage', () => {
 
       component.onPageChange(2);
       listSubject.next({
-        results: [{ id: 'r2' }, { id: 'r3' }] as any,
+        results: [{ id: 'r2' }, { id: 'r3' }] as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
       listSubject.complete();
 
-      expect(component.resources().map((r) => (r as any).id)).toEqual([
-        'r2',
-        'r3',
-      ]);
+      expect(component.resources().map((r) => r.id)).toEqual(['r2', 'r3']);
     });
 
     it('cancels in-flight request when a new list() supersedes it', () => {
@@ -426,7 +432,7 @@ describe('SearchListDynamicPage', () => {
     it('logs a failed list without alerting', () => {
       const consoleSpy = vi
         .spyOn(console, 'error')
-        .mockImplementation(() => {});
+        .mockImplementation(() => undefined);
       const error = new Error('boom');
       listSubject.next({ results: [], nextCursor: '', source: 'os' });
       listSubject.complete();
@@ -444,7 +450,7 @@ describe('SearchListDynamicPage', () => {
     it('clears the error when listing again', () => {
       listSubject.next({ results: [], nextCursor: '', source: 'os' });
       listSubject.complete();
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       mockOpenSearchService.listResources.mockReturnValue(
         throwError(() => new Error('boom')),
       );
@@ -510,7 +516,7 @@ describe('SearchListDynamicPage', () => {
     });
 
     it('uses the detail of the response body for an HTTP error', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       listSubject.next({ results: [], nextCursor: '', source: 'os' });
       listSubject.complete();
       mockOpenSearchService.listResources.mockReturnValue(
@@ -531,7 +537,7 @@ describe('SearchListDynamicPage', () => {
     });
 
     it('does not show the technical message of an HTTP error without a detail', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       listSubject.next({ results: [], nextCursor: '', source: 'os' });
       listSubject.complete();
       mockOpenSearchService.listResources.mockReturnValue(
@@ -700,7 +706,9 @@ describe('SearchListDynamicPage', () => {
 
       const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
       listSubject.next({
-        results: [{ id: 'r1', metadata: { name: 'r1' } }] as any,
+        results: [
+          { id: 'r1', metadata: { name: 'r1' } },
+        ] as unknown as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
         totalCount: 60,
@@ -807,19 +815,23 @@ describe('SearchListDynamicPage', () => {
 
   describe('openCreateModal', () => {
     it('does not throw when createModal viewChild is absent', () => {
-      expect(() => component.openCreateModal()).not.toThrow();
+      expect(() => {
+        component.openCreateModal();
+      }).not.toThrow();
     });
   });
 
   describe('onCreateSubmit', () => {
     it('calls resourceService.create, closes modal, and refreshes list on success', () => {
-      const resource = { id: 'r1', metadata: { name: 'r1' } } as any;
-      mockResourceService.create.mockReturnValue(of(resource));
+      const resource = { id: 'r1', metadata: { name: 'r1' } } as Resource;
+      mockResourceService.create.mockReturnValue(
+        of(resource) as unknown as ReturnType<ResourceService['create']>,
+      );
 
       const closeSpy = vi.fn();
-      vi.spyOn(component as any, 'createModal', 'get').mockReturnValue(() => ({
+      component['createModal'] = signal({
         close: closeSpy,
-      }));
+      } as unknown as ResourceFormModal);
 
       const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
       component.onCreateSubmit(resource);
@@ -839,14 +851,14 @@ describe('SearchListDynamicPage', () => {
       const error = new Error('create failed');
       mockResourceService.create.mockReturnValue(throwError(() => error));
 
-      component.onCreateSubmit({ id: 'r1', metadata: { name: 'r1' } } as any);
+      component.onCreateSubmit({ id: 'r1', metadata: { name: 'r1' } });
 
       expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
     });
 
     it('does nothing when resourceDefinition is undefined', () => {
       const f = createComponent({ resourceDefinition: undefined });
-      const resource = { id: 'r1', metadata: { name: 'r1' } } as any;
+      const resource = { id: 'r1', metadata: { name: 'r1' } } as Resource;
 
       f.componentInstance.onCreateSubmit(resource);
 
@@ -863,18 +875,18 @@ describe('SearchListDynamicPage', () => {
       );
       f.componentInstance.navigateToResource({
         metadata: { name: 'r1' },
-      } as any);
+      });
       expect(lc._navigate).not.toHaveBeenCalled();
     });
 
     it('navigates using metadata.name when detailView exists', () => {
       const lc = buildLuigiClient();
-      component.LuigiClient = (() => lc) as any;
+      component.LuigiClient = (() => lc) as unknown as InputSignal<LuigiClient>;
 
       component.navigateToResource({
         id: 'r1',
         metadata: { name: 'cluster-1' },
-      } as any);
+      });
 
       expect(lc._navigate).toHaveBeenCalledWith('cluster-1');
     });
@@ -898,7 +910,7 @@ describe('SearchListDynamicPage', () => {
       f.componentInstance.navigateToResource({
         accountName: 'alert-notification-service',
         metadata: { name: 'alert-notification-service' },
-      } as any);
+      });
 
       expect(lc._navigate).toHaveBeenCalledWith(
         '/workspaces/alert-notification-service/components/alert-notification-service',
@@ -924,7 +936,7 @@ describe('SearchListDynamicPage', () => {
 
       f.componentInstance.navigateToResource({
         metadata: { name: 'comp1' },
-      } as any);
+      });
 
       expect(lc._navigate).toHaveBeenCalledWith(
         '/workspaces/sap/components/comp1',
@@ -946,7 +958,7 @@ describe('SearchListDynamicPage', () => {
 
       f.componentInstance.navigateToResource({
         metadata: { name: 'r1' },
-      } as any);
+      });
 
       expect(lc._navigate).toHaveBeenCalledWith('/workspaces/r1');
     });
@@ -956,11 +968,11 @@ describe('SearchListDynamicPage', () => {
       component.LuigiClient = (() => ({
         uxManager: () => ({ showAlert }),
         linkManager: () => ({ navigate: vi.fn() }),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
-      expect(() =>
-        component.navigateToResource({ metadata: {} } as any),
-      ).toThrow('Resource name is not defined');
+      expect(() => {
+        component.navigateToResource({ metadata: {} } as Partial<Resource>);
+      }).toThrow('Resource name is not defined');
       expect(showAlert).toHaveBeenCalledWith({
         text: 'Resource name is not defined',
         type: 'error',
@@ -974,9 +986,9 @@ describe('SearchListDynamicPage', () => {
 
       const f = createComponent({ resourceDefinition: undefined }, lc);
 
-      expect(() =>
-        f.componentInstance.navigateToResource({ metadata: { name: 'r1' } }),
-      ).toThrow('Resource definition is not defined');
+      expect(() => {
+        f.componentInstance.navigateToResource({ metadata: { name: 'r1' } });
+      }).toThrow('Resource definition is not defined');
       expect(showAlert).toHaveBeenCalledWith({
         text: 'Resource definition is not defined',
         type: 'error',
@@ -990,15 +1002,21 @@ describe('SearchListDynamicPage', () => {
       component.LuigiClient = (() => ({
         linkManager: () => ({ navigate: navigateSpy }),
         uxManager: () => ({ showAlert: vi.fn() }),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       const field = {
         value: '/clusters/cluster-1',
         uiSettings: { buttonSettings: { action: 'navigate' } },
-      } as any;
-      const resource = { id: 'r1', metadata: { name: 'r1' } } as any;
+      } as FieldDefinition;
+      const resource = {
+        id: 'r1',
+        metadata: { name: 'r1' },
+      } as GenericResource;
 
-      component.genericActionHandler({ field, resource } as any);
+      component.genericActionHandler({
+        field,
+        resource,
+      } as ResourceFieldButtonClickEvent<GenericResource>);
 
       expect(navigateSpy).toHaveBeenCalledWith('/clusters/cluster-1');
     });
@@ -1007,16 +1025,19 @@ describe('SearchListDynamicPage', () => {
       const navigateSpy = vi.fn();
       component.LuigiClient = (() => ({
         linkManager: () => ({ navigate: navigateSpy }),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       const field = {
         value: '/some/path',
         uiSettings: { buttonSettings: { action: 'navigate' } },
-      } as any;
+      } as FieldDefinition;
 
-      expect(() =>
-        component.genericActionHandler({ field, resource: undefined } as any),
-      ).not.toThrow();
+      expect(() => {
+        component.genericActionHandler({
+          field,
+          resource: undefined,
+        } as ResourceFieldButtonClickEvent<GenericResource>);
+      }).not.toThrow();
     });
   });
 
@@ -1026,11 +1047,11 @@ describe('SearchListDynamicPage', () => {
       component.LuigiClient = (() => ({
         linkManager: () => ({ navigate: navigateSpy }),
         uxManager: () => ({ showAlert: vi.fn() }),
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       component.handleModalResult({
         data: { action: 'navigate', resource: { metadata: { name: 'r1' } } },
-      } as any);
+      } as ModalResult);
 
       expect(navigateSpy).toHaveBeenCalledWith('r1');
     });
@@ -1044,10 +1065,12 @@ describe('SearchListDynamicPage', () => {
     });
 
     it('create action calls resourceService.create', () => {
-      mockResourceService.create.mockReturnValue(of({} as any));
+      mockResourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
       component.handleModalResult({
         data: { action: 'create', resource: { metadata: { name: 'new-r' } } },
-      } as any);
+      } as ModalResult);
       expect(mockResourceService.create).toHaveBeenCalled();
     });
 
@@ -1060,16 +1083,20 @@ describe('SearchListDynamicPage', () => {
       );
 
       const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
-      component.handleModalResult({ data: { action: 'loadTableData' } } as any);
+      component.handleModalResult({
+        data: { action: 'loadTableData' },
+      } as ModalResult);
       expect(
         mockOpenSearchService.listResources.mock.calls.length,
       ).toBeGreaterThan(callsBefore);
     });
 
     it('unknown action does not throw', () => {
-      expect(() =>
-        component.handleModalResult({ data: { action: 'unknown' } } as any),
-      ).not.toThrow();
+      expect(() => {
+        component.handleModalResult({
+          data: { action: 'unknown' },
+        } as unknown as ModalResult);
+      }).not.toThrow();
     });
   });
 
@@ -1087,7 +1114,7 @@ describe('SearchListDynamicPage', () => {
       });
 
       f.componentInstance.resources.set([
-        { id: 'r1', metadata: { name: 'r1' } } as any,
+        { id: 'r1', metadata: { name: 'r1' } },
       ]);
       TestBed.flushEffects();
 
@@ -1102,7 +1129,9 @@ describe('SearchListDynamicPage', () => {
   describe('tableResources', () => {
     it('maps resources with generated id', () => {
       listSubject.next({
-        results: [{ id: 'x', metadata: { name: 'foo' } }] as any,
+        results: [
+          { id: 'x', metadata: { name: 'foo' } },
+        ] as unknown as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
@@ -1111,7 +1140,7 @@ describe('SearchListDynamicPage', () => {
       const rows = component.tableResources();
       expect(rows).toHaveLength(1);
       expect(rows[0]).toHaveProperty('id');
-      expect((rows[0] as any).metadata).toEqual({ name: 'foo' });
+      expect(rows[0]).toHaveProperty('metadata', { name: 'foo' });
     });
 
     it('returns empty array when resources is empty', () => {
@@ -1121,7 +1150,7 @@ describe('SearchListDynamicPage', () => {
     it('falls back to metadata.name when resourceDefinition is absent', () => {
       const f = createComponent({ resourceDefinition: undefined });
       f.componentInstance.resources.set([
-        { id: '', metadata: { name: 'fallback-name' } } as any,
+        { id: '', metadata: { name: 'fallback-name' } },
       ]);
       const rows = f.componentInstance.tableResources();
       expect(rows[0].id).toBe('fallback-name');
@@ -1335,7 +1364,7 @@ describe('SearchListDynamicPage', () => {
     });
 
     it('sets selectedSearchFilter to the filter at given index', () => {
-      (filterFixture.componentInstance as any).onFilterTabSelect(1);
+      filterFixture.componentInstance['onFilterTabSelect'](1);
       expect(filterFixture.componentInstance.selectedSearchFilter()).toEqual(
         expect.objectContaining({ label: 'Active', value: 'active' }),
       );
@@ -1343,13 +1372,13 @@ describe('SearchListDynamicPage', () => {
 
     it('resets currentPage to 1', () => {
       filterFixture.componentInstance.currentPage.set(3);
-      (filterFixture.componentInstance as any).onFilterTabSelect(2);
+      filterFixture.componentInstance['onFilterTabSelect'](2);
       expect(filterFixture.componentInstance.currentPage()).toBe(1);
     });
 
     it('calls listResources after selecting a filter', () => {
       const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
-      (filterFixture.componentInstance as any).onFilterTabSelect(1);
+      filterFixture.componentInstance['onFilterTabSelect'](1);
       expect(
         mockOpenSearchService.listResources.mock.calls.length,
       ).toBeGreaterThan(callsBefore);
@@ -1361,15 +1390,15 @@ describe('SearchListDynamicPage', () => {
       mockOpenSearchService.listResources.mockImplementation(() =>
         response.asObservable(),
       );
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      (page as any).onFilterTabSelect(1);
+      page['onFilterTabSelect'](1);
       response.error(new HttpErrorResponse({ status: 500 }));
       expect(page.error()?.status).toBe(500);
       expect(page.loading()).toBe(false);
 
       response = new Subject<OpenSearchResult>();
-      (page as any).onFilterTabSelect(2);
+      page['onFilterTabSelect'](2);
       expect(mockOpenSearchService.listResources).toHaveBeenLastCalledWith(
         page.context(),
         expect.objectContaining({ filters: { status: 'inactive' } }),
@@ -1377,7 +1406,7 @@ describe('SearchListDynamicPage', () => {
       expect(page.error()).toBeNull();
       expect(page.loading()).toBe(true);
       response.next({
-        results: [{ id: 'inactive' }] as any,
+        results: [{ id: 'inactive' }] as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
@@ -1386,7 +1415,7 @@ describe('SearchListDynamicPage', () => {
       expect(page.loading()).toBe(false);
 
       response = new Subject<OpenSearchResult>();
-      (page as any).onFilterTabSelect(1);
+      page['onFilterTabSelect'](1);
       response.error(new HttpErrorResponse({ status: 500 }));
       response = new Subject<OpenSearchResult>();
       page.list();
@@ -1395,7 +1424,7 @@ describe('SearchListDynamicPage', () => {
         expect.objectContaining({ filters: { status: 'active' } }),
       );
       response.next({
-        results: [{ id: 'active' }] as any,
+        results: [{ id: 'active' }] as OpenSearchResource[],
         nextCursor: '',
         source: 'os',
       });
@@ -1418,7 +1447,7 @@ describe('SearchListDynamicPage', () => {
       },
     };
     const result = {
-      results: [{ id: 'healthy' }] as any,
+      results: [{ id: 'healthy' }] as OpenSearchResource[],
       nextCursor: '',
       source: 'os',
       totalCount: 7,
@@ -1426,12 +1455,12 @@ describe('SearchListDynamicPage', () => {
 
     it('automatically loads a healthy context after initialization failed', () => {
       const response = new Subject<OpenSearchResult>();
-      mockOpenSearchService.listResources.mockImplementation((context: any) =>
+      mockOpenSearchService.listResources.mockImplementation((context) =>
         context.portalContext.openSearchApiUrl
           ? response.asObservable()
           : throwError(() => new Error('Search API URL is missing')),
       );
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const pageFixture = createComponent();
       const page = pageFixture.componentInstance;
       expect(page.error()?.message).toBe('Search API URL is missing');
@@ -1462,7 +1491,7 @@ describe('SearchListDynamicPage', () => {
       let tableResponse = new Subject<OpenSearchResult>();
       let countResponse = new Subject<OpenSearchResult>();
       mockOpenSearchService.listResources.mockImplementation(
-        (_context: any, request: any) =>
+        (_context, request) =>
           request.limit === 1
             ? countResponse.asObservable()
             : tableResponse.asObservable(),
@@ -1532,14 +1561,14 @@ describe('SearchListDynamicPage', () => {
         const oldCountResponse = new Subject<OpenSearchResult>();
         const newTableResponse = new Subject<OpenSearchResult>();
         mockOpenSearchService.listResources.mockImplementation(
-          (_context: any, request: any) =>
+          (_context, request) =>
             request.limit === 1
               ? oldCountResponse.asObservable()
               : oldTableResponse.asObservable(),
         );
         const pageFixture = createComponent(filteredContext);
         const page = pageFixture.componentInstance;
-        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const newContext = buildContext()();
         pageFixture.componentRef.setInput('context', newContext);
@@ -1556,7 +1585,7 @@ describe('SearchListDynamicPage', () => {
         expect(page.totalItemsCount()).toBeUndefined();
         expect(page.hasMore()).toBe(false);
         expect(page.loading()).toBe(true);
-        expect((page as any).filterCounts()).toEqual({});
+        expect(page['filterCounts']()).toEqual({});
 
         mockOpenSearchService.listResources.mockReturnValue(
           newTableResponse.asObservable(),
@@ -1627,7 +1656,7 @@ describe('SearchListDynamicPage', () => {
 
       // The filter count calls use limit:1,page:1
       const countCalls = mockOpenSearchService.listResources.mock.calls.filter(
-        (call: any[]) => call[1].limit === 1 && call[1].page === 1,
+        (call) => call[1].limit === 1 && call[1].page === 1,
       );
       expect(countCalls).toHaveLength(2);
     });
@@ -1924,7 +1953,7 @@ describe('SearchListDynamicPage', () => {
     it('persists the tab slug and resets the page when a different tab is selected', () => {
       const client = buildLuigiClient({ page: '3', tab: 'active-resources' });
       const freshFixture = createComponent(filterContext, client);
-      (freshFixture.componentInstance as any).onFilterTabSelect(2);
+      freshFixture.componentInstance['onFilterTabSelect'](2);
 
       expect(freshFixture.componentInstance.currentPage()).toBe(1);
       expect(client.addNodeParams).toHaveBeenLastCalledWith(
@@ -2058,7 +2087,7 @@ describe('SearchListDynamicPage', () => {
 
       // 1 list() + 2 filter count calls = 3 total
       const countCalls = mockOpenSearchService.listResources.mock.calls.filter(
-        (call: any[]) => call[1].limit === 1 && call[1].page === 1,
+        (call) => call[1].limit === 1 && call[1].page === 1,
       );
       expect(countCalls).toHaveLength(2);
 

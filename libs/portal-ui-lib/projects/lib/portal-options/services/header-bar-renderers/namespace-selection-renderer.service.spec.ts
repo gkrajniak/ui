@@ -1,9 +1,15 @@
 import { NamespaceSelectionRendererService } from './namespace-selection-renderer.service';
 import { TestBed } from '@angular/core/testing';
-import { AuthService, LuigiCoreService } from '@openmfp/portal-ui-lib';
+import {
+  AuthService,
+  LuigiCoreService,
+  NodeItem,
+  PortalConfig,
+} from '@openmfp/portal-ui-lib';
 import {
   ALL_NAMESPACE,
   ResourceOperationTypeMap,
+  ResourceSubscriptionResult,
 } from '@platform-mesh/portal-ui-lib/models';
 import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
 import { Subject, defer, of, throwError } from 'rxjs';
@@ -49,7 +55,7 @@ describe('NamespaceSelectionRendererService', () => {
     const resourceServiceMock = {
       list: vi.fn(),
       resourceChangeSubscription: vi.fn(() => of(undefined)),
-    } as any;
+    } as unknown as ResourceService;
 
     const authServiceMock = {
       getToken: vi.fn(),
@@ -89,12 +95,12 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }, { metadata: { name: 'ns2' } }],
-      } as any),
+      }),
     );
 
     const renderer = service.create({
       portalContext: { crdGatewayApiUrl: 'https://api.example.com/graphql' },
-    } as any);
+    } as unknown as PortalConfig);
     const container = document.createElement('div');
 
     renderer(
@@ -105,8 +111,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
     const items = namespaceOptions(container);
 
@@ -117,7 +123,7 @@ describe('NamespaceSelectionRendererService', () => {
   it('should return container for cluster-scoped node without namespace update', () => {
     searchParams.namespace = 'ns1';
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     const result = renderer(
       container,
@@ -127,8 +133,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Cluster' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
 
     expect(result).toBe(container);
@@ -142,10 +148,10 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }, { metadata: { name: 'ns2' } }],
-      } as any),
+      }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     renderer(
       container,
@@ -155,8 +161,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
 
     chooseNamespace(container, 'ns2');
@@ -171,10 +177,10 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }],
-      } as any),
+      }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     renderer(
       container,
@@ -184,8 +190,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
 
     addSearchParamsMock.mockClear();
@@ -201,10 +207,10 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }],
-      } as any),
+      }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     renderer(
       container,
@@ -214,8 +220,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
     expect(selectedValue(container)).toBe(ALL_NAMESPACE);
     expect(addSearchParamsMock).toHaveBeenCalledWith({
@@ -228,7 +234,7 @@ describe('NamespaceSelectionRendererService', () => {
       .fn()
       .mockReturnValueOnce({ namespace: 'ns1' })
       .mockReturnValue({ namespace: undefined });
-    (mockLuigiCoreService.routing as any).mockReturnValue({
+    mockLuigiCoreService.routing.mockReturnValue({
       getSearchParams: getSearchParamsMock,
       addSearchParams: addSearchParamsMock,
     });
@@ -238,10 +244,10 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }],
-      } as any),
+      }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     renderer(
       container,
@@ -251,8 +257,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
     expect(selectedValue(container)).toBe('ns1');
   });
@@ -263,7 +269,7 @@ describe('NamespaceSelectionRendererService', () => {
       throw new Error('list failed');
     });
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     renderer(
       container,
@@ -273,8 +279,8 @@ describe('NamespaceSelectionRendererService', () => {
             context: { resourceDefinition: { scope: 'Namespaced' } },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
     expect(namespaceOptions(container)).toEqual([ALL_NAMESPACE]);
     expect(selectedValue(container)).toBe(ALL_NAMESPACE);
@@ -286,20 +292,20 @@ describe('NamespaceSelectionRendererService', () => {
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }],
-      } as any),
+      }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const nodeItems = [
       {
         node: {
           context: { resourceDefinition: { scope: 'Namespaced' } },
         },
       },
-    ] as any;
+    ] as unknown as NodeItem[];
 
-    renderer(document.createElement('div'), nodeItems, () => {});
-    renderer(document.createElement('div'), nodeItems, () => {});
+    renderer(document.createElement('div'), nodeItems, () => undefined);
+    renderer(document.createElement('div'), nodeItems, () => undefined);
 
     expect(mockResourceService.list).toHaveBeenCalledTimes(1);
     expect(
@@ -309,19 +315,19 @@ describe('NamespaceSelectionRendererService', () => {
   });
 
   it('should update options on namespace subscription changes', () => {
-    const changes$ = new Subject<any>();
+    const changes$ = new Subject<ResourceSubscriptionResult | undefined>();
     mockAuthService.getToken.mockReturnValue('token');
     mockResourceService.list.mockReturnValue(
       of({
         resourceVersion: '1',
         items: [{ metadata: { name: 'ns1' } }],
-      } as any),
+      }),
     );
     mockResourceService.resourceChangeSubscription.mockReturnValue(
       changes$.asObservable(),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     const nodeItems = [
       {
@@ -329,9 +335,9 @@ describe('NamespaceSelectionRendererService', () => {
           context: { resourceDefinition: { scope: 'Namespaced' } },
         },
       },
-    ] as any;
+    ] as unknown as NodeItem[];
 
-    renderer(container, nodeItems, () => {});
+    renderer(container, nodeItems, () => undefined);
 
     changes$.next({
       type: ResourceOperationTypeMap.ADDED,
@@ -362,11 +368,11 @@ describe('NamespaceSelectionRendererService', () => {
         return of({
           resourceVersion: '1',
           items: [{ metadata: { name: 'ns1' } }],
-        } as any);
+        });
       }),
     );
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const container = document.createElement('div');
     const nodeItems = [
       {
@@ -374,9 +380,9 @@ describe('NamespaceSelectionRendererService', () => {
           context: { resourceDefinition: { scope: 'Namespaced' } },
         },
       },
-    ] as any;
+    ] as unknown as NodeItem[];
 
-    renderer(container, nodeItems, () => {});
+    renderer(container, nodeItems, () => undefined);
     const items = namespaceOptions(container);
 
     expect(attempts).toBe(4);
@@ -384,27 +390,27 @@ describe('NamespaceSelectionRendererService', () => {
   });
 
   it('should invalidate cache and unsubscribe old updates when kcpPath changes', () => {
-    const oldChanges$ = new Subject<any>();
-    const newChanges$ = new Subject<any>();
+    const oldChanges$ = new Subject<ResourceSubscriptionResult | undefined>();
+    const newChanges$ = new Subject<ResourceSubscriptionResult | undefined>();
     mockAuthService.getToken.mockReturnValue('token');
     mockResourceService.list
       .mockReturnValueOnce(
         of({
           resourceVersion: '1',
           items: [{ metadata: { name: 'old-ns' } }],
-        } as any),
+        }),
       )
       .mockReturnValueOnce(
         of({
           resourceVersion: '2',
           items: [{ metadata: { name: 'new-ns' } }],
-        } as any),
+        }),
       );
     mockResourceService.resourceChangeSubscription
       .mockReturnValueOnce(oldChanges$.asObservable())
       .mockReturnValueOnce(newChanges$.asObservable());
 
-    const renderer = service.create({ portalContext: {} } as any);
+    const renderer = service.create({ portalContext: {} } as PortalConfig);
     const firstContainer = document.createElement('div');
     renderer(
       firstContainer,
@@ -417,8 +423,8 @@ describe('NamespaceSelectionRendererService', () => {
             },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
 
     const secondContainer = document.createElement('div');
@@ -433,8 +439,8 @@ describe('NamespaceSelectionRendererService', () => {
             },
           },
         },
-      ] as any,
-      () => {},
+      ] as unknown as NodeItem[],
+      () => undefined,
     );
 
     expect(mockResourceService.list).toHaveBeenCalledTimes(2);

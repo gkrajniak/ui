@@ -1,22 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import {
   NamespaceService,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-describe(NamespaceService, () => {
+describe('NamespaceService', () => {
   let service: NamespaceService;
   let resourceService: MockedObject<ResourceService>;
 
-  const nodeContext: any = {
+  const nodeContext = {
     portalContext: { crdGatewayApiUrl: 'https://api.example.com/graphql' },
     token: 'token-1',
     kcpPath: 'root:orgs:test:account',
     resourceDefinition: { entity: 'HttpBin', scope: 'Namespaced' },
-  };
+  } as unknown as ResourceNodeContext;
 
   beforeEach(() => {
     resourceService = mock<ResourceService>();

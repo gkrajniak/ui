@@ -8,11 +8,9 @@ import {
 } from '../../mocks/mock-catalog.ts';
 import { AccountDashboardPage } from '../../pages/account-dashboard.page.ts';
 import { AccountsListPage } from '../../pages/accounts-list.page.ts';
-import { ErrorPage } from '../../pages/error.page.ts';
-import type { ErrorCode } from '../../pages/error.page.ts';
+import { type ErrorCode, ErrorPage } from '../../pages/error.page.ts';
 import { OverviewPage } from '../../pages/overview.page.ts';
-import { PortalShell } from '../../pages/portal-shell.ts';
-import type { NavigationNode } from '../../pages/portal-shell.ts';
+import { type NavigationNode, PortalShell } from '../../pages/portal-shell.ts';
 import type { Page } from '@playwright/test';
 
 const listedAccounts = [

@@ -2,7 +2,7 @@ import { k8sNameValidator } from './k8s-name-validator';
 import { AbstractControl } from '@angular/forms';
 
 describe('k8sNameValidator', () => {
-  const createControl = (value: any): AbstractControl =>
+  const createControl = (value: unknown): AbstractControl =>
     ({
       value,
     }) as AbstractControl;

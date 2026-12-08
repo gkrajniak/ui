@@ -2,6 +2,7 @@ import { InstancePermissionsStore } from './instance-permissions-store.service';
 import { TestBed } from '@angular/core/testing';
 import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
 import {
+  InstancePermissionResponse,
   InstancePermissionsService,
   ResourceNodeContext,
 } from '@platform-mesh/portal-ui-lib/services';
@@ -24,7 +25,7 @@ const makeContext = (): ResourceNodeContext =>
   ({
     organization: 'my-org',
     accountPath: '/orgs/my-org',
-  }) as any;
+  }) as ResourceNodeContext;
 
 describe('InstancePermissionsStore', () => {
   let store: InstancePermissionsStore;
@@ -199,7 +200,7 @@ describe('InstancePermissionsStore', () => {
     });
 
     it('handles a stream that emits multiple times (Subject)', () => {
-      const subject = new Subject<any>();
+      const subject = new Subject<InstancePermissionResponse[]>();
       mockInstancePermissionsService.checkInstances.mockReturnValue(
         subject.asObservable(),
       );

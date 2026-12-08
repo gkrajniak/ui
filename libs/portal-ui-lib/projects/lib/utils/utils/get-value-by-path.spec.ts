@@ -1,7 +1,10 @@
 vi.mock('jsonpath', async (importOriginal) => {
-  const actual: any = await importOriginal();
+  const actual = await importOriginal<{
+    query?: (...args: unknown[]) => unknown;
+    default?: object;
+  }>();
 
-  const safeQuery = (...args: any[]) => {
+  const safeQuery = (...args: unknown[]) => {
     const res = actual?.query?.(...args);
     return Array.isArray(res) ? res : [];
   };

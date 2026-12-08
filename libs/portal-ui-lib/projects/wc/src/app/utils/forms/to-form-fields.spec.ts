@@ -412,7 +412,7 @@ describe('buildInitialValues', () => {
   it('skips fields whose property is not a string', () => {
     expect(
       buildInitialValues(
-        defs([{ property: ['metadata', 'name'] as any, label: 'Name' }]),
+        defs([{ property: ['metadata', 'name'], label: 'Name' }]),
         { metadata: { name: 'dex' } },
       ),
     ).toEqual({});
@@ -427,7 +427,7 @@ describe('buildInitialValues', () => {
             propertyCollection: [{ property: 'type' }],
           },
         ]),
-        { status: { conditions: [null] } } as any,
+        { status: { conditions: [null] } },
       ),
     ).toEqual({ 'status.conditions': [{}] });
   });

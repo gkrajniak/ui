@@ -142,7 +142,7 @@ describe('createDynamicValuesResolver', () => {
     const resolveResult = vi.fn().mockResolvedValue(ready([]));
     const resolver = createDynamicValuesResolver(resolveResult);
 
-    await resolver(field('standalone', undefined), undefined as any);
+    await resolver(field('standalone', undefined), undefined);
 
     expect(resolveResult).toHaveBeenCalledWith(expect.anything(), {});
   });

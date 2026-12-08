@@ -21,7 +21,7 @@ describe('ErrorView', () => {
   beforeEach(async () => {
     luigiCoreServiceMock = {
       configChanged: vi.fn(),
-    } as any;
+    } as MockedObject<LuigiCoreService>;
 
     await TestBed.configureTestingModule({
       imports: [ErrorView],

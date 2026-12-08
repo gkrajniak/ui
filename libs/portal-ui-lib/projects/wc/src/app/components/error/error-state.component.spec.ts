@@ -5,12 +5,13 @@ import { By } from '@angular/platform-browser';
 import { I18nService } from '@openmfp/portal-ui-lib';
 
 @Component({
+  selector: 'pm-error-state-host',
   imports: [ErrorState],
   template: `<pm-error-state
     [code]="code()"
-    [subtitle]="subtitle()"
-    [retryable]="retryable()"
     [retryDisabled]="retryDisabled()"
+    [retryable]="retryable()"
+    [subtitle]="subtitle()"
     (retry)="retries = retries + 1"
   >
     <span data-testid="projected-content"></span>
@@ -178,8 +179,11 @@ describe('ErrorState', () => {
       const errorState = fixture.debugElement.query(By.directive(ErrorState))
         .componentInstance as ErrorState;
       const signIn = vi
-        .spyOn(errorState as any, 'signIn')
-        .mockImplementation(() => {});
+        .spyOn(
+          errorState as unknown as { signIn: ErrorState['signIn'] },
+          'signIn',
+        )
+        .mockImplementation(() => undefined);
 
       element('error-view-button-sign-in').click();
 

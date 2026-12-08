@@ -5,7 +5,7 @@ describe('isNamespacedResource', () => {
     expect(
       isNamespacedResource({
         resourceDefinition: { scope: 'Namespaced' },
-      } as any),
+      }),
     ).toBe(true);
   });
 
@@ -13,11 +13,11 @@ describe('isNamespacedResource', () => {
     expect(
       isNamespacedResource({
         resourceDefinition: { scope: 'Cluster' },
-      } as any),
+      }),
     ).toBe(false);
   });
 
   it('returns false for missing resourceDefinition', () => {
-    expect(isNamespacedResource({} as any)).toBe(false);
+    expect(isNamespacedResource({})).toBe(false);
   });
 });

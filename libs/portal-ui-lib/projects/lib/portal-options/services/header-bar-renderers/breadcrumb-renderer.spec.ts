@@ -1,26 +1,31 @@
 import { breadcrumbRenderer } from './breadcrumb-renderer';
+import { NodeItem } from '@openmfp/portal-ui-lib';
 import { Mock } from 'vitest';
 
 describe('breadcrumbRenderer', () => {
   let container: HTMLElement;
-  let clickSpy: Mock<(item: any) => void>;
+  let clickSpy: Mock<(item: NodeItem) => void>;
 
-  const home = { label: 'Home', route: '/home', node: { icon: 'account' } };
+  const home = {
+    label: 'Home',
+    route: '/home',
+    node: { icon: 'account' },
+  } as NodeItem;
   const accounts = {
     label: 'Accounts',
     route: '/home/accounts',
     node: { icon: 'product', pathSegment: 'accounts' },
-  };
+  } as NodeItem;
   const account = {
     label: 'account-gamma',
     route: '/home/accounts/account-gamma',
     node: { pathSegment: ':accountId' },
-  };
+  } as NodeItem;
   const page = {
     label: 'Http Bins',
     route: '/home/accounts/account-gamma/httpbins',
     node: { icon: 'paint-bucket', pathSegment: 'httpbins' },
-  };
+  } as NodeItem;
 
   const links = () =>
     Array.from(
@@ -72,11 +77,15 @@ describe('breadcrumbRenderer', () => {
 
   it('shows no marker for a pending entity or an icon that is not a plain name', () => {
     // given
-    const pendingAccount = { ...account, label: '...', pending: true };
+    const pendingAccount = {
+      ...account,
+      label: '...',
+      pending: true,
+    } as NodeItem;
     const imageIconPage = {
       ...page,
       node: { icon: 'https://example.com/icon.png' },
-    };
+    } as NodeItem;
 
     // when
     breadcrumbRenderer(
@@ -92,7 +101,10 @@ describe('breadcrumbRenderer', () => {
 
   it('skips items hidden from the breadcrumb', () => {
     // given
-    const hidden = { label: 'Hidden', node: { hideFromBreadcrumb: true } };
+    const hidden = {
+      label: 'Hidden',
+      node: { hideFromBreadcrumb: true },
+    } as NodeItem;
 
     // when
     breadcrumbRenderer(container, [home, hidden, page], clickSpy);
@@ -160,11 +172,17 @@ describe('breadcrumbRenderer', () => {
       }
     }
 
-    const resize = (target: Element, blockSize: number) =>
+    const resize = (target: Element, blockSize: number) => {
       FakeResizeObserver.callback(
-        [{ target, borderBoxSize: [{ blockSize }] } as any],
+        [
+          {
+            target,
+            borderBoxSize: [{ blockSize }],
+          } as unknown as ResizeObserverEntry,
+        ],
         {} as ResizeObserver,
       );
+    };
 
     const breadcrumbHeight = () =>
       document.documentElement.style.getPropertyValue(

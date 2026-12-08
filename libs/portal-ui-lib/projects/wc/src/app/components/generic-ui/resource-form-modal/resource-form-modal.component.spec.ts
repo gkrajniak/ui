@@ -2,9 +2,13 @@ import { ResourceFormModal } from './resource-form-modal.component';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ResourceFormDialog } from '@openmfp/ngx';
-import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
+import {
+  PlatformMeshFieldDefinition,
+  Resource,
+} from '@platform-mesh/portal-ui-lib/models';
 import {
   ErrorHandlerService,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import { of, throwError } from 'rxjs';
@@ -21,15 +25,15 @@ describe('ResourceFormModal', () => {
     { property: 'spec.description', required: false, label: 'Description' },
   ];
 
-  const clusterContext: any = {
+  const clusterContext = {
     resourceDefinition: { scope: 'Cluster' },
     portalContext: { crdGatewayApiUrl: 'http://example.com' },
-  };
+  } as ResourceNodeContext;
 
-  const namespacedContext: any = {
+  const namespacedContext = {
     resourceDefinition: { scope: 'Namespaced' },
     portalContext: { crdGatewayApiUrl: 'http://example.com' },
-  };
+  } as ResourceNodeContext;
 
   beforeEach(async () => {
     resourceService = mock<ResourceService>();
@@ -111,7 +115,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should leave isEditMode false after close', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       component.close();
       expect(component.isEditMode()).toBe(false);
     });
@@ -124,7 +128,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should reset originalResource to null when close is called', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       component.close();
       expect(component.isEditMode()).toBe(false);
     });
@@ -148,7 +152,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should disable metadata.name when opened in edit mode', async () => {
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const nameField = component
         .formFields()
         .find((f) => f.name === 'metadata.name');
@@ -171,7 +175,7 @@ describe('ResourceFormModal', () => {
       await component.open({
         metadata: { name: 'test2' },
         spec: { alias: 'test2', displayName: 'test-display' },
-      } as any);
+      } as unknown as Resource);
       const aliasField = component
         .formFields()
         .find((f) => f.name === 'spec.alias');
@@ -179,7 +183,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should not disable spec.description in edit mode', async () => {
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const descField = component
         .formFields()
         .find((f) => f.name === 'spec.description');
@@ -247,7 +251,7 @@ describe('ResourceFormModal', () => {
             key: 'metadata.name',
           },
         },
-      ] as any);
+      ] as PlatformMeshFieldDefinition[]);
       fixture.componentRef.setInput('context', namespacedContext);
       fixture.detectChanges();
 
@@ -362,11 +366,11 @@ describe('ResourceFormModal', () => {
     it('resolves dynamicValuesDefinition.gqlQueryVariables (context placeholder + literal) and passes them to list', async () => {
       resourceService.list.mockReturnValue(of([]));
 
-      const ctx: any = {
+      const ctx = {
         resourceDefinition: { scope: 'Namespaced' },
         namespaceId: 'team-a',
         portalContext: { crdGatewayApiUrl: 'http://example.com' },
-      };
+      } as ResourceNodeContext;
       const fieldsWithVars: PlatformMeshFieldDefinition[] = [
         {
           property: 'spec.region',
@@ -430,7 +434,7 @@ describe('ResourceFormModal', () => {
       await component.open({
         metadata: { name: 'res1' },
         spec: { description: 'hello' },
-      } as any);
+      } as Resource);
 
       expect(spy).not.toHaveBeenCalled();
       expect(component.initialValues()).toMatchObject({
@@ -459,7 +463,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('dialogTitle should be "Edit" in edit mode', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       expect(component.dialogTitle()).toBe('Edit');
     });
 
@@ -469,7 +473,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('confirmLabel should be "Save" in edit mode', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       expect(component.confirmLabel()).toBe('Save');
     });
 
@@ -479,7 +483,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('dataTestidPrefix should be "edit-resource-dialog" in edit mode', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       expect(component.dataTestidPrefix()).toBe('edit-resource-dialog');
     });
   });
@@ -493,7 +497,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should emit updateResource when in edit mode', async () => {
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const spy = vi.spyOn(component.updateResource, 'emit');
       component.onFormSubmit({
         metadata: { name: 'existing' },
@@ -513,7 +517,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should not emit resource when in edit mode', async () => {
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const spy = vi.spyOn(component.resource, 'emit');
       component.onFormSubmit({ 'metadata.name': 'existing' });
       expect(spy).not.toHaveBeenCalled();
@@ -528,7 +532,7 @@ describe('ResourceFormModal', () => {
           propertyCollection: [{ property: 'serviceTemplate.metadata.name' }],
         },
       ]);
-      await component.open({ metadata: { name: 'sample-widget' } } as any);
+      await component.open({ metadata: { name: 'sample-widget' } });
       const spy = vi.spyOn(component.updateResource, 'emit');
 
       component.onFormSubmit({
@@ -561,7 +565,7 @@ describe('ResourceFormModal', () => {
         },
       ];
       fixture.componentRef.setInput('fields', fieldsWithSecret);
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const spy = vi.spyOn(component.updateResource, 'emit');
       component.onFormSubmit({
         metadata: { name: 'existing' },
@@ -580,7 +584,7 @@ describe('ResourceFormModal', () => {
         },
       ];
       fixture.componentRef.setInput('fields', fieldsWithSecret);
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
       const spy = vi.spyOn(component.updateResource, 'emit');
       component.onFormSubmit({
         metadata: { name: 'existing' },
@@ -675,7 +679,7 @@ describe('ResourceFormModal', () => {
         },
       ];
       fixture.componentRef.setInput('fields', fieldsWithSecret);
-      await component.open({ metadata: { name: 'existing' } } as any);
+      await component.open({ metadata: { name: 'existing' } });
 
       component.onFieldChange({
         fieldProperty: 'spec.oidc.clientSecret',
@@ -692,7 +696,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should return true after opening with a resource', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       expect(component.isEditMode()).toBe(true);
     });
 
@@ -702,7 +706,7 @@ describe('ResourceFormModal', () => {
     });
 
     it('should return false after close', async () => {
-      await component.open({ metadata: { name: 'r1' } } as any);
+      await component.open({ metadata: { name: 'r1' } });
       component.close();
       expect(component.isEditMode()).toBe(false);
     });
@@ -746,19 +750,6 @@ describe('ResourceFormModal', () => {
         gqlQuery: 'query { regions { items { name } } }',
         value: 'name',
         key: 'name',
-      },
-    };
-
-    const zoneField: PlatformMeshFieldDefinition = {
-      property: 'spec.zone',
-      label: 'Zone',
-      dynamicValuesDefinition: {
-        operation: 'zones.items',
-        gqlQuery:
-          'query ($region: String!) { zones(region: $region) { items { name } } }',
-        value: 'name',
-        key: 'name',
-        gqlQueryVariables: { region: '{form.spec.region}' },
       },
     };
 
@@ -829,7 +820,7 @@ describe('ResourceFormModal', () => {
 
         await component.open({
           metadata: { name: 'res1', namespace: 'my-ns' },
-        } as any);
+        });
 
         const secretCalls = resourceService.list.mock.calls.filter(
           (c) => c[0] === 'v1.Secrets.items',
@@ -928,7 +919,7 @@ describe('ResourceFormModal', () => {
         expect(component.fieldErrors()['spec.secretName']).toBeNull();
         expect(component.formPending()).toBe(true);
         await fixture.whenStable();
-        const dialog = (component as any).dialog() as ResourceFormDialog;
+        const dialog = component['dialog']() as ResourceFormDialog;
         expect(dialog.pending()).toBe(true);
         component.onFieldChange({
           fieldProperty: 'spec.secretName',
@@ -982,7 +973,7 @@ describe('ResourceFormModal', () => {
         const resource = {
           metadata: { name: 'edited', namespace: 'ns-a' },
           spec: { secretName: 'secret-for-ns-a' },
-        } as any;
+        } as unknown as Resource;
 
         await component.open(resource);
 
@@ -1015,7 +1006,7 @@ describe('ResourceFormModal', () => {
         // region has no dependents; changing it should not push signals
         const listCallsBefore = resourceService.list.mock.calls.length;
 
-        await component.onFieldChange({
+        component.onFieldChange({
           fieldProperty: 'spec.region',
           value: 'eu-west',
         });
@@ -1027,7 +1018,7 @@ describe('ResourceFormModal', () => {
         resourceService.getNamespace.mockReturnValue('default');
         resourceService.list.mockReturnValue(of([{ name: 'region-a' }]));
 
-        const result = await (component as any).resolveDynamicValuesResult(
+        const result = await component['resolveDynamicValuesResult'](
           regionField,
           {},
         );
@@ -1042,7 +1033,7 @@ describe('ResourceFormModal', () => {
         fixture.componentRef.setInput('context', namespacedContext);
         fixture.detectChanges();
 
-        const result = await (component as any).resolveDynamicValuesResult(
+        const result = await component['resolveDynamicValuesResult'](
           secretField,
           {},
         );

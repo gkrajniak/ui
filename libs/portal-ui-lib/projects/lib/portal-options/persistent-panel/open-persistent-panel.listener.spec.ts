@@ -214,15 +214,15 @@ describe('OpenPersistentPanelListener', () => {
   });
 
   it('does not open the panel when a placeholder cannot be resolved', () => {
-    expect(() =>
+    expect(() => {
       listener.onCustomMessageReceived(
         { id: OPEN_PERSISTENT_PANEL_MESSAGE },
         undefined,
         providerNode(
           'https://provider.example.test/panel?account={context.accountId}',
         ),
-      ),
-    ).toThrow(/unresolved placeholders/i);
+      );
+    }).toThrow(/unresolved placeholders/i);
     expect(panelService.open).not.toHaveBeenCalled();
   });
 });

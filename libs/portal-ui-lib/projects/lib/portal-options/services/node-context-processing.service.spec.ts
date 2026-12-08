@@ -7,6 +7,7 @@ import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   AccountInfo,
   PermissionsDefinition,
+  ResourceDefinition,
 } from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfoService,
@@ -67,7 +68,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     // Default: routing().getSearchParams() returns empty object
     luigiCoreService.routing.mockReturnValue({
       getSearchParams: () => ({}),
-    } as any);
+    });
 
     mockEntityNode = {
       defineEntity: {
@@ -132,7 +133,7 @@ describe('NodeContextProcessingServiceImpl', () => {
 
     it('should return early when entityId is null', async () => {
       await service.processNodeContext(
-        null as any,
+        null as unknown as string,
         mockEntityNode,
         mockContext,
       );
@@ -260,7 +261,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           crdGatewayApiUrl: 'https://api.example.com',
         },
         token: mockToken,
-      } as any as PortalNodeContext;
+      } as PortalNodeContext as PortalNodeContext;
       accountInfoService.read.mockReturnValue(
         throwError(() => new Error('API error')),
       );
@@ -318,7 +319,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     it('should record the code of an accountInfoService error on the context and resolve', async () => {
       const consoleSpy = vi
         .spyOn(console, 'error')
-        .mockImplementation(() => {});
+        .mockImplementation(() => undefined);
       const error = new Error('API error');
       accountInfoService.read.mockReturnValue(throwError(() => error));
       errorHandlerService.errorCode.mockReturnValue(404);
@@ -339,7 +340,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     });
 
     it('should not alert or keep the failure on the entity node when the accountInfoService fails', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       accountInfoService.read.mockReturnValue(
         throwError(() => new Error('API error')),
       );
@@ -437,9 +438,7 @@ describe('NodeContextProcessingServiceImpl', () => {
         contextWithExistingFields,
       );
 
-      expect((contextWithExistingFields as any).customField).toBe(
-        'custom-value',
-      );
+      expect(contextWithExistingFields.customField).toBe('custom-value');
     });
 
     it('should handle different kind values', async () => {
@@ -470,7 +469,7 @@ describe('NodeContextProcessingServiceImpl', () => {
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
 
-      expect(ctx.portalPermissions?.pods).toEqual(['get']);
+      expect(ctx.portalPermissions?.['pods']).toEqual(['get']);
     });
 
     it('falls back to empty object when ctx.portalPermissions is absent', async () => {
@@ -535,7 +534,11 @@ describe('NodeContextProcessingServiceImpl', () => {
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
 
-      expect(ctx.portalPermissions?.pods).toEqual(['get', 'list', 'create']);
+      expect(ctx.portalPermissions?.['pods']).toEqual([
+        'get',
+        'list',
+        'create',
+      ]);
     });
 
     it('processNodeContext sets portalPermissions on ctx when nodesPermissions is present', async () => {
@@ -564,7 +567,7 @@ describe('NodeContextProcessingServiceImpl', () => {
 
     it('does nothing when ctx has no resourceDefinition', async () => {
       const ctx: PortalNodeContext = { ...mockContext };
-      delete (ctx as any).resourceDefinition;
+      delete ctx.resourceDefinition;
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
 
@@ -578,7 +581,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entity: 'Cluster',
           entityCollection: 'clusters',
           version: 'v1alpha1',
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -596,9 +599,9 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: makePermissionsDefinition({
-            entityContextKey: 'customKey' as any,
+            entityContextKey: 'customKey',
           }),
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -617,7 +620,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: pd,
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -632,7 +635,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     it('passes namespace from routing().getSearchParams() to checkInstance', async () => {
       luigiCoreService.routing.mockReturnValue({
         getSearchParams: () => ({ namespace: 'default' }),
-      } as any);
+      });
 
       const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
       const ctx: PortalNodeContext = {
@@ -642,7 +645,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: pd,
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -657,7 +660,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     it('treats the all-namespaces selection as no namespace', async () => {
       luigiCoreService.routing.mockReturnValue({
         getSearchParams: () => ({ namespace: '-all-' }),
-      } as any);
+      });
 
       const pd = makePermissionsDefinition({ entityContextKey: 'entityName' });
       const ctx: PortalNodeContext = {
@@ -667,7 +670,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: pd,
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -683,7 +686,7 @@ describe('NodeContextProcessingServiceImpl', () => {
     it('sets ctx.namespaceId from the selected namespace', async () => {
       luigiCoreService.routing.mockReturnValue({
         getSearchParams: () => ({ namespace: 'team-a' }),
-      } as any);
+      });
 
       const ctx: PortalNodeContext = {
         ...mockContext,
@@ -691,7 +694,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entity: 'HttpBin',
           entityCollection: 'HttpBins',
           version: 'v1alpha1',
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -705,7 +708,7 @@ describe('NodeContextProcessingServiceImpl', () => {
         entityCollection: 'HttpBins',
         version: 'v1alpha1',
         scope: 'Namespaced',
-      } as any;
+      } as ResourceDefinition;
 
       it('puts the namespaces of the workspace into ctx.namespaces when a namespaced resource has no namespace', async () => {
         namespaceService.list.mockReturnValue(of(['team-a', 'team-b']));
@@ -726,7 +729,7 @@ describe('NodeContextProcessingServiceImpl', () => {
       it('does not list namespaces when a namespace is selected', async () => {
         luigiCoreService.routing.mockReturnValue({
           getSearchParams: () => ({ namespace: 'team-a' }),
-        } as any);
+        });
         const ctx: PortalNodeContext = {
           ...mockContext,
           resourceDefinition: namespacedResourceDefinition,
@@ -790,7 +793,7 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: pd,
-        } as any,
+        },
       };
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
@@ -815,9 +818,9 @@ describe('NodeContextProcessingServiceImpl', () => {
           entityCollection: 'clusters',
           version: 'v1alpha1',
           permissionsDefinition: pd,
-        } as any,
+        },
       };
-      delete (ctx as any).portalPermissions;
+      delete ctx.portalPermissions;
 
       await service.processNodeContext(mockEntityId, mockEntityNode, ctx);
 

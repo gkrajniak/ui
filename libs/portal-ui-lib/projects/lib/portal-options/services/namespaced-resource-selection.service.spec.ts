@@ -2,7 +2,7 @@ import { PortalNodeContext } from '../models/luigi-context';
 import { PortalLuigiNode } from '../models/luigi-node';
 import { NamespacedResourceSelectionService } from './namespaced-resource-selection.service';
 import { TestBed } from '@angular/core/testing';
-import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { LuigiCoreService, NodeContext } from '@openmfp/portal-ui-lib';
 
 describe('NamespacedResourceSelectionService', () => {
   let service: NamespacedResourceSelectionService;
@@ -137,7 +137,7 @@ describe('NamespacedResourceSelectionService', () => {
   });
 
   describe('restoreNamespaceSearchParam', () => {
-    const resourceCtx = { httpbinId: 'bin-1' } as any;
+    const resourceCtx = { httpbinId: 'bin-1' } as unknown as NodeContext;
 
     beforeEach(() => {
       searchParams = { namespace: 'team-a' };
@@ -179,7 +179,7 @@ describe('NamespacedResourceSelectionService', () => {
 
       service.restoreNamespaceSearchParam(siblingNode, {
         httpbinId: 'bin-2',
-      } as any);
+      } as unknown as NodeContext);
 
       expect(addSearchParams).not.toHaveBeenCalled();
     });
@@ -187,7 +187,7 @@ describe('NamespacedResourceSelectionService', () => {
     it('forgets the selection after navigating outside of the selected resource', () => {
       searchParams = {};
 
-      service.restoreNamespaceSearchParam(listNode, {} as any);
+      service.restoreNamespaceSearchParam(listNode, {} as NodeContext);
       service.restoreNamespaceSearchParam(siblingNode, resourceCtx);
 
       expect(addSearchParams).not.toHaveBeenCalled();

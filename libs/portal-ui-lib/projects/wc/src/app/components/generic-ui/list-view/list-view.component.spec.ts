@@ -1,8 +1,12 @@
 import { ListView } from './list-view.component';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, InputSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { ErrorHandlerService } from '@platform-mesh/portal-ui-lib/services';
+import {
+  ErrorHandlerService,
+  ResourceNodeContext,
+} from '@platform-mesh/portal-ui-lib/services';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -10,7 +14,7 @@ describe('ListViewComponent', () => {
   let component: ListView;
   let fixture: ComponentFixture<ListView>;
   let mockErrorHandlerService: MockedObject<ErrorHandlerService>;
-  let mockLuigiCoreService: any;
+  let mockLuigiCoreService: LuigiCoreService;
 
   beforeEach(() => {
     mockLuigiCoreService = mock();
@@ -44,7 +48,7 @@ describe('ListViewComponent', () => {
           detailView: { fields: [] },
         },
       },
-    })) as any;
+    })) as unknown as InputSignal<ResourceNodeContext>;
 
     component.LuigiClient = (() => ({
       linkManager: () => ({
@@ -55,7 +59,7 @@ describe('ListViewComponent', () => {
       uxManager: () => ({ showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     fixture.detectChanges();
   });
@@ -77,7 +81,7 @@ describe('ListViewComponent', () => {
             listView: { resourceTitle: { label: 'My Clusters' }, fields: [] },
           },
         },
-      })) as any;
+      })) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = component.LuigiClient;
       newFixture.detectChanges();
       expect(newComponent.resourceTitleDefinition()).toBe('My Clusters');
@@ -96,7 +100,7 @@ describe('ListViewComponent', () => {
           apiGroup: 'core_k8s_io',
           ui: { listView: { fields: [] } },
         },
-      })) as any;
+      })) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = component.LuigiClient;
       newFixture.detectChanges();
       expect(newComponent.resourceTitleDefinition()).toBe('');
@@ -119,7 +123,7 @@ describe('ListViewComponent', () => {
             },
           },
         },
-      })) as any;
+      })) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = component.LuigiClient;
       newFixture.detectChanges();
       expect(newComponent.resourceDescriptionDefinition()).toBe(
@@ -147,7 +151,7 @@ describe('ListViewComponent', () => {
             listView: { backgroundImageUrl: '/assets/custom.png', fields: [] },
           },
         },
-      })) as any;
+      })) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = component.LuigiClient;
       newFixture.detectChanges();
       expect(newComponent.dashboardConfig().backgroundImageUrl).toBe(
@@ -185,7 +189,7 @@ describe('ListViewComponent', () => {
 
       readFailureChange(failure);
 
-      expect((component as any).readFailure()).toBe(failure);
+      expect(component['readFailure']()).toBe(failure);
     });
   });
 });
@@ -212,7 +216,7 @@ describe('ListViewComponent template', () => {
         version: 'v1alpha1',
         ui: { listView: { fields: [] }, detailView: { fields: [] } },
       },
-    })) as any;
+    })) as unknown as InputSignal<ResourceNodeContext>;
     component.LuigiClient = (() => ({
       linkManager: () => ({
         fromContext: vi.fn().mockReturnThis(),
@@ -222,7 +226,7 @@ describe('ListViewComponent template', () => {
       uxManager: () => ({ showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     fixture.detectChanges();
 
     const el = fixture.nativeElement.querySelector(

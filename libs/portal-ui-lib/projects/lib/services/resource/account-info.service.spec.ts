@@ -3,19 +3,20 @@ import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   AccountInfoService,
   ApolloFactory,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import { firstValueFrom, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
+import { Mock, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-describe(AccountInfoService, () => {
+describe('AccountInfoService', () => {
   let service: AccountInfoService;
-  let mockApollo: any;
-  let mockApolloFactory: any;
+  let mockApollo: Record<'query' | 'subscribe' | 'mutate', Mock>;
+  let mockApolloFactory: ApolloFactory;
   let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
-  const namespacedNodeContext: any = {
+  const namespacedNodeContext = {
     cluster: 'test',
     portalContext: { crdGatewayApiUrl: 'https://api.example.com/graphql' },
     token: 'token-1',
@@ -29,7 +30,7 @@ describe(AccountInfoService, () => {
       namespace: 'default',
       plural: 'testkinds',
     },
-  };
+  } as unknown as ResourceNodeContext;
 
   beforeEach(() => {
     mockLuigiCoreService = mock();
@@ -41,7 +42,7 @@ describe(AccountInfoService, () => {
 
     mockApolloFactory = {
       apollo: vi.fn().mockReturnValue(mockApollo),
-    };
+    } as unknown as ApolloFactory;
 
     TestBed.configureTestingModule({
       providers: [
@@ -146,7 +147,7 @@ describe(AccountInfoService, () => {
 
       await expect(
         firstValueFrom(service.read(namespacedNodeContext)),
-      ).rejects.toThrowError(error);
+      ).rejects.toThrow(error);
     });
 
     it('should cache reads by context key', async () => {
@@ -230,7 +231,7 @@ describe(AccountInfoService, () => {
           },
         }),
       );
-      const accountContext = (account: string): any => ({
+      const accountContext = (account: string): ResourceNodeContext => ({
         portalContext: {
           crdGatewayApiUrl: `https://gateway.example.com/api/clusters/root:orgs:sub:${account}/graphql`,
         },
@@ -269,9 +270,9 @@ describe(AccountInfoService, () => {
         );
 
       const staleRead$ = service.read(namespacedNodeContext);
-      await expect(firstValueFrom(staleRead$)).rejects.toThrowError(error);
+      await expect(firstValueFrom(staleRead$)).rejects.toThrow(error);
       await firstValueFrom(service.read(namespacedNodeContext));
-      await expect(firstValueFrom(staleRead$)).rejects.toThrowError(error);
+      await expect(firstValueFrom(staleRead$)).rejects.toThrow(error);
       await firstValueFrom(service.read(namespacedNodeContext));
 
       expect(mockApollo.query).toHaveBeenCalledTimes(2);
@@ -304,7 +305,7 @@ describe(AccountInfoService, () => {
 
       await expect(
         firstValueFrom(service.read(namespacedNodeContext)),
-      ).rejects.toThrowError(error);
+      ).rejects.toThrow(error);
 
       await expect(
         firstValueFrom(service.read(namespacedNodeContext)),

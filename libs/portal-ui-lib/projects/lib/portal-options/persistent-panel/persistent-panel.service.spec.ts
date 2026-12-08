@@ -64,11 +64,11 @@ describe('PersistentPanelService', () => {
     );
     collapseButton?.click();
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(
         panelHost?.querySelector<HTMLButtonElement>('.persistent-panel-reopen'),
-      ).not.toBeNull(),
-    );
+      ).not.toBeNull();
+    });
     const reopenButton = panelHost?.querySelector<HTMLButtonElement>(
       '.persistent-panel-reopen',
     );

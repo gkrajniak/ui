@@ -4,6 +4,7 @@ import {
   readConfig,
   writeConfig,
 } from './dashboard-config';
+import { CardConfig } from '@openmfp/ngx';
 
 const params: DashboardConfigKeyParams = {
   workspacePath: 'root:orgs:myorg',
@@ -48,7 +49,9 @@ describe('calculateDashboardConfigKey', () => {
 });
 
 describe('writeConfig', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('stores serialized config under the calculated key', () => {
     const config = { cards: [], sections: [] };
@@ -58,14 +61,16 @@ describe('writeConfig', () => {
 
   it('overwrites existing config', () => {
     writeConfig(params, { cards: [], sections: [] });
-    const updated = { cards: [{ id: 'c1' } as any], sections: [] };
+    const updated = { cards: [{ id: 'c1' } as CardConfig], sections: [] };
     writeConfig(params, updated);
     expect(localStorage.getItem(expectedKey)).toBe(JSON.stringify(updated));
   });
 });
 
 describe('readConfig', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('returns parsed config when key exists', () => {
     const config = { cards: [], sections: [] };

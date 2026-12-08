@@ -15,8 +15,10 @@ describe('ErrorHandlerService', () => {
     luigiCoreService.showAlert = vi.fn();
     postMessageSpy = vi
       .spyOn(window, 'postMessage')
-      .mockImplementation(() => {});
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      .mockImplementation(() => undefined);
+    consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     TestBed.configureTestingModule({
       providers: [

@@ -11,11 +11,11 @@ describe('setPropertyByPath', () => {
   });
 
   it('should set a nested property and create missing objects', () => {
-    const obj: Record<string, any> = { user: { name: 'Alice' } };
+    const obj: { user: Record<string, unknown> } = { user: { name: 'Alice' } };
 
     setPropertyByPath(obj, 'user.address.city', 'Wonderland');
 
-    expect(obj.user.address).toEqual({ city: 'Wonderland' });
+    expect(obj.user['address']).toEqual({ city: 'Wonderland' });
   });
 
   it('should overwrite non-object intermediate values', () => {
