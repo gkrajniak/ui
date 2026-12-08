@@ -69,14 +69,19 @@ awk '{ print "create refs/tags/v" $1 " " $3 }' "$work/chosen" | git -C "$clone" 
 
 printf 'regex:(?<![\\w/.&-])#([0-9]+)\\b==>%s#\\1\n' "$repository" >"$work/messages"
 
+rewritten="$work/rewritten"
+git init --quiet --bare --object-format="$(git rev-parse --show-object-format)" "$rewritten"
+
 echo "Rewriting the history into $target"
-git -C "$clone" filter-repo --quiet \
+git filter-repo --quiet \
+  --source "$clone" \
+  --target "$rewritten" \
   --to-subdirectory-filter "$target" \
   --tag-rename "v:${name}/v" \
   --replace-message "$work/messages"
 
-head="$(git -C "$clone" rev-parse "refs/heads/${branch}")"
-git fetch --quiet --no-tags "$clone" "refs/heads/${branch}" "refs/tags/${name}/*:refs/tags/${name}/*"
+head="$(git -C "$rewritten" rev-parse "refs/heads/${branch}")"
+git fetch --quiet --no-tags "$rewritten" "refs/heads/${branch}" "refs/tags/${name}/*:refs/tags/${name}/*"
 git merge --quiet --no-ff --no-commit --allow-unrelated-histories \
   -m "chore(${name}): import the history of ${repository}" "$head"
 
