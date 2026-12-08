@@ -10,14 +10,16 @@ describe('CrdGatewayKcpPatchResolver', () => {
   let resolver: CrdGatewayKcpPatchResolver;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let gatewayServiceMock: {
-    updateCrdGatewayUrlWithEntityPath: MockedFunction<any>;
+    updateCrdGatewayUrlWithEntityPath: MockedFunction<
+      GatewayService['updateCrdGatewayUrlWithEntityPath']
+    >;
   };
 
   beforeEach(() => {
     gatewayServiceMock = { updateCrdGatewayUrlWithEntityPath: vi.fn() };
     envConfigServiceMock = {
       getEnvConfig: vi.fn().mockResolvedValue({ idpName: 'org1' }),
-    } as any;
+    } as MockedObject<EnvConfigService>;
 
     TestBed.configureTestingModule({
       providers: [
@@ -60,7 +62,7 @@ describe('CrdGatewayKcpPatchResolver', () => {
           },
         },
       },
-    } as any;
+    } as PortalLuigiNode;
 
     await resolver.resolveCrdGatewayKcpPath(node);
 
@@ -73,7 +75,7 @@ describe('CrdGatewayKcpPatchResolver', () => {
     const node: PortalLuigiNode = {
       context: {},
       parent: undefined,
-    } as any;
+    } as PortalLuigiNode;
 
     await resolver.resolveCrdGatewayKcpPath(node);
 
@@ -84,7 +86,7 @@ describe('CrdGatewayKcpPatchResolver', () => {
     const node: PortalLuigiNode = {
       context: { kcpPath: 'customPath' },
       parent: undefined,
-    } as any;
+    } as PortalLuigiNode;
 
     await resolver.resolveCrdGatewayKcpPath(node);
 
@@ -92,7 +94,10 @@ describe('CrdGatewayKcpPatchResolver', () => {
   });
 
   it('should handle node without entity metadata', async () => {
-    const node: PortalLuigiNode = { context: {}, parent: undefined } as any;
+    const node: PortalLuigiNode = {
+      context: {},
+      parent: undefined,
+    } as PortalLuigiNode;
 
     await resolver.resolveCrdGatewayKcpPath(node);
 
@@ -124,7 +129,7 @@ describe('CrdGatewayKcpPatchResolver', () => {
             },
           },
         },
-      } as any;
+      } as PortalLuigiNode;
 
       await resolver.resolveCrdGatewayKcpPath(nextNode, 'leafAcc', 'Account');
 

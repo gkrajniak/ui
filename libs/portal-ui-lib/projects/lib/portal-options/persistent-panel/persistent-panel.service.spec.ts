@@ -64,11 +64,11 @@ describe('PersistentPanelService', () => {
     );
     collapseButton?.click();
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(
         panelHost?.querySelector<HTMLButtonElement>('.persistent-panel-reopen'),
-      ).not.toBeNull(),
-    );
+      ).not.toBeNull();
+    });
     const reopenButton = panelHost?.querySelector<HTMLButtonElement>(
       '.persistent-panel-reopen',
     );
@@ -149,6 +149,23 @@ describe('PersistentPanelService', () => {
       account: 'child',
       workspacePath: 'root:orgs:showroom:parent:child',
     });
+  });
+
+  it('keeps the latest navigation context and clears it on destroy', () => {
+    const completeFirstNavigation = service.beginTargetUpdate();
+    const completeSecondNavigation = service.beginTargetUpdate();
+
+    completeSecondNavigation({ organization: 'showroom', accountId: 'b' });
+    completeFirstNavigation({ organization: 'showroom', accountId: 'a' });
+
+    expect(service.currentNavigationContext()).toEqual({
+      organization: 'showroom',
+      accountId: 'b',
+    });
+
+    service.destroy();
+
+    expect(service.currentNavigationContext()).toEqual({});
   });
 
   it('invalidates a pending navigation when destroyed', () => {

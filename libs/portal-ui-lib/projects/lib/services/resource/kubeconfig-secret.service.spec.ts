@@ -2,11 +2,13 @@ import {
   KubeconfigSecretService,
   isDownloadKubeconfigButtonSettings,
 } from './kubeconfig-secret.service';
+import { ResourceNodeContext } from './resource-node-context';
 import { ResourceService } from './resource.service';
 import { TestBed } from '@angular/core/testing';
 import {
   DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION,
   DownloadKubeconfigFromSecretRefButtonSettings,
+  Resource,
 } from '@platform-mesh/portal-ui-lib/models';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
@@ -17,7 +19,7 @@ describe('KubeconfigSecretService', () => {
     getNamespace: ReturnType<typeof vi.fn>;
   };
 
-  const context: any = {
+  const context = {
     token: 'token',
     namespaceId: 'context-namespace',
     resourceDefinition: {
@@ -30,7 +32,7 @@ describe('KubeconfigSecretService', () => {
     portalContext: {
       crdGatewayApiUrl: 'https://gateway.example.test',
     },
-  };
+  } as ResourceNodeContext;
   const downloadButtonSettings: DownloadKubeconfigFromSecretRefButtonSettings =
     {
       action: DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION,
@@ -48,7 +50,7 @@ describe('KubeconfigSecretService', () => {
     action: 'navigate',
     text: 'Open',
   };
-  const resource: any = {
+  const resource = {
     metadata: { name: 'cluster-1', namespace: 'claim-namespace' },
     status: {
       kubeconfig: {
@@ -59,7 +61,7 @@ describe('KubeconfigSecretService', () => {
       },
       kubeconfigSecretRef: { name: 'local-kubeconfig' },
     },
-  };
+  } as unknown as Resource;
   const encoded = (value: string) => btoa(value);
 
   beforeEach(() => {
@@ -162,7 +164,7 @@ describe('KubeconfigSecretService', () => {
       expect(
         service.isSecretReferenceAvailable(
           downloadButtonSettings,
-          { metadata: { namespace: 'claim-namespace' } } as any,
+          { metadata: { namespace: 'claim-namespace' } } as Resource,
           context,
         ),
       ).toBe(false);
@@ -174,7 +176,7 @@ describe('KubeconfigSecretService', () => {
             status: {
               kubeconfig: { secretRef: { name: 'cluster-kubeconfig' } },
             },
-          } as any,
+          } as unknown as Resource,
           context,
         ),
       ).toBe(false);
@@ -309,7 +311,9 @@ describe('KubeconfigSecretService', () => {
         ),
       ).rejects.toThrow('Kubeconfig Secret reference is not available');
 
-      const resourceWithoutRef: any = { metadata: { name: 'cluster-1' } };
+      const resourceWithoutRef = {
+        metadata: { name: 'cluster-1' },
+      } as Resource;
       await expect(
         firstValueFrom(
           service.readKubeconfig(

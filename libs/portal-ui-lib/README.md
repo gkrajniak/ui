@@ -5,18 +5,18 @@ in the scope of the Platform Mesh functionalities.
 
 <!-- CI trigger -->
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/portal-ui-lib/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/portal-ui-lib)
-![Build Status](https://github.com/platform-mesh/portal-ui-lib/actions/workflows/ci.yml/badge.svg)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/ui/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/ui)
+![Build Status](https://github.com/platform-mesh/ui/actions/workflows/ci.yml/badge.svg)
 
 ## Getting Started
 
 ### Build
 
-Run `npm run build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `pnpm --filter @platform-mesh/portal-ui-lib build` to build the project. The build artifacts will be stored in the `dist/` directory.
 
 ### Running unit tests
 
-Run `npm run test` to execute the unit tests via Jest.
+Run `pnpm --filter @platform-mesh/portal-ui-lib test:lib` or `pnpm --filter @platform-mesh/portal-ui-lib test:wc` to execute unit tests with Vitest and coverage. `pnpm --filter @platform-mesh/portal-ui-lib test` runs both projects followed by the Playwright integration tests.
 
 ## Generic UI Feature
 
@@ -44,12 +44,12 @@ from `@platform-mesh/portal-ui-lib` library into the project assets, as shown be
 
 ## Requirements
 
-The portal requires the installation of node.js and npm.
-Check out the [package.json](package.json) for the required node version and dependencies.
+The library is built in the pnpm workspace of this repository and needs Node.js and pnpm.
+Check out the [package.json](package.json) for its dependencies and the [workspace package.json](../../package.json) for the pnpm version.
 
 ## Contributing
 
-Please refer to the [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository for instructions on how to contribute to platform-mesh.
+Please refer to the [CONTRIBUTING.md](../../CONTRIBUTING.md) file of this repository for instructions on how to contribute to platform-mesh.
 
 ## Code of Conduct
 

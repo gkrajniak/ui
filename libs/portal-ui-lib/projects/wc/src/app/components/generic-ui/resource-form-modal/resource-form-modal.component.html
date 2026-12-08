@@ -1,0 +1,15 @@
+<mfp-resource-form-dialog
+  #dialog
+  defaultCancelLabel="Cancel"
+  [dataTestidPrefix]="dataTestidPrefix()"
+  [defaultConfirmLabel]="confirmLabel()"
+  [defaultTitle]="dialogTitle()"
+  [fieldErrors]="fieldErrors()"
+  [fields]="formFields()"
+  [initialValues]="initialValues()"
+  [open]="dialogOpen()"
+  [pending]="formPending()"
+  (cancelled)="close()"
+  (fieldChange)="onFieldChange($event)"
+  (submitted)="onFormSubmit($event)"
+/>

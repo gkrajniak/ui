@@ -1,37 +1,55 @@
-@if (viewState() === 'error' || viewState() === 'not-found') {
-  <ui5-illustrated-message
-    data-testid="generic-detail-view-read-state"
-    role="status"
-    [name]="viewState() === 'error' ? 'UnableToLoad' : 'NoEntries'"
-    [titleText]="
-      viewState() === 'error' ? 'Could not load resource' : 'Resource not found'
+@if (viewState() === 'error') {
+  <pm-error-state
+    data-testid="generic-detail-view-error-state"
+    [code]="readErrorCode()"
+    [retryDisabled]="showNamespaceSelection() && !selectedNamespace()"
+    [retryable]="canRetryRead()"
+    [subtitle]="
+      showNamespaceSelection() ? 'Select a namespace and try again.' : undefined
     "
-    [subtitleText]="
-      viewState() === 'error'
-        ? 'Please try again.'
-        : 'The requested resource is not available.'
-    "
+    (retry)="retryRead()"
   >
-    <ui5-button
-      data-testid="generic-detail-view-retry"
-      design="Emphasized"
-      (click)="retryRead()"
-      >Retry</ui5-button
-    >
-    @if (context().parentNavigationContexts?.length) {
-      <ui5-button (click)="navigateToParent()">Back</ui5-button>
+    @if (showNamespaceSelection()) {
+      <div class="namespace-selection">
+        <ui5-select
+          accessibleName="Namespace"
+          data-testid="generic-detail-view-namespace-select"
+          (ui5Change)="selectNamespace($event)"
+        >
+          <ui5-option value="" [selected]="!selectedNamespace()"
+            >Select namespace</ui5-option
+          >
+          @for (namespace of namespaces(); track namespace) {
+            <ui5-option
+              [attr.data-testid]="
+                'generic-detail-view-namespace-option-' + namespace
+              "
+              [selected]="namespace === selectedNamespace()"
+              [value]="namespace"
+              >{{ namespace }}</ui5-option
+            >
+          }
+        </ui5-select>
+        <ui5-button
+          accessibleName="Refresh namespaces"
+          data-testid="generic-detail-view-namespace-refresh"
+          icon="refresh"
+          tooltip="Refresh namespaces"
+          (click)="refreshNamespaces()"
+        />
+      </div>
     }
-  </ui5-illustrated-message>
-} @else if (viewState() !== 'redirecting') {
+  </pm-error-state>
+} @else {
   <mfp-dashboard
-    [loading]="viewState() === 'loading'"
-    [loadingDelay]="0"
+    [availableCards]="availableCards()"
+    [cards]="cards()"
     [config]="dashboardConfig()"
     [customActions]="customActions()"
     [i18n]="i18n()"
+    [loading]="viewState() === 'loading'"
+    [loadingDelay]="0"
     [sections]="sections()"
-    [cards]="cards()"
-    [availableCards]="availableCards()"
     (actionButtonClick)="onActionButtonClick($event)"
     (saved)="dashboardConfigurationChanged($event)"
     (unsavedChangesChange)="setLuigiPageDirty($any($event))"
@@ -117,15 +135,16 @@
   </div>
 </ng-template>
 
-<pm-create-resource-modal
+<pm-resource-form-modal
   #createModal
+  [context]="effectiveContext()"
   [fields]="resourceCreateEditFields()"
   (updateResource)="update($event)"
-  [context]="effectiveContext()"
 />
 
-<pm-delete-resource-modal
-  #deleteModal
-  (resource)="delete($event)"
-  [context]="effectiveContext()"
+<mfp-delete-confirmation-dialog
+  [config]="deleteConfig()"
+  [open]="deleteDialogOpen()"
+  (cancelled)="deleteDialogOpen.set(false)"
+  (confirmed)="delete(resource()!)"
 />

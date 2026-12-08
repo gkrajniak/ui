@@ -2,17 +2,30 @@ import { OrganizationManagementView } from './organization-management.component'
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { LuigiClient } from '@luigi-project/client/luigi-element';
-import { EnvConfigService, I18nService } from '@openmfp/portal-ui-lib';
-import { ResourceService } from '@platform-mesh/portal-ui-lib/services';
+import { LuigiClient, UxManager } from '@luigi-project/client/luigi-element';
+import {
+  ClientEnvironment,
+  EnvConfigService,
+  I18nService,
+} from '@openmfp/portal-ui-lib';
+import { ResourceSubscriptionResult } from '@platform-mesh/portal-ui-lib/models';
+import {
+  ErrorHandlerService,
+  ResourceService,
+} from '@platform-mesh/portal-ui-lib/services';
 import { of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
+
+type SelectChangeEvent = Parameters<
+  OrganizationManagementView['setOrganizationToSwitch']
+>[0];
 
 describe('OrganizationManagementComponent', () => {
   let component: OrganizationManagementView;
   let fixture: ComponentFixture<OrganizationManagementView>;
   let resourceService: MockedObject<ResourceService>;
+  let errorHandlerService: MockedObject<ErrorHandlerService>;
   let i18nService: MockedObject<I18nService>;
   let envConfigService: MockedObject<EnvConfigService>;
   let luigiClient: MockedObject<LuigiClient>;
@@ -27,17 +40,21 @@ describe('OrganizationManagementComponent', () => {
     };
 
     resourceService = mock<ResourceService>();
+    errorHandlerService = mock<ErrorHandlerService>();
     i18nService = mock<I18nService>();
     envConfigService = mock<EnvConfigService>();
     luigiClient = mock<LuigiClient>();
 
-    luigiClient.uxManager.mockReturnValue(mockUxManager as any);
+    luigiClient.uxManager.mockReturnValue(
+      mockUxManager as unknown as UxManager,
+    );
     i18nService.getTranslation.mockImplementation((key: string) => key);
 
     await TestBed.configureTestingModule({
       imports: [OrganizationManagementView, FormsModule, ReactiveFormsModule],
       providers: [
         { provide: ResourceService, useValue: resourceService },
+        { provide: ErrorHandlerService, useValue: errorHandlerService },
         { provide: I18nService, useValue: i18nService },
         { provide: EnvConfigService, useValue: envConfigService },
       ],
@@ -80,7 +97,7 @@ describe('OrganizationManagementComponent', () => {
 
     it('should read translations on init', () => {
       resourceService.list.mockReturnValue(
-        of({ items: [], resourceVersion: '1' } as any),
+        of({ items: [], resourceVersion: '1' }),
       );
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 
@@ -108,7 +125,7 @@ describe('OrganizationManagementComponent', () => {
         resourceVersion: '123',
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 
       component.readOrganizations();
@@ -122,7 +139,7 @@ describe('OrganizationManagementComponent', () => {
 
     it('should call list with correct parameters', () => {
       resourceService.list.mockReturnValue(
-        of({ items: [], resourceVersion: '1' } as any),
+        of({ items: [], resourceVersion: '1' }),
       );
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 
@@ -152,7 +169,7 @@ describe('OrganizationManagementComponent', () => {
         resourceVersion: '123',
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
       component.organizationToSwitch.set(null);
 
@@ -179,7 +196,7 @@ describe('OrganizationManagementComponent', () => {
         resourceVersion: '123',
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
       component.organizationToSwitch.set({ name: 'org2', ready: false });
 
@@ -194,7 +211,7 @@ describe('OrganizationManagementComponent', () => {
     it('should handle error when reading organizations', () => {
       const consoleSpy = vi
         .spyOn(console, 'error')
-        .mockImplementation(() => {});
+        .mockImplementation(() => undefined);
       const error = new Error('Read failed');
 
       resourceService.list.mockReturnValue(throwError(() => error));
@@ -215,7 +232,7 @@ describe('OrganizationManagementComponent', () => {
         resourceVersion: '123',
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 
       component.readOrganizations();
@@ -248,9 +265,9 @@ describe('OrganizationManagementComponent', () => {
         },
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(
-        of(readyUpdate as any),
+        of(readyUpdate as unknown as ResourceSubscriptionResult),
       );
 
       component.readOrganizations();
@@ -280,9 +297,9 @@ describe('OrganizationManagementComponent', () => {
         },
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(
-        of(readyUpdate as any),
+        of(readyUpdate as unknown as ResourceSubscriptionResult),
       );
 
       component.readOrganizations();
@@ -311,9 +328,9 @@ describe('OrganizationManagementComponent', () => {
         },
       };
 
-      resourceService.list.mockReturnValue(of(mockOrganizations as any));
+      resourceService.list.mockReturnValue(of(mockOrganizations));
       resourceService.resourceChangeSubscription.mockReturnValue(
-        of(readyUpdate as any),
+        of(readyUpdate as unknown as ResourceSubscriptionResult),
       );
 
       component.readOrganizations();
@@ -342,7 +359,7 @@ describe('OrganizationManagementComponent', () => {
       };
 
       component['mergeResourcesWithSubscriptionResult'](
-        subscriptionResult as any,
+        subscriptionResult as ResourceSubscriptionResult,
       );
 
       expect(component.organizations()).toContainEqual({
@@ -361,7 +378,7 @@ describe('OrganizationManagementComponent', () => {
       };
 
       component['mergeResourcesWithSubscriptionResult'](
-        subscriptionResult as any,
+        subscriptionResult as ResourceSubscriptionResult,
       );
 
       expect(component.organizations()).toContainEqual({
@@ -376,9 +393,7 @@ describe('OrganizationManagementComponent', () => {
         object: { metadata: { name: 'org-new' }, ready: true },
       };
 
-      component['mergeResourcesWithSubscriptionResult'](
-        subscriptionResult as any,
-      );
+      component['mergeResourcesWithSubscriptionResult'](subscriptionResult);
 
       expect(
         component.organizations().find((o) => o.name === 'org-new'),
@@ -391,9 +406,7 @@ describe('OrganizationManagementComponent', () => {
         object: { metadata: { name: 'org1' }, ready: true },
       };
 
-      component['mergeResourcesWithSubscriptionResult'](
-        subscriptionResult as any,
-      );
+      component['mergeResourcesWithSubscriptionResult'](subscriptionResult);
 
       expect(
         component.organizations().find((o) => o.name === 'org1'),
@@ -401,18 +414,23 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should refresh organizationToSwitch after merge', () => {
-      const spy = vi.spyOn(component as any, 'refreshOrganizationToSwitch');
+      const spy = vi.spyOn(
+        component as unknown as {
+          refreshOrganizationToSwitch: OrganizationManagementView['refreshOrganizationToSwitch'];
+        },
+        'refreshOrganizationToSwitch',
+      );
       resourceService.list.mockReturnValue(
         of({
           items: [{ metadata: { name: 'org1' }, ready: true }],
           resourceVersion: '1',
-        } as any),
+        }),
       );
       resourceService.resourceChangeSubscription.mockReturnValue(
         of({
           type: 'ADDED',
           object: { metadata: { name: 'org2' }, ready: true },
-        } as any),
+        } as ResourceSubscriptionResult),
       );
 
       component.readOrganizations();
@@ -434,7 +452,7 @@ describe('OrganizationManagementComponent', () => {
         detail: { selectedOption: { _state: { value: 'org2' } } },
       };
 
-      component.setOrganizationToSwitch(event);
+      component.setOrganizationToSwitch(event as unknown as SelectChangeEvent);
 
       expect(component.organizationToSwitch()).toEqual({
         name: 'org2',
@@ -447,7 +465,7 @@ describe('OrganizationManagementComponent', () => {
         detail: { selectedOption: { _state: { value: 'org-nonexistent' } } },
       };
 
-      component.setOrganizationToSwitch(event);
+      component.setOrganizationToSwitch(event as unknown as SelectChangeEvent);
 
       expect(component.organizationToSwitch()).toBeNull();
     });
@@ -457,7 +475,7 @@ describe('OrganizationManagementComponent', () => {
         detail: { selectedOption: { _state: { value: undefined } } },
       };
 
-      component.setOrganizationToSwitch(event);
+      component.setOrganizationToSwitch(event as unknown as SelectChangeEvent);
 
       expect(component.organizationToSwitch()).toBeNull();
     });
@@ -465,7 +483,7 @@ describe('OrganizationManagementComponent', () => {
     it('should handle null value', () => {
       const event = { detail: { selectedOption: { _state: { value: null } } } };
 
-      component.setOrganizationToSwitch(event);
+      component.setOrganizationToSwitch(event as unknown as SelectChangeEvent);
 
       expect(component.organizationToSwitch()).toBeNull();
     });
@@ -500,7 +518,9 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should set organizationToSwitch after creation', () => {
-      resourceService.create.mockReturnValue(of({} as any));
+      resourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
 
       component.onboardOrganization();
 
@@ -511,7 +531,9 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should reset form control after creation', () => {
-      resourceService.create.mockReturnValue(of({} as any));
+      resourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
 
       component.onboardOrganization();
 
@@ -520,7 +542,9 @@ describe('OrganizationManagementComponent', () => {
 
     it('should show success message in local setup', () => {
       vi.stubGlobal('location', { hostname: 'localhost' });
-      resourceService.create.mockReturnValue(of({} as any));
+      resourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
 
       component.onboardOrganization();
 
@@ -532,7 +556,9 @@ describe('OrganizationManagementComponent', () => {
 
     it('should show success message in non-local setup', () => {
       vi.stubGlobal('location', { hostname: 'example.com' });
-      resourceService.create.mockReturnValue(of({} as any));
+      resourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
 
       component.onboardOrganization();
 
@@ -543,23 +569,24 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should handle creation error', () => {
-      resourceService.create.mockReturnValue(
-        throwError(() => new Error('Create failed')),
-      );
+      const error = new Error('Create failed');
+      resourceService.create.mockReturnValue(throwError(() => error));
 
       component.onboardOrganization();
 
-      expect(mockShowAlert).toHaveBeenCalledWith({
-        text: 'Failure! Could not create organization: neworg.',
-        type: 'error',
-      });
+      expect(errorHandlerService.handleError).toHaveBeenCalledWith(
+        error,
+        'Failure! Could not create organization: neworg.',
+      );
     });
 
     it('should log resource created on success', () => {
       const consoleSpy = vi
         .spyOn(console, 'debug')
-        .mockImplementation(() => {});
-      resourceService.create.mockReturnValue(of({} as any));
+        .mockImplementation(() => undefined);
+      resourceService.create.mockReturnValue(
+        of({}) as ReturnType<ResourceService['create']>,
+      );
 
       component.onboardOrganization();
 
@@ -573,7 +600,7 @@ describe('OrganizationManagementComponent', () => {
     beforeEach(() => {
       envConfigService.getEnvConfig.mockResolvedValue({
         baseDomain: 'test.com',
-      } as any);
+      } as ClientEnvironment);
       vi.stubGlobal('location', { protocol: 'https:', port: '8080', href: '' });
     });
 
@@ -619,7 +646,7 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should show error for undefined organizationToSwitch', async () => {
-      component.organizationToSwitch.set(undefined as any);
+      component.organizationToSwitch.set(undefined as unknown as null);
 
       await component.switchOrganization();
 
@@ -642,7 +669,7 @@ describe('OrganizationManagementComponent', () => {
 
     it('should show error for organization with undefined name', async () => {
       component.organizationToSwitch.set({
-        name: undefined as any,
+        name: undefined as unknown as string,
         ready: true,
       });
 
@@ -697,11 +724,15 @@ describe('OrganizationManagementComponent', () => {
     });
 
     it('should return null for null input', () => {
-      expect(component['sanitizeSubdomainInput'](null as any)).toBeNull();
+      expect(
+        component['sanitizeSubdomainInput'](null as unknown as string),
+      ).toBeNull();
     });
 
     it('should return null for non-string input', () => {
-      expect(component['sanitizeSubdomainInput'](123 as any)).toBeNull();
+      expect(
+        component['sanitizeSubdomainInput'](123 as unknown as string),
+      ).toBeNull();
     });
 
     it('should return null for empty string', () => {
@@ -821,7 +852,7 @@ describe('OrganizationManagementComponent', () => {
   describe('Edge Cases', () => {
     it('should handle empty organizations list', () => {
       resourceService.list.mockReturnValue(
-        of({ items: [], resourceVersion: '1' } as any),
+        of({ items: [], resourceVersion: '1' }),
       );
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 
@@ -835,7 +866,7 @@ describe('OrganizationManagementComponent', () => {
         of({
           items: [{ metadata: { name: 'org1' }, ready: true }],
           resourceVersion: '1',
-        } as any),
+        }),
       );
       resourceService.resourceChangeSubscription.mockReturnValue(of(undefined));
 

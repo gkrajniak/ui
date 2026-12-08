@@ -1,7 +1,11 @@
-export const parseRawGqlQueryToFields = (s: string): any[] => {
+import { GraphQLFieldSelection } from './columns-to-gql-fields';
+
+export const parseRawGqlQueryToFields = (
+  s: string,
+): GraphQLFieldSelection[] => {
   const tokens = s.replace(/[{}]/g, ' $& ').trim().split(/\s+/);
-  const root: any[] = [];
-  const stack: any[][] = [root];
+  const root: GraphQLFieldSelection[] = [];
+  const stack: GraphQLFieldSelection[][] = [root];
 
   for (let i = 0; i < tokens.length; i++) {
     const v = tokens[i];
@@ -13,9 +17,9 @@ export const parseRawGqlQueryToFields = (s: string): any[] => {
     }
 
     if (tokens[i + 1] === '{') {
-      const node = { [v]: [] };
-      stack.at(-1)?.push(node);
-      stack.push(node[v]);
+      const children: GraphQLFieldSelection[] = [];
+      stack.at(-1)?.push({ [v]: children });
+      stack.push(children);
     } else {
       stack.at(-1)?.push(v);
     }

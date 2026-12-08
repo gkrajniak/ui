@@ -1,6 +1,7 @@
 import { provideLuigiWebComponents } from './luigi-wc-initializer';
 import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Mock } from 'vitest';
 
 describe('provideLuigiWebComponents', () => {
   const originalCurrentScript = document.currentScript;
@@ -34,7 +35,7 @@ describe('provideLuigiWebComponents', () => {
       configurable: true,
     });
 
-    delete (window as any).Luigi;
+    Reflect.deleteProperty(window, 'Luigi');
     vi.restoreAllMocks();
   });
 
@@ -44,6 +45,9 @@ describe('provideLuigiWebComponents', () => {
     });
     TestBed.inject(Injector);
 
-    expect((window as any).Luigi._registerWebcomponent).toHaveBeenCalled();
+    expect(
+      (window as unknown as { Luigi: { _registerWebcomponent: Mock } }).Luigi
+        ._registerWebcomponent,
+    ).toHaveBeenCalled();
   });
 });

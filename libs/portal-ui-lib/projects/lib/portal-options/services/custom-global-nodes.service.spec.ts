@@ -1,3 +1,4 @@
+import { PortalLuigiNode } from '../models/luigi-node';
 import { CustomGlobalNodesServiceImpl } from './custom-global-nodes.service';
 import { TestBed } from '@angular/core/testing';
 import { EntityType, I18nService } from '@openmfp/portal-ui-lib';
@@ -12,7 +13,7 @@ describe('CustomGlobalNodesServiceImpl', () => {
 
   beforeEach(() => {
     mockI18nService = mock<I18nService>();
-    (mockI18nService as any).translationTable = translationTable;
+    mockI18nService.translationTable = translationTable;
 
     TestBed.configureTestingModule({
       providers: [
@@ -56,13 +57,13 @@ describe('CustomGlobalNodesServiceImpl', () => {
       it('should expose a single :id child', async () => {
         const [errorNode] = await service.getCustomGlobalNodes();
         expect(errorNode.children).toHaveLength(1);
-        const child = (errorNode.children as any[])[0];
+        const child = (errorNode.children as PortalLuigiNode[])[0];
         expect(child.pathSegment).toBe(':id');
       });
 
       it('should configure :id child as ENTITY_ERROR with the error web component view URL', async () => {
         const [errorNode] = await service.getCustomGlobalNodes();
-        const child = (errorNode.children as any[])[0];
+        const child = (errorNode.children as PortalLuigiNode[])[0];
         expect(child.entityType).toBe(EntityType.ENTITY_ERROR);
         expect(child.viewUrl).toBe(
           '/assets/platform-mesh-portal-ui-wc.js#error-component',
@@ -73,7 +74,7 @@ describe('CustomGlobalNodesServiceImpl', () => {
 
       it('should pass id placeholder and translationTable from i18nService into the child context', async () => {
         const [errorNode] = await service.getCustomGlobalNodes();
-        const child = (errorNode.children as any[])[0];
+        const child = (errorNode.children as PortalLuigiNode[])[0];
         expect(child.context).toEqual({
           id: ':id',
           translationTable,
@@ -84,7 +85,7 @@ describe('CustomGlobalNodesServiceImpl', () => {
 
       it('should mark the :id child webcomponent as self-registered', async () => {
         const [errorNode] = await service.getCustomGlobalNodes();
-        const child = (errorNode.children as any[])[0];
+        const child = (errorNode.children as PortalLuigiNode[])[0];
         expect(child.webcomponent).toEqual({
           selfRegistered: true,
           type: 'module',
@@ -110,7 +111,7 @@ describe('CustomGlobalNodesServiceImpl', () => {
       it('should expose a single :userId child that defines the user entity', async () => {
         const [, usersNode] = await service.getCustomGlobalNodes();
         expect(usersNode.children).toHaveLength(1);
-        const userNode = (usersNode.children as any[])[0];
+        const userNode = (usersNode.children as PortalLuigiNode[])[0];
         expect(userNode.pathSegment).toBe(':userId');
         expect(userNode.hideFromNav).toBe(true);
         expect(userNode.hideSideNav).toBe(true);
@@ -120,9 +121,9 @@ describe('CustomGlobalNodesServiceImpl', () => {
 
       it('should expose an overview compound child under :userId that defines the overview entity', async () => {
         const [, usersNode] = await service.getCustomGlobalNodes();
-        const userNode = (usersNode.children as any[])[0];
+        const userNode = (usersNode.children as PortalLuigiNode[])[0];
         expect(userNode.children).toHaveLength(1);
-        const overview = userNode.children[0];
+        const overview = (userNode.children as PortalLuigiNode[])[0];
 
         expect(overview.pathSegment).toBe('overview');
         expect(overview.hideFromNav).toBe(true);
@@ -142,10 +143,10 @@ describe('CustomGlobalNodesServiceImpl', () => {
 
     it('should reflect a changed translationTable on subsequent calls', async () => {
       const updated = { 'common.error': 'Erreur' };
-      (mockI18nService as any).translationTable = updated;
+      mockI18nService.translationTable = updated;
 
       const [errorNode] = await service.getCustomGlobalNodes();
-      const child = (errorNode.children as any[])[0];
+      const child = (errorNode.children as PortalLuigiNode[])[0];
       expect(child.context.translationTable).toBe(updated);
     });
   });

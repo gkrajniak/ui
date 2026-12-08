@@ -1,20 +1,36 @@
 import { accountInfoRead } from './account-info.queries';
 import { ApolloFactory } from './apollo-factory';
+import { GatewayService } from './gateway.service';
 import { ResourceNodeContext } from './resource-node-context';
 import { Injectable, inject } from '@angular/core';
 import { AccountInfo } from '@platform-mesh/portal-ui-lib/models';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 
+type AccountInfoOidc = NonNullable<AccountInfo['spec']['oidc']>;
+
+interface AccountInfoQueryResult {
+  core_platform_mesh_io: {
+    v1alpha1: {
+      AccountInfo: Omit<AccountInfo, 'spec'> & {
+        spec: Omit<AccountInfo['spec'], 'oidc'> & {
+          oidc?: Omit<AccountInfoOidc, 'clients'> & { clients: string };
+        };
+      };
+    };
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class AccountInfoService {
   private apolloFactory = inject(ApolloFactory);
+  private gatewayService = inject(GatewayService);
   private readCache = new Map<string, Observable<AccountInfo>>();
 
   read(nodeContext: ResourceNodeContext): Observable<AccountInfo> {
-    const cacheKey = nodeContext.kcpPath ?? '';
+    const cacheKey = this.gatewayService.getGatewayUrl(nodeContext);
     const cachedRead = this.readCache.get(cacheKey);
     if (cachedRead) {
       return cachedRead;
@@ -22,28 +38,30 @@ export class AccountInfoService {
 
     const request$ = this.apolloFactory
       .apollo(nodeContext)
-      .query<AccountInfo>({
+      .query<AccountInfoQueryResult>({
         query: accountInfoRead,
       })
       .pipe(
-        map((res: any) => {
-          const rawAccountInfo =
-            res.data.core_platform_mesh_io.v1alpha1.AccountInfo;
+        map((res): AccountInfo => {
+          const rawAccountInfo = (res.data as AccountInfoQueryResult)
+            .core_platform_mesh_io.v1alpha1.AccountInfo;
+          const rawOidc = rawAccountInfo.spec.oidc;
 
           return {
             ...rawAccountInfo,
             spec: {
               ...rawAccountInfo.spec,
-              oidc: {
-                ...rawAccountInfo.spec.oidc,
-                clients: JSON.parse(rawAccountInfo.spec.oidc.clients),
-              },
+              oidc: rawOidc
+                ? { ...rawOidc, clients: JSON.parse(rawOidc.clients) }
+                : undefined,
             },
           };
         }),
         shareReplay(1),
         catchError((error) => {
-          this.readCache.delete(cacheKey);
+          if (this.readCache.get(cacheKey) === request$) {
+            this.readCache.delete(cacheKey);
+          }
           return throwError(() => error);
         }),
       );

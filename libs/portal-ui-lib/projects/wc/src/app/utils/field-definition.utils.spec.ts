@@ -1,13 +1,13 @@
+import { executeButtonAction, getFieldValue } from './field-definition.utils';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
-  executeButtonAction,
-  getFieldValue,
-  isImmutableOnEdit,
-} from './field-definition.utils';
-import {
+  ButtonSettings,
   ModalResult,
   PlatformMeshFieldDefinition,
   Resource,
+  ResourceSpec,
 } from '@platform-mesh/portal-ui-lib/models';
+import { Mock } from 'vitest';
 
 const { getResourceValueByJsonPathMock } = vi.hoisted(() => ({
   getResourceValueByJsonPathMock: vi.fn(),
@@ -18,38 +18,22 @@ vi.mock('@platform-mesh/portal-ui-lib/utils', () => ({
 }));
 
 describe('field-definition.utils', () => {
-  let mockLuigiClient: any;
-  let mockLinkManager: any;
+  let mockLuigiClient: LuigiClient;
+  let mockLinkManager: { navigate: Mock; openAsModal: Mock };
 
   beforeEach(() => {
     mockLinkManager = {
       navigate: vi.fn(),
       // openAsModal returns a Promise per the Luigi API; default to a
       // never-resolving promise so tests that don't need resolution still pass.
-      openAsModal: vi.fn().mockReturnValue(new Promise(() => {})),
+      openAsModal: vi.fn().mockReturnValue(new Promise(() => undefined)),
     };
 
     mockLuigiClient = {
       linkManager: vi.fn().mockReturnValue(mockLinkManager),
-    } as any;
+    } as unknown as LuigiClient;
 
     vi.clearAllMocks();
-  });
-
-  describe('isImmutableOnEdit', () => {
-    it('returns true for metadata.name, spec.alias, spec.type, and metadata.namespace', () => {
-      expect(isImmutableOnEdit({ property: 'metadata.name' })).toBe(true);
-      expect(isImmutableOnEdit({ property: 'spec.alias' })).toBe(true);
-      expect(isImmutableOnEdit({ property: 'spec.type' })).toBe(true);
-      expect(isImmutableOnEdit({ property: 'metadata.namespace' })).toBe(true);
-    });
-
-    it('returns false for editable fields', () => {
-      expect(isImmutableOnEdit({ property: 'spec.displayName' })).toBe(false);
-      expect(
-        isImmutableOnEdit({ property: 'spec.oidc.clientSecret' }),
-      ).toBe(false);
-    });
   });
 
   describe('getFieldValue', () => {
@@ -107,7 +91,7 @@ describe('field-definition.utils', () => {
         value: 'static-value',
       };
 
-      const result = getFieldValue(field, null as any);
+      const result = getFieldValue(field, null);
 
       expect(result).toBe('static-value');
       expect(getResourceValueByJsonPathMock).not.toHaveBeenCalled();
@@ -142,7 +126,7 @@ describe('field-definition.utils', () => {
       const resource: Resource = {
         id: 'test',
         metadata: { name: 'test' },
-        spec: { enabled: false } as any,
+        spec: { enabled: false } as unknown as ResourceSpec,
       };
 
       getResourceValueByJsonPathMock.mockReturnValue(false);
@@ -156,7 +140,7 @@ describe('field-definition.utils', () => {
       const complexValue = { nested: { data: 'value' } };
       const field: PlatformMeshFieldDefinition = {
         property: 'spec.config',
-        value: complexValue as any,
+        value: complexValue as unknown as string,
       };
 
       const result = getFieldValue(field, undefined);
@@ -168,7 +152,7 @@ describe('field-definition.utils', () => {
       const arrayValue = ['item1', 'item2', 'item3'];
       const field: PlatformMeshFieldDefinition = {
         property: 'spec.items',
-        value: arrayValue as any,
+        value: arrayValue as unknown as string,
       };
 
       const result = getFieldValue(field, undefined);
@@ -194,7 +178,7 @@ describe('field-definition.utils', () => {
 
       getResourceValueByJsonPathMock.mockReturnValue('/path/to/resource');
 
-      executeButtonAction(mockLuigiClient, field, resource);
+      executeButtonAction(mockLuigiClient, field, resource, {});
 
       expect(mockLuigiClient.linkManager).toHaveBeenCalled();
       expect(mockLinkManager.navigate).toHaveBeenCalledWith(
@@ -213,7 +197,7 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field, undefined);
+      executeButtonAction(mockLuigiClient, field, undefined, {});
 
       expect(mockLinkManager.navigate).toHaveBeenCalledWith('/static/path');
     });
@@ -235,12 +219,12 @@ describe('field-definition.utils', () => {
       const resource: Resource = {
         id: '',
         metadata: { name: 'test' },
-        spec: { modalPath: '/modal/path' } as any,
+        spec: { modalPath: '/modal/path' } as unknown as ResourceSpec,
       };
 
       getResourceValueByJsonPathMock.mockReturnValue('/modal/path');
 
-      executeButtonAction(mockLuigiClient, field, resource);
+      executeButtonAction(mockLuigiClient, field, resource, {});
 
       expect(mockLuigiClient.linkManager).toHaveBeenCalled();
       expect(mockLinkManager.openAsModal).toHaveBeenCalledWith('/modal/path', {
@@ -265,7 +249,7 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field, undefined);
+      executeButtonAction(mockLuigiClient, field, undefined, {});
 
       expect(mockLinkManager.openAsModal).toHaveBeenCalledWith('/modal/path', {
         title: 'Full Modal',
@@ -285,7 +269,7 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field, undefined);
+      executeButtonAction(mockLuigiClient, field, undefined, {});
 
       expect(mockLinkManager.openAsModal).toHaveBeenCalledWith(
         '/modal/path',
@@ -311,6 +295,7 @@ describe('field-definition.utils', () => {
         mockLuigiClient,
         field,
         undefined,
+        {},
         callBack,
       );
 
@@ -330,6 +315,7 @@ describe('field-definition.utils', () => {
         mockLuigiClient,
         field,
         undefined,
+        {},
         callBack,
       );
 
@@ -347,7 +333,7 @@ describe('field-definition.utils', () => {
       };
 
       await expect(
-        executeButtonAction(mockLuigiClient, field, undefined),
+        executeButtonAction(mockLuigiClient, field, undefined, {}),
       ).resolves.not.toThrow();
     });
 
@@ -369,10 +355,67 @@ describe('field-definition.utils', () => {
         mockLuigiClient,
         field,
         undefined,
+        {},
         callBack,
       );
 
       expect(result).toBe('handled');
+    });
+
+    it('should resolve {context.*} placeholders in the path for navigate', () => {
+      const field: PlatformMeshFieldDefinition = {
+        value: '/workspaces/{context.workspace}/create-component',
+        uiSettings: {
+          buttonSettings: {
+            action: 'navigate',
+          },
+        },
+      };
+
+      executeButtonAction(mockLuigiClient, field, undefined, {
+        workspace: 'my-ws',
+      });
+
+      expect(mockLinkManager.navigate).toHaveBeenCalledWith(
+        '/workspaces/my-ws/create-component',
+      );
+    });
+
+    it('should resolve {context.*} placeholders in the path for openInModal', () => {
+      const field: PlatformMeshFieldDefinition = {
+        value: '/workspaces/{context.workspace}/create-component',
+        uiSettings: {
+          buttonSettings: {
+            action: 'openInModal',
+          },
+        },
+      };
+
+      executeButtonAction(mockLuigiClient, field, undefined, {
+        workspace: 'my-ws',
+      });
+
+      expect(mockLinkManager.openAsModal).toHaveBeenCalledWith(
+        '/workspaces/my-ws/create-component',
+        undefined,
+      );
+    });
+
+    it('should leave unresolved {context.*} placeholders in place', () => {
+      const field: PlatformMeshFieldDefinition = {
+        value: '/workspaces/{context.workspace}/create-component',
+        uiSettings: {
+          buttonSettings: {
+            action: 'navigate',
+          },
+        },
+      };
+
+      executeButtonAction(mockLuigiClient, field, undefined, {});
+
+      expect(mockLinkManager.navigate).toHaveBeenCalledWith(
+        '/workspaces/{context.workspace}/create-component',
+      );
     });
 
     it('should throw error when buttonSettings is missing', () => {
@@ -383,7 +426,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "Test Button"');
     });
 
@@ -392,12 +435,12 @@ describe('field-definition.utils', () => {
         value: '/path',
         property: 'metadata.link',
         uiSettings: {
-          buttonSettings: {} as any,
+          buttonSettings: {} as ButtonSettings,
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "metadata.link"');
     });
 
@@ -407,13 +450,13 @@ describe('field-definition.utils', () => {
         label: 'My Button',
         uiSettings: {
           buttonSettings: {
-            action: undefined as any,
+            action: undefined as unknown as ButtonSettings['action'],
           },
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "My Button"');
     });
 
@@ -423,13 +466,13 @@ describe('field-definition.utils', () => {
         property: 'spec.action',
         uiSettings: {
           buttonSettings: {
-            action: null as any,
+            action: null as unknown as ButtonSettings['action'],
           },
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "spec.action"');
     });
 
@@ -440,7 +483,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "Test"');
     });
 
@@ -456,7 +499,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow(
         'Missing or invalid button path for field "Empty Path Button"',
       );
@@ -474,13 +517,13 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing or invalid button path for field "metadata.path"');
     });
 
     it('should throw error when path is not a string', () => {
       const field: PlatformMeshFieldDefinition = {
-        value: 123 as any,
+        value: 123 as unknown as string,
         label: 'Numeric Path',
         uiSettings: {
           buttonSettings: {
@@ -490,7 +533,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing or invalid button path for field "Numeric Path"');
     });
 
@@ -505,13 +548,13 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing or invalid button path for field "metadata.link"');
     });
 
     it('should throw error when path is null', () => {
       const field: PlatformMeshFieldDefinition = {
-        value: null as any,
+        value: null as unknown as string,
         label: 'Null Path',
         uiSettings: {
           buttonSettings: {
@@ -521,7 +564,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing or invalid button path for field "Null Path"');
     });
 
@@ -530,13 +573,13 @@ describe('field-definition.utils', () => {
         value: '/some/path',
         uiSettings: {
           buttonSettings: {
-            action: 'unsupportedAction' as any,
+            action: 'unsupportedAction',
           },
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Unsupported action: unsupportedAction');
     });
 
@@ -546,13 +589,13 @@ describe('field-definition.utils', () => {
         value: '/path',
         uiSettings: {
           buttonSettings: {
-            action: 'invalidAction' as any,
+            action: 'invalidAction',
           },
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow(/in field declaration:/);
     });
 
@@ -564,7 +607,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "My Custom Label"');
     });
 
@@ -575,7 +618,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "spec.buttonPath"');
     });
 
@@ -586,7 +629,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "unknown"');
     });
 
@@ -597,7 +640,7 @@ describe('field-definition.utils', () => {
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow('Missing button action for field "unknown"');
     });
 
@@ -611,7 +654,7 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field, undefined);
+      executeButtonAction(mockLuigiClient, field, undefined, {});
 
       expect(mockLinkManager.navigate).toHaveBeenCalledWith('/valid/path');
     });
@@ -626,7 +669,7 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field, undefined);
+      executeButtonAction(mockLuigiClient, field, undefined, {});
 
       expect(mockLuigiClient.linkManager).toHaveBeenCalledTimes(1);
     });
@@ -649,8 +692,8 @@ describe('field-definition.utils', () => {
         },
       };
 
-      executeButtonAction(mockLuigiClient, field1, undefined);
-      executeButtonAction(mockLuigiClient, field2, undefined);
+      executeButtonAction(mockLuigiClient, field1, undefined, {});
+      executeButtonAction(mockLuigiClient, field2, undefined, {});
 
       expect(mockLinkManager.navigate).toHaveBeenCalledTimes(2);
       expect(mockLinkManager.navigate).toHaveBeenNthCalledWith(1, '/path1');
@@ -674,7 +717,7 @@ describe('field-definition.utils', () => {
 
       getResourceValueByJsonPathMock.mockReturnValue(null);
 
-      executeButtonAction(mockLuigiClient, field, resource);
+      executeButtonAction(mockLuigiClient, field, resource, {});
 
       expect(mockLinkManager.navigate).toHaveBeenCalledWith('/fallback/path');
     });
@@ -686,13 +729,13 @@ describe('field-definition.utils', () => {
         label: 'Test Label',
         uiSettings: {
           buttonSettings: {
-            action: 'wrongAction' as any,
+            action: 'wrongAction',
           },
         },
       };
 
       expect(() => {
-        executeButtonAction(mockLuigiClient, field, undefined);
+        executeButtonAction(mockLuigiClient, field, undefined, {});
       }).toThrow(/"property":"test.property"/);
     });
   });

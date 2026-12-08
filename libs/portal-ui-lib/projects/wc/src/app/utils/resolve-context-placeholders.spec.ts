@@ -1,4 +1,7 @@
-import { resolveContextPlaceholders } from './resolve-context-placeholders';
+import {
+  resolveAllPlaceholders,
+  resolveContextPlaceholders,
+} from './resolve-context-placeholders';
 
 describe('resolveContextPlaceholders', () => {
   it('replaces a simple top-level placeholder', () => {
@@ -26,9 +29,9 @@ describe('resolveContextPlaceholders', () => {
 
   it('coerces non-string resolved values to strings', () => {
     // Numbers, booleans, and other primitives are passed through String().
-    expect(
-      resolveContextPlaceholders('n={context.count}', { count: 42 }),
-    ).toBe('n=42');
+    expect(resolveContextPlaceholders('n={context.count}', { count: 42 })).toBe(
+      'n=42',
+    );
     expect(
       resolveContextPlaceholders('b={context.flag}', { flag: false }),
     ).toBe('b=false');
@@ -43,9 +46,9 @@ describe('resolveContextPlaceholders', () => {
   });
 
   it('leaves the placeholder literal when the value resolves to undefined', () => {
-    expect(
-      resolveContextPlaceholders('hi {context.missing}!', {}),
-    ).toBe('hi {context.missing}!');
+    expect(resolveContextPlaceholders('hi {context.missing}!', {})).toBe(
+      'hi {context.missing}!',
+    );
   });
 
   it('leaves the placeholder literal when the value resolves to null', () => {
@@ -56,9 +59,9 @@ describe('resolveContextPlaceholders', () => {
 
   it('leaves the placeholder literal when an intermediate path segment is missing', () => {
     // `user` is absent → nested reduce short-circuits to undefined.
-    expect(
-      resolveContextPlaceholders('{context.user.email}', {}),
-    ).toBe('{context.user.email}');
+    expect(resolveContextPlaceholders('{context.user.email}', {})).toBe(
+      '{context.user.email}',
+    );
   });
 
   it('leaves the placeholder literal when an intermediate path segment is null', () => {
@@ -69,9 +72,7 @@ describe('resolveContextPlaceholders', () => {
   });
 
   it('returns strings without placeholders unchanged', () => {
-    expect(resolveContextPlaceholders('plain', { userId: 'u1' })).toBe(
-      'plain',
-    );
+    expect(resolveContextPlaceholders('plain', { userId: 'u1' })).toBe('plain');
   });
 
   it('returns an empty string unchanged', () => {
@@ -86,9 +87,9 @@ describe('resolveContextPlaceholders', () => {
 
   it('does not touch text that only resembles a placeholder', () => {
     // Missing the `context.` prefix — not a placeholder.
-    expect(
-      resolveContextPlaceholders('{userId}', { userId: 'u1' }),
-    ).toBe('{userId}');
+    expect(resolveContextPlaceholders('{userId}', { userId: 'u1' })).toBe(
+      '{userId}',
+    );
     // Placeholder with trailing dot is not matched by [\w.]+ ending pattern...
     // actually [\w.]+ does allow trailing dots — assert current behavior: the
     // path becomes "userId." and the reducer walks into an undefined "" key,
@@ -120,5 +121,37 @@ describe('resolveContextPlaceholders', () => {
     expect(
       resolveContextPlaceholders(null as unknown as string, { userId: 'u1' }),
     ).toBe('');
+  });
+});
+
+describe('resolveAllPlaceholders', () => {
+  it('composes an absolute path from resource fields', () => {
+    expect(
+      resolveAllPlaceholders(
+        '/workspaces/{resource.accountName}/components/{resource.metadata.name}',
+        { accountName: 'ws1', metadata: { name: 'comp1' } },
+        {},
+      ),
+    ).toBe('/workspaces/ws1/components/comp1');
+  });
+
+  it('resolves both {resource.*} and {context.*} in one string', () => {
+    expect(
+      resolveAllPlaceholders(
+        '/workspaces/{context.org}/components/{resource.metadata.name}',
+        { metadata: { name: 'comp1' } },
+        { org: 'acme' },
+      ),
+    ).toBe('/workspaces/acme/components/comp1');
+  });
+
+  it('leaves the placeholder literal when a field is missing', () => {
+    expect(
+      resolveAllPlaceholders(
+        '/x/{resource.missing}/{context.gone}',
+        { metadata: {} },
+        {},
+      ),
+    ).toBe('/x/{resource.missing}/{context.gone}');
   });
 });

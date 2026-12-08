@@ -1,7 +1,7 @@
 <section
+  aria-labelledby="persistent-panel-title"
   class="persistent-panel fd-dialog__content"
   role="complementary"
-  aria-labelledby="persistent-panel-title"
   [attr.aria-hidden]="state() === 'hidden'"
   [class.maximized]="state() === 'maximized'"
   [class.open]="state() !== 'hidden'"
@@ -9,21 +9,21 @@
   [style.--pm-panel-width]="panelWidth() + 'px'"
 >
   <div
-    class="persistent-panel-resizer"
-    role="separator"
+    aria-controls="persistent-panel-content"
     aria-label="Resize provider panel"
     aria-orientation="vertical"
-    aria-controls="persistent-panel-content"
-    [attr.aria-valuemin]="minPanelWidth()"
-    [attr.aria-valuemax]="maxPanelWidth()"
-    [attr.aria-valuenow]="panelWidth()"
+    class="persistent-panel-resizer"
+    role="separator"
     tabindex="0"
+    [attr.aria-valuemax]="maxPanelWidth()"
+    [attr.aria-valuemin]="minPanelWidth()"
+    [attr.aria-valuenow]="panelWidth()"
+    (keydown)="resizeWithKeyboard($event)"
+    (lostpointercapture)="finishResize($event)"
+    (pointercancel)="finishResize($event)"
     (pointerdown)="beginResize($event)"
     (pointermove)="resize($event)"
     (pointerup)="finishResize($event)"
-    (pointercancel)="finishResize($event)"
-    (lostpointercapture)="finishResize($event)"
-    (keydown)="resizeWithKeyboard($event)"
   ></div>
   <header
     class="persistent-panel-header fd-dialog__header fd-bar fd-bar--header"
@@ -31,8 +31,8 @@
     <div class="fd-bar__left persistent-panel-title-area">
       <div class="fd-bar__element persistent-panel-title-element">
         <h2
-          id="persistent-panel-title"
           class="fd-title fd-title--h5 persistent-panel-title"
+          id="persistent-panel-title"
         >
           {{ title() }}
         </h2>
@@ -41,41 +41,41 @@
     <div class="fd-bar__right persistent-panel-actions">
       <div class="fd-bar__element">
         <button
-          class="fd-button fd-button--transparent fd-button--compact"
           aria-label="Toggle panel size"
-          [attr.aria-pressed]="state() === 'maximized'"
+          class="fd-button fd-button--transparent fd-button--compact"
           title="Toggle panel size"
           type="button"
+          [attr.aria-pressed]="state() === 'maximized'"
           (click)="toggleSize()"
         >
           <i
+            aria-hidden="true"
             class="sap-icon"
             [class.sap-icon--exitfullscreen]="state() === 'maximized'"
             [class.sap-icon--full-screen]="state() !== 'maximized'"
-            aria-hidden="true"
           ></i>
         </button>
       </div>
       <div class="fd-bar__element">
         <button
-          class="fd-button fd-button--transparent fd-button--compact"
           aria-label="Collapse panel"
+          class="fd-button fd-button--transparent fd-button--compact"
           title="Collapse panel"
           type="button"
           (click)="collapse()"
         >
-          <i class="sap-icon sap-icon--collapse" aria-hidden="true"></i>
+          <i aria-hidden="true" class="sap-icon sap-icon--collapse"></i>
         </button>
       </div>
       <div class="fd-bar__element">
         <button
-          class="fd-button fd-button--transparent fd-button--compact"
           aria-label="Close panel"
+          class="fd-button fd-button--transparent fd-button--compact"
           title="Close panel"
           type="button"
           (click)="close()"
         >
-          <i class="sap-icon sap-icon--decline" aria-hidden="true"></i>
+          <i aria-hidden="true" class="sap-icon sap-icon--decline"></i>
         </button>
       </div>
     </div>
@@ -86,8 +86,8 @@
     } @if (source()) {
     <iframe
       #panelFrame
-      id="persistent-panel-content"
       class="persistent-panel-frame"
+      id="persistent-panel-content"
       referrerpolicy="no-referrer"
       sandbox="allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
       [src]="source()"
@@ -102,8 +102,8 @@
 <button
   #reopenButton
   class="persistent-panel-reopen fd-button fd-button--emphasized fd-button--compact"
-  [attr.aria-label]="'Open ' + title()"
   type="button"
+  [attr.aria-label]="'Open ' + title()"
   (click)="expand()"
 >
   {{ title() }}

@@ -8,7 +8,6 @@ import {
 import { ApolloFactory } from './apollo-factory';
 import { ResourceNodeContext } from './resource-node-context';
 import { Injectable, inject } from '@angular/core';
-import { TypedDocumentNode } from '@apollo/client/core';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   ALL_NAMESPACE,
@@ -26,7 +25,7 @@ import {
   isNamespacedResource,
   stripTypename,
 } from '@platform-mesh/portal-ui-lib/utils';
-import { gql } from 'apollo-angular';
+import { Apollo, gql } from 'apollo-angular';
 import type {
   Fields,
   NestedField,
@@ -35,11 +34,7 @@ import type {
 } from 'gql-query-builder';
 import * as gqlBuilder from 'gql-query-builder';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
-
-interface ResourceResponseError extends Record<string, any> {
-  message: string;
-}
+import { map, switchMap } from 'rxjs/operators';
 
 export interface ResourceRequestParams {
   entity: string;
@@ -63,25 +58,25 @@ export class ResourceService {
   read(
     resourceId: string,
     params: ResourceRequestParams,
-    fieldsOrRawQuery: any[] | string,
+    fieldsOrRawQuery: Fields | string,
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean = true,
+    readFromParentKcpPath = true,
   ): Observable<Resource> {
     const isNamespaced = isNamespacedResource(nodeContext);
     const namespace = this.getNamespace(nodeContext);
 
-    let query: string | TypedDocumentNode<any, any> = this.resolveReadQuery(
-      params,
-      fieldsOrRawQuery,
-      resourceId,
-      isNamespaced ? namespace : undefined,
+    const query = this.parseGQLQuery(
+      this.resolveReadQuery(
+        params,
+        fieldsOrRawQuery,
+        resourceId,
+        isNamespaced ? namespace : undefined,
+      ),
     );
-
-    query = this.parseGQLQuery(query);
 
     return this.apolloFactory
       .apollo(nodeContext, readFromParentKcpPath)
-      .query({
+      .query<Record<string, unknown>>({
         query,
         variables: {
           name: resourceId,
@@ -91,15 +86,19 @@ export class ResourceService {
         },
       })
       .pipe(
-        map((res) =>
-          getValueByPath<any, any>(res.data, buildResourcePath(params, '.')),
+        map(
+          (res) =>
+            getValueByPath<Record<string, unknown>, Resource>(
+              res.data as Record<string, unknown>,
+              buildResourcePath(params, '.'),
+            ) as Resource,
         ),
       );
   }
 
   private resolveReadQuery(
     params: ResourceRequestParams,
-    fieldsOrRawQuery: any[] | string,
+    fieldsOrRawQuery: Fields | string,
     resourceId: string,
     namespace: string | undefined,
   ) {
@@ -130,10 +129,28 @@ export class ResourceService {
 
   list(
     operation: string,
-    fieldsOrRawQuery: any[] | string,
+    fields: Fields,
+    nodeContext: ResourceNodeContext,
+    options?: ListOptions,
+  ): Observable<ResourceListResult>;
+  list(
+    operation: string,
+    rawQuery: string,
+    nodeContext: ResourceNodeContext,
+    options?: ListOptions,
+  ): Observable<unknown>;
+  list(
+    operation: string,
+    fieldsOrRawQuery: Fields | string,
+    nodeContext: ResourceNodeContext,
+    options?: ListOptions,
+  ): Observable<ResourceListResult | unknown>;
+  list(
+    operation: string,
+    fieldsOrRawQuery: Fields | string,
     nodeContext: ResourceNodeContext,
     options: ListOptions = {},
-  ): Observable<ResourceListResult | any> {
+  ): Observable<ResourceListResult | unknown> {
     const {
       readFromParentKcpPath = false,
       pagination,
@@ -179,10 +196,11 @@ export class ResourceService {
   private getResourceReadyStatus(
     resource: Resource,
     nodeContext: ResourceNodeContext,
-  ) {
+  ): boolean | undefined {
     const readyCondition = nodeContext.resourceDefinition?.readyCondition;
     if (readyCondition) {
-      return getResourceValueByJsonPath(resource, readyCondition);
+      return getResourceValueByJsonPath(resource, readyCondition) as
+        boolean | undefined;
     }
 
     return true;
@@ -190,7 +208,7 @@ export class ResourceService {
 
   private listWithFields(
     resourceDefinition: ResourceDefinition,
-    fields: any[],
+    fields: Fields,
     nodeContext: ResourceNodeContext,
     readFromParentKcpPath: boolean,
     variables: VariableOptions,
@@ -217,14 +235,17 @@ export class ResourceService {
 
     return this.apolloFactory
       .apollo(nodeContext, readFromParentKcpPath)
-      .query({
+      .query<Record<string, unknown>>({
         query,
         variables: listQuery.variables,
       })
       .pipe(
-        map((res: any): ResourceListResult => {
-          const resourceListResult = getValueByPath<any, any>(
-            res.data,
+        map((res): ResourceListResult => {
+          const resourceListResult = getValueByPath<
+            Record<string, unknown>,
+            ResourceListResult
+          >(
+            res.data as Record<string, unknown>,
             buildResourcePath(
               { apiGroup, version, entity: entityCollection },
               '.',
@@ -283,30 +304,26 @@ export class ResourceService {
     nodeContext: ResourceNodeContext,
     readFromParentKcpPath: boolean,
     variables: VariableOptions,
-  ): Observable<any> {
+  ): Observable<unknown> {
     const query = this.parseGQLQuery(rawQuery);
     return this.apolloFactory
       .apollo(nodeContext, readFromParentKcpPath)
-      .query({
+      .query<Record<string, unknown>>({
         query,
         variables: this.normalizeGqlBuilderVariables(variables),
       })
       .pipe(
         map(
-          (res: any): Resource[] =>
-            getValueByPath<any, any>(res.data, operation) ?? [],
+          (res) =>
+            getValueByPath(res.data as Record<string, unknown>, operation) ??
+            [],
         ),
-        catchError((error) => {
-          this.alertErrors(error);
-          console.error('Error executing GraphQL query.', error);
-          return throwError(() => error);
-        }),
       );
   }
 
   resourceChangeSubscription(
     operation: string,
-    fields: any[],
+    fields: Fields,
     nodeContext: ResourceNodeContext,
     resourceVersion: string,
     readFromParentKcpPath: boolean,
@@ -335,14 +352,16 @@ export class ResourceService {
 
     return this.apolloFactory
       .apollo(nodeContext, readFromParentKcpPath)
-      .subscribe({
+      .subscribe<Record<string, unknown>>({
         query,
         variables: subscriptionQuery.variables,
       })
       .pipe(
-        map((res: any): ResourceSubscriptionResult | undefined => {
-          const resource: ResourceSubscriptionResult | undefined =
-            getValueByPath(res.data, lowerCaseOperation);
+        map((res): ResourceSubscriptionResult | undefined => {
+          const resource = getValueByPath<
+            Record<string, unknown>,
+            ResourceSubscriptionResult
+          >(res.data as Record<string, unknown>, lowerCaseOperation);
           if (resource) {
             resource.object.ready = this.getResourceReadyStatus(
               resource.object,
@@ -362,18 +381,11 @@ export class ResourceService {
       );
   }
 
-  private alertErrors(res: ResourceResponseError) {
-    this.luigiCoreService.showAlert({
-      text: res.message,
-      type: 'error',
-    });
-  }
-
   delete(
     resource: Resource,
     resourceDefinition: ResourceDefinition,
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean = false,
+    readFromParentKcpPath = false,
   ) {
     const isNamespaced = isNamespacedResource(nodeContext);
     const { apiGroup, entity, version } = resourceDefinition;
@@ -404,14 +416,7 @@ export class ResourceService {
       .mutate<void>({
         mutation: query,
         variables: mutation.variables,
-      })
-      .pipe(
-        catchError((error) => {
-          this.alertErrors(error);
-          console.error('Error executing GraphQL query.', error);
-          return throwError(() => error);
-        }),
-      );
+      });
   }
 
   create(
@@ -422,103 +427,133 @@ export class ResourceService {
     const isNamespaced = isNamespacedResource(nodeContext);
     const { apiGroup, entity, version } = resourceDefinition;
     const namespace = this.getNamespace(nodeContext, resource);
+    const apollo = this.apolloFactory.apollo(nodeContext);
 
-    const mutationFields: any[] = [
-      {
-        operation: `create${entity}`,
-        variables: {
-          ...(isNamespaced && {
-            namespace: { type: 'String', value: namespace },
-          }),
-          object: {
-            type: `${buildGraphQLInputTypeName(apiGroup, version, entity)}!`,
-            value: resource,
+    return this.readInputTypeName(apollo, resourceDefinition).pipe(
+      switchMap((inputTypeName) => {
+        const mutationFields: Fields = [
+          {
+            operation: `create${entity}`,
+            variables: {
+              ...(isNamespaced && {
+                namespace: { type: 'String', value: namespace },
+              }),
+              object: {
+                type: `${inputTypeName}!`,
+                value: resource,
+              },
+            },
+            fields: ['__typename'],
           },
-        },
-        fields: ['__typename'],
-      },
-    ];
-    const queryOptions = this.calcQueryOptions(mutationFields, [
-      { operation: apiGroup },
-      { operation: version },
-    ]);
-    const mutation = gqlBuilder.mutation(queryOptions);
-    const query = this.parseGQLQuery(mutation.query);
+        ];
+        const queryOptions = this.calcQueryOptions(mutationFields, [
+          { operation: apiGroup },
+          { operation: version },
+        ]);
+        const mutation = gqlBuilder.mutation(queryOptions);
+        const query = this.parseGQLQuery(mutation.query);
 
-    return this.apolloFactory
-      .apollo(nodeContext)
-      .mutate({
-        mutation: query,
-        fetchPolicy: 'no-cache',
-        variables: mutation.variables,
-      })
-      .pipe(
-        catchError((error) => {
-          this.alertErrors(error);
-          console.error('Error executing GraphQL query.', error);
-          return throwError(() => error);
-        }),
-      );
+        return apollo.mutate({
+          mutation: query,
+          fetchPolicy: 'no-cache',
+          variables: mutation.variables,
+        });
+      }),
+    );
   }
 
   update(
     resource: Resource,
     resourceDefinition: ResourceDefinition,
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean = false,
-    fields: any[] = ['__typename'],
+    readFromParentKcpPath = false,
+    fields: Fields = ['__typename'],
   ) {
     const isNamespaced = isNamespacedResource(nodeContext);
     const { apiGroup, entity, version } = resourceDefinition;
-    const namespace = this.getNamespace(nodeContext);
+    const namespace = this.getNamespace(nodeContext, resource);
 
     const cleanResource = stripTypename(resource);
+    const apollo = this.apolloFactory.apollo(
+      nodeContext,
+      readFromParentKcpPath,
+    );
 
-    const mutationFields: any[] = [
-      {
-        operation: `update${entity}`,
-        variables: {
-          ...(isNamespaced && {
-            namespace: { type: 'String', value: namespace },
-          }),
-          name: { type: 'String!', value: resource.metadata.name },
-          object: {
-            type: `${buildGraphQLInputTypeName(apiGroup, version, entity)}!`,
-            value: cleanResource,
+    return this.readInputTypeName(apollo, resourceDefinition).pipe(
+      switchMap((inputTypeName) => {
+        const mutationFields: Fields = [
+          {
+            operation: `update${entity}`,
+            variables: {
+              ...(isNamespaced && {
+                namespace: { type: 'String', value: namespace },
+              }),
+              name: { type: 'String!', value: resource.metadata.name },
+              object: {
+                type: `${inputTypeName}!`,
+                value: cleanResource,
+              },
+            },
+            fields: fields,
           },
-        },
-        fields: fields,
-      },
-    ];
-    const queryOptions = this.calcQueryOptions(mutationFields, [
-      { operation: apiGroup },
-      { operation: version },
-    ]);
-    const mutation = gqlBuilder.mutation(queryOptions);
-    const query = this.parseGQLQuery(mutation.query);
+        ];
+        const queryOptions = this.calcQueryOptions(mutationFields, [
+          { operation: apiGroup },
+          { operation: version },
+        ]);
+        const mutation = gqlBuilder.mutation(queryOptions);
+        const query = this.parseGQLQuery(mutation.query);
 
-    return this.apolloFactory
-      .apollo(nodeContext, readFromParentKcpPath)
-      .mutate({
-        mutation: query,
-        fetchPolicy: 'no-cache',
-        variables: mutation.variables,
-      })
-      .pipe(
-        map((res: any) =>
-          getValueByPath(
-            res.data,
-            buildResourcePath(
-              { apiGroup, entity: `update${entity}`, version },
-              '.',
-            ),
+        return apollo.mutate<Record<string, unknown>>({
+          mutation: query,
+          fetchPolicy: 'no-cache',
+          variables: mutation.variables,
+        });
+      }),
+      map((res) =>
+        getValueByPath<Record<string, unknown>, Resource>(
+          res.data as Record<string, unknown>,
+          buildResourcePath(
+            { apiGroup, entity: `update${entity}`, version },
+            '.',
           ),
         ),
-        catchError((error) => {
-          this.alertErrors(error);
-          console.error('Error executing GraphQL query.', error);
-          return throwError(() => error);
-        }),
+      ),
+    );
+  }
+
+  /**
+   * Reads the `__typename` of the query type that holds the resource, e.g.
+   * `{ network_api_foo_bar { v1alpha1 { __typename } } }`, and derives the
+   * mutation input type name from it. The gateway generates the schema, so
+   * its type names are the only source of truth.
+   */
+  private readInputTypeName(
+    apollo: Apollo,
+    resourceDefinition: ResourceDefinition,
+  ): Observable<string> {
+    const { apiGroup, entity, version } = resourceDefinition;
+    const selection = [apiGroup, version]
+      .filter((field): field is string => !!field)
+      .reduceRight((inner, field) => `${field} { ${inner} }`, '__typename');
+
+    return apollo
+      .query<Record<string, unknown>>({
+        query: this.parseGQLQuery(`query { ${selection} }`),
+      })
+      .pipe(
+        map((res) =>
+          buildGraphQLInputTypeName(
+            getValueByPath<Record<string, unknown>, string>(
+              res.data as Record<string, unknown>,
+              buildResourcePath(
+                { apiGroup, entity: '__typename', version },
+                '.',
+              ),
+            ),
+            entity,
+          ),
+        ),
       );
   }
 
@@ -549,7 +584,7 @@ export class ResourceService {
 
   private normalizeGqlBuilderVariables(
     variables: VariableOptions,
-  ): Record<string, any> {
+  ): Record<string, unknown> {
     return Object.fromEntries(
       Object.entries(variables).map(([key, value]) => [key, value.value]),
     );
@@ -641,12 +676,15 @@ export class ResourceService {
           readFromParentKcpPath: params.readFromParentKcpPath ?? false,
           pagination: resourcePagination,
         }).pipe(
-          map((result: ResourceListResult): ReadResourcesResult => ({
-            items: result?.items ?? [],
-            nextCursor: result?.continue,
-            remainingItemCount: result?.remainingItemCount,
-            resourceVersion: result?.resourceVersion,
-          })),
+          map((value): ReadResourcesResult => {
+            const result = value as ResourceListResult | undefined;
+            return {
+              items: result?.items ?? [],
+              nextCursor: result?.continue,
+              remainingItemCount: result?.remainingItemCount,
+              resourceVersion: result?.resourceVersion,
+            };
+          }),
         );
       },
       subscribe: (
@@ -657,8 +695,7 @@ export class ResourceService {
           nodeContext.resourceDefinition?.entityCollection ?? '';
         const fields = Array.isArray(params.fields)
           ? params.fields
-          : ((nodeContext.resourceDefinition?.ui?.listView?.fields as any[]) ??
-            []);
+          : (nodeContext.resourceDefinition?.ui?.listView?.fields ?? []);
 
         return this.resourceChangeSubscription(
           operation,

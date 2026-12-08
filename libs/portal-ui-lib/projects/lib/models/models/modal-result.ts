@@ -58,4 +58,3 @@ export interface ModalResult<T = unknown> {
   /** The `goBackContext` provided when closing the modal. */
   data?: ModalResultContext<T>;
 }
-

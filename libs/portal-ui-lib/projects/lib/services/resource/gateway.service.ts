@@ -21,9 +21,11 @@ export class GatewayService {
 
   public updateCrdGatewayUrlWithEntityPath(kcpPath: string) {
     const gatewayUrl =
-      this.luigiCoreService.getGlobalContext().portalContext.crdGatewayApiUrl;
+      this.luigiCoreService.getGlobalContext().portalContext[
+        'crdGatewayApiUrl'
+      ];
     const currentKcpPath = this.extractKcpPath(gatewayUrl);
-    this.luigiCoreService.getGlobalContext().portalContext.crdGatewayApiUrl =
+    this.luigiCoreService.getGlobalContext().portalContext['crdGatewayApiUrl'] =
       gatewayUrl.replace(currentKcpPath, kcpPath);
   }
 
@@ -34,8 +36,8 @@ export class GatewayService {
     const gatewayUrl = nodeContext.portalContext.crdGatewayApiUrl;
 
     let kcpPath = this.extractKcpPath(gatewayUrl);
-    if (nodeContext.kcpPath) {
-      kcpPath = nodeContext.kcpPath;
+    if (nodeContext['kcpPath']) {
+      kcpPath = nodeContext['kcpPath'];
     }
 
     if (readFromParentKcpPath) {

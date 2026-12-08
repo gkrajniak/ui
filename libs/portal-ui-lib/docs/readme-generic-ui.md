@@ -9,9 +9,25 @@ The generic ui consists of the following components:
 
 - `generic-list-view`: Component for displaying and managing lists of resources, as well as creation, and deletion of the resources.
 - `generic-detail-view`: Component for displaying individual resource.
-- `search-list-dynamic-page`: Full-page list view with a Fiori Dynamic Page layout, paged table (via `mfp-declarative-table`), and optional create modal.
+- `search-list-dynamic-page`: Full-page list view with a Fiori Dynamic Page layout, paged table (via `mfp-declarative-table`), and optional create/edit form via `pm-resource-form-modal`.
 
 ## Configuration
+
+### Namespace permissions
+
+List and detail nodes that write or clear the core `namespace` parameter must declare:
+
+```json
+{
+  "clientPermissions": {
+    "urlParameters": {
+      "namespace": { "read": true, "write": true }
+    }
+  }
+}
+```
+
+Search List uses `~q`, `~page`, `~limit`, and `~tab` node parameters; it needs no core URL-parameter permissions. Old unprefixed search parameters are ignored.
 
 ### Generic List View
 
@@ -68,21 +84,65 @@ In order to use the generic list view, you need to adjust the node’s `content-
 #### List View Configuration
 
 - `"listView"`: Defines how resources are displayed in table format
+  - `"resourceURL"`: Optional absolute path a **row click** navigates to, with `{resource.<dot.path>}` and `{context.<dot.path>}` placeholders resolved against the clicked row and the current Luigi context respectively (e.g. `"/workspaces/{context.organization}/components/{resource.metadata.name}"`). When set, it overrides the default relative navigation to the row's detail view — letting a flat/global list link into an entity-scoped path it cannot reach via the usual relative `navigate(name)`. Placeholders that resolve to `undefined` or `null` are left literal. Without `resourceURL`, a row click still requires a `detailView` to be present and navigates relatively to the row's own detail page.
+  - `"overflowMode"`: `"Scroll"` (default) or `"Popin"`; applies to resource cards and search tables.
+    Pop-in is a responsive table feature that adapts columns to the available container width, including on smaller screens. When space becomes limited, less important columns move into a labeled area below each row and return to the header layout as the container widens.
+    Example inside `resourceDefinition.ui`:
+    ```json
+    {
+      "listView": {
+        "overflowMode": "Popin",
+        "fields": [
+          {
+            "property": "metadata.name",
+            "label": "Name",
+            "columnSettings": {
+              "width": "30%",
+              "minWidth": "14rem",
+              "importance": 10
+            }
+          },
+          {
+            "property": "spec.description",
+            "label": "Description",
+            "columnSettings": {
+              "minWidth": "18rem",
+              "importance": 5,
+              "popinText": "About this account",
+              "popinHidden": false
+            }
+          },
+          {
+            "value": "Account",
+            "label": "Resource kind",
+            "columnSettings": {
+              "minWidth": "10rem",
+              "importance": 0,
+              "popinHidden": true
+            }
+          }
+        ]
+      }
+    }
+    ```
+    `overflowMode: "Popin"` enables the responsive layout. `columnSettings.width` sets the column width (`30%` for Name); `minWidth` sets each column's minimum width for automatic or percentage widths; `importance` controls which columns move first: Resource kind (`0`), then Description (`5`), while Name (`10`) stays visible longest. Description appears below the row as **About this account** (`popinText`), and `popinHidden: false` keeps its value visible; Resource kind disappears instead (`popinHidden: true`) because it only repeats the resource type. Use `popinHidden` only for redundant information, as hidden values are unavailable on narrow screens.
+    Column layout and pop-in settings belong in `fields[].columnSettings`; value rendering remains in `uiSettings`. For existing configurations, `uiSettings.columnWidth` remains supported; `columnSettings.width` takes precedence when provided.
   - `"fields"`: Array of `FieldDefinition` objects defining table columns. Each field's `"label"` becomes the column header, and `"property"` is a JSON path to the resource property. Fields can be grouped using the `"group"` property to display related information in a single column. The `"uiSettings"` property allows customization of rendering (format, actions, styling).
-  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as row actions. In addition to navigation and modal actions, set `buttonSettings.action` to `"delete-resource"` to open the resource deletion confirmation dialog. For example:
+  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as row actions. In addition to navigation and modal actions, set `buttonSettings.action` to `"delete"` to open the resource deletion confirmation dialog. For example:
     ```json
     {
       "label": "Delete",
       "uiSettings": {
         "displayAs": "button",
         "buttonSettings": {
-          "action": "delete-resource",
+          "action": "delete",
           "icon": "delete",
           "design": "Negative"
         }
       }
     }
     ```
+    The `navigate` / `openInModal` action path (`value` or `property`) supports the same `{context.<dot.path>}` runtime interpolation as `filters`.
   - `"resourceTitle"`: A `FieldDefinition` object for rendering the view title. Supports all field definition features like `uiSettings`, `value`, etc. If not provided, defaults to the plural form of the resource.
   - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition features. If not provided, a default description is generated.
   - `"filters"`: Optional array of `FieldFilterDefinition` objects rendered as filter tabs above the table. Each entry defines a tab that scopes the list to rows whose `"property"` equals the given `"value"` (sent to the OpenSearch backend as `<property>=<value>`). The strip renders exactly what you author — if you want an "All / no filter" affordance, add it as a regular entry (for example `{ "label": "All", "property": "<some-field>", "value": "*" }`). Properties per entry:
@@ -94,7 +154,7 @@ In order to use the generic list view, you need to adjust the node’s `content-
         - `"value": "/users/{context.userId}/orgs/{context.orgId}"` → multiple placeholders in one string are all resolved.
         - `"value": "{context.user.email}"` → nested paths are supported.
       - If a placeholder resolves to `undefined` or `null`, it is left literal in the output (so the user sees the placeholder rather than the string `"undefined"`) — a signal that the expected context key is missing.
-    - `"default"`: Optional boolean; when `true`, this tab is selected on initial render. If omitted on every entry, the first entry in the array is selected. On page load, a `?<property>=<value>` URL query param takes precedence over `default:` when it matches one of the entries — refreshing the page restores whichever tab the user last picked (for example, `?metadata.namespace=default` selects the tab with `property: "metadata.namespace"` and `value: "default"`).
+    - `"default"`: Optional boolean; when `true`, this tab is selected on initial render. If omitted on every entry, the first entry in the array is selected. On Search List page load, the `~tab=<slug>` node parameter takes precedence when it matches a filter label converted to lowercase with whitespace replaced by hyphens. For example, `~tab=default-namespace` restores the tab labelled `Default namespace`; an unknown slug falls back to the configured default or first tab.
   - `"baselineFilter"`: Optional array of `FieldFilterDefinition` objects that are **always** merged into every OpenSearch request, regardless of which filter tab is selected. Unlike `filters`, baseline entries are **not** rendered as tabs and are **not** written to the URL. They are invisible to the user and act as a persistent query scope.
     - Each entry has the same `"property"` and `"value"` fields as a `filters` entry.
     - `"value"` supports the same `{context.<dot.path>}` runtime interpolation as `filters`. If a placeholder cannot be resolved (the context key is missing), that baseline entry is **silently skipped** (a `console.debug` message is logged) and the request proceeds without it. No error is thrown.
@@ -111,7 +171,7 @@ In order to use the generic list view, you need to adjust the node’s `content-
 
 - `"detailView"`: Defines how a page view for individual resource is displayed
   - `"fields"`: Array of `FieldDefinition` objects defining which properties to display. Supports field grouping for a compact display of related data.
-  - `"actions"`: Array of `FieldDefinition` objects whose `uiSettings.buttonSettings` render as action buttons in the detail view header, exactly as configured. Supported actions are `navigate`, `openInModal`, and `download-kubeconfig-from-secret-ref`; an action that cannot be executed shows an error alert when clicked. An action with `requirePermission` is hidden when the user lacks that permission. The existing `navigate` and `openInModal` actions use the URL from the field's `property` or static `value`; dynamic properties must also be present in `detailView.fields`, because ordinary actions do not add fields to the detail query. The `download-kubeconfig-from-secret-ref` action reads a core Kubernetes Secret and downloads one base64-encoded data key as YAML. Its `buttonSettings.resourceProperty` must resolve to the Secret name. For cross-namespace references, `buttonSettings.namespaceProperty` must resolve to the Secret namespace; when omitted, the resource namespace and then the current navigation namespace are used.
+  - `"actions"`: Array of `FieldDefinition` objects whose `uiSettings.buttonSettings` render as action buttons in the detail view header, exactly as configured. Supported actions are `navigate`, `openInModal`, and `download-kubeconfig-from-secret-ref`; an action that cannot be executed shows an error alert when clicked. An action with `requirePermission` is hidden when the user lacks that permission. The existing `navigate` and `openInModal` actions use the URL from the field's `property` or static `value`, which supports `{context.<dot.path>}` runtime interpolation against the current Luigi node context; dynamic properties must also be present in `detailView.fields`, because ordinary actions do not add fields to the detail query. The `download-kubeconfig-from-secret-ref` action reads a core Kubernetes Secret and downloads one base64-encoded data key as YAML. Its `buttonSettings.resourceProperty` must resolve to the Secret name. For cross-namespace references, `buttonSettings.namespaceProperty` must resolve to the Secret namespace; when omitted, the resource namespace and then the current navigation namespace are used.
     ```json
     {
       "uiSettings": {
@@ -136,7 +196,7 @@ In order to use the generic list view, you need to adjust the node’s `content-
 
 #### Create View Configuration
 
-- `"createView"`: Defines the form for creating/updating resources
+- `"createView"`: Defines the shared form for creating and editing resources. Edit intentionally reuses `createView.fields` in both the table and detail views; there is no separate `editView` configuration. The detail view uses the `pm-resource-form-modal` facade, and the table uses the dialogs in `mfp-declarative-table-card`; both build their fields from the same configuration and use `mfp-resource-form-dialog` from `@openmfp/ngx`. The delete flow in the detail view uses `mfp-delete-confirmation-dialog` from `@openmfp/ngx` driven by signals (`deleteDialogOpen`, `deleteTarget`, `deleteConfig`).
   - `"fields"`: Array of `FieldDefinition` objects defining form fields. Supports `"required"` flag to indicate mandatory fields. Use `"values"` to provide a static list of options, or `"dynamicValuesDefinition"` to fetch options via GraphQL query (requires `"gqlQuery"`, `"operation"`, `"key"` for display value, and `"value"` for actual value). Fields that represent **arrays of objects** (e.g. `status.conditions`) are declared with a `"property"` pointing at the array + a nested `"propertyCollection"` of sub-`FieldDefinition`s — see the [`propertyCollection` reference](#field-definition-properties).
   - for namespaced resources, the create form automatically adds a required `metadata.namespace` field with dynamic namespace options **only when no namespace is already resolved** — i.e. no namespace is selected in the navigation context (`namespaceId`) and the URL search param `namespace` is `-all-` (or missing). When a namespace is already resolved it is reused on create, so the field is omitted.
 
@@ -146,7 +206,7 @@ On edit, `metadata.name`, `spec.alias`, `spec.type`, and `metadata.namespace` ar
 
 Each field definition supports the following properties:
 
-- `"label"`: Display name for the field
+- `"label"`: Display name for the field; in tables, this becomes the column heading. Set it to an empty string for a column without a visible heading.
 - `"property"`: JSON path to the resource property (string or array of strings for fallback values)
 - `"propertyField"`: In case the property is a scalar value that represents an object, this property can be used to specify the field to be used for display within that object
   - `"key"`: The name of the field to be used for display
@@ -171,6 +231,12 @@ Each field definition supports the following properties:
   - `"label"`: Display name for the group
   - `"delimiter"`: String used to separate grouped values
   - `"multiline"`: Boolean flag for multiline display of grouped values (default: true) When true, values are displayed on separate lines
+- `"columnSettings"`: Table column layout and responsiveness:
+  - `"width"`: Column width (e.g. `"200px"` or `"30%"`); replaces `uiSettings.columnWidth`.
+  - `"minWidth"`: Table column minimum width (default `3rem`); applies to automatic/percentage widths.
+  - `"importance"`: Pop-in priority; higher values stay visible longer (default `0`).
+  - `"popinText"`: Pop-in label; defaults to the column/group label.
+  - `"popinHidden"`: Hides the column content in pop-in (default `false`). Grouped columns use the first field's settings.
 - `"uiSettings"`: Object for configuring UI-specific display settings:
   - `"labelDisplay"`: Boolean flag for applying the default emphasized style to the value
   - `"displayAs"`: Controls how the value is displayed (if nothing is provided the plain text is displayed):
@@ -185,8 +251,9 @@ Each field definition supports the following properties:
     - `"icon"`: UI5 icon name to display at the start of the button
     - `"endIcon"`: UI5 icon name to display at the end of the button
     - `"design"`: Button design variant (options: `"Default"`, `"Positive"`, `"Negative"`, `"Transparent"`, `"Emphasized"`, `"Attention"`)
-    - `"tooltip"`: Tooltip text shown on hover
-    - `"action"`: Action to perform when button is clicked. `"openInModal"` and `"navigate"` use the URL from the field's `property` or static `value`; `"delete-resource"` is supported for `listView.actions` and opens the resource deletion confirmation dialog.
+    - `"tooltip"`: Tooltip text shown on hover; also used as the button's accessible name when `text` is not set. Provide a descriptive tooltip for icon-only buttons.
+    - `"action"`: Action to perform when button is clicked. `"openInModal"` and `"navigate"` use the URL from the field's `property` or static `value`; `"edit"` and `"delete"` are handled internally — `"delete"` is supported for `listView.actions` and opens the resource deletion confirmation dialog.
+      - For `"navigate"` and `"openInModal"`, the resolved `value` (or `property`) supports the same `{context.<dot.path>}` **runtime interpolation** as `filters`: any occurrence of `{context.<dot.path>}` is replaced with the corresponding value from the current Luigi node context before the action runs (e.g. `"value": "/workspaces/{context.workspace}/create-component"`). Placeholders that resolve to `undefined` or `null` are left literal in the output.
     - `"modalSettings"`: Configuration for modal when `action: "openInModal"`:
       - `"title"`: Modal title
       - `"size"`: Predefined modal size (options: `"fullscreen"`, `"l"`, `"m"`, `"s"`)
@@ -194,13 +261,13 @@ Each field definition supports the following properties:
       - `"height"`: Custom modal height (allowed units: `"px"`, `"%"`, `"rem"`, `"em"`, `"vh"`, `"vw"`)
   - `"tooltipIcon"`: UI5 icon name to use with `displayAs: "tooltip"` (defaults to `hint`) Don't forget to import picked icon to you portal from ui5 lib
   - `"withCopyButton"`: Boolean flag to show a copy button next to the value for easy copying to clipboard
-  - `"cssCustomization"`: Inline styles applied to the rendered value (partial `CSSStyleDeclaration`, e.g. `backgroundColor`, `fontWeight`)
+  - `"cssCustomization"`: Inline styles applied to the rendered value (partial `CSSStyleDeclaration`, e.g. `backgroundColor`, `fontWeight`). CSS custom properties are also supported, including inherited UI5 theme variables for icon and button colors.
   - `"cssRules"`: Conditional inline styles applied based on the current value (merged on top of `cssCustomization`)
     - supported conditions: `equals`, `notEquals`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `contains`
 - `"dynamicValuesDefinition"`: Configuration for dynamic value loading:
   - `"operation"`: GraphQL operation name
   - `"gqlQuery"`: GraphQL query string
-  - `"gqlQueryVariables"` (optional): map of GraphQL query variables keyed by the `$var` name declared in `"gqlQuery"`. Each value may contain `{context.<dot.path>}` placeholders resolved against the current Luigi node context at runtime (e.g. `{context.namespaceId}`); values without a placeholder are sent verbatim. The variable's GraphQL type comes from the query string's own declaration, so it is not repeated here. Omitted entirely, no variables are sent and any `$vars` in the query stay `undefined`.
+  - `"gqlQueryVariables"` (optional): map of GraphQL query variables keyed by the `$var` name declared in `"gqlQuery"`. Each value may contain `{context.<dot.path>}` placeholders resolved against the current Luigi node context at runtime (e.g. `{context.namespaceId}`), or `{form.<property>}` placeholders resolved against the current form's values (e.g. `{form.metadata.namespace}` for a field that depends on another form field). Values without a placeholder are sent verbatim. An exact `{form.<property>}` placeholder preserves the form value's JSON type, including numbers, booleans, arrays and objects; a placeholder embedded in a larger string is interpolated as text. Form property names are exact flat control keys and may contain dots, hyphens and slashes. The variable's GraphQL type comes from the query string's own declaration, so it is not repeated here. Omitted entirely, no variables are sent and any `$vars` in the query stay `undefined`.
   - `"value"`: JSON path to the actual value in the response
   - `"key"`: JSON path to the display value in the response
 - `"propertyCollection"`: Array of `FieldDefinition` objects describing **one entry** of an array-of-objects field. Set it alongside `"property"` (which points at the array itself, e.g. `"status.conditions"`) to declare that this field represents a repeatable object entry rather than a scalar. Each sub-field is a full `FieldDefinition` (label, property, values, required, uiSettings, and even nested `propertyCollection`s if you need array-of-array-of-object).
@@ -288,6 +355,61 @@ Populating a select from a GraphQL query that takes variables. `userId` is resol
   }
 }
 ```
+
+##### Example — dependent form fields
+
+Making one field's options depend on another field's value in the same form. The example wires a `spec.secretRef.name` select to the currently chosen `metadata.namespace`: picking a namespace loads the matching secrets, changing the namespace clears the secret and refetches, clearing the namespace leaves the secret empty.
+
+Two pieces work together:
+
+- `"gqlQueryVariables"` uses `{form.<property>}` placeholders to inject parent form values into the GraphQL query. Dependencies are inferred automatically from every placeholder in these variable values, including multiple placeholders in a single string. Repeated references to the same property count as one dependency. `{context.*}` placeholders and literal values do not create form dependencies. When a parent changes, the child's current value is cleared and its options are refetched.
+- Both fields are top-level in the same `createView.fields` array. The dependency is one level deep: `spec.secretRef.name` depends on `metadata.namespace`, and `metadata.namespace` itself must not reference other form fields in its query variables.
+
+```json
+{
+  "fields": [
+    {
+      "label": "Namespace",
+      "property": "metadata.namespace",
+      "required": true
+    },
+    {
+      "label": "Secret",
+      "property": "spec.secretRef.name",
+      "required": true,
+      "dynamicValuesDefinition": {
+        "operation": "v1.Secrets.items",
+        "gqlQuery": "query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }",
+        "gqlQueryVariables": {
+          "namespace": "{form.metadata.namespace}"
+        },
+        "value": "metadata.name",
+        "key": "metadata.name"
+      }
+    }
+  ]
+}
+```
+
+Behaviour at runtime:
+
+| Situation                                                               | Child field value | Child field options                            |
+| ----------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
+| Create-open, parent empty                                               | empty             | empty — no query is sent                       |
+| Parent gets a value                                                     | cleared           | fetched for the current parent value           |
+| Parent cleared                                                          | cleared           | empty — no query is sent                       |
+| Edit-open with prefilled parent + child                                 | both preserved    | fetched for the loaded parent value            |
+| Request still in flight                                                 | —                 | submit is disabled until the request resolves  |
+| Stale response (parent changed again before the first response arrived) | —                 | discarded; only the latest response is applied |
+
+Notes:
+
+- Only one-level dependencies are supported. Duplicate field names, self-dependencies and transitive chains (A → B → C) prevent the dialog from opening and show an error alert.
+- Multiple parents are allowed (for example, variable values containing `{form.a}` and `{form.b}`); the field stays empty until every in-form parent has a non-empty value.
+- Multiple children may depend on the same parent — each is cleared and refetched independently.
+- A parent absent from the form has no change trigger, but does not prevent the context-aware resolver from running. When `metadata.namespace` has no form value, `{form.metadata.namespace}` uses the effective context namespace, regardless of the GraphQL variable name. An empty in-form parent still blocks loading.
+- The GraphQL variable named `namespace` also falls back to the effective context namespace when its configured value is empty or contains an unresolved placeholder. This convention applies only to namespaced resources. Other unresolved variables block the request; they do not receive an arbitrary context value.
+- Resetting a dependent required field keeps submit disabled but hides its error until the user interacts with that field. Initial validation is preserved, and unchanged seed events from option updates do not repeat it.
 
 #### Example Content Configuration for an Accounts Node
 
@@ -747,33 +869,34 @@ A full-page list view using the SAP Fiori `ui5-dynamic-page` layout. Use it when
 **Key behaviour:**
 
 - Table is rendered via `mfp-declarative-table`, columns driven by `resourceDefinition.ui.listView.fields`.
-- Pagination is page-based (`loadMode: pager`). Current page and limit are persisted as `?page=` / `?limit=` URL query params (default values `page=1` and `limit=20` are omitted to keep URLs clean).
+- Pagination is page-based (`loadMode: pager`). Current page and limit are persisted as `~page` / `~limit` Luigi node parameters (default values `page=1` and `limit=20` are omitted). Invalid pages fall back to 1; supported limits are 5, 10, 20, 50, and 100, with 20 as the fallback. Changing the search query, filter tab, or page size resets the page to 1.
 - Data is fetched directly via `OpenSearchService` against the OpenSearch API configured in `portalContext.openSearchApiUrl`.
-- If `resourceDefinition.ui.listView.filters` is set, a tab strip is rendered above the table — one tab per filter entry. Each tab shows the item count in parentheses. The active tab is persisted as `?tab=<slug>` in the URL. See [List View Configuration](#list-view-configuration) for the full `filters` schema.
-- If `resourceDefinition.ui.createView.fields` is set and the user has `create` permission, a **Create** button appears in the toolbar, which opens a modal form.
+- If `resourceDefinition.ui.listView.filters` is set, a tab strip is rendered above the table — one tab per filter entry. Each tab shows the item count in parentheses. The active tab is persisted as the `~tab=<slug>` node parameter in the URL. See [List View Configuration](#list-view-configuration) for the full `filters` schema.
+- If `resourceDefinition.ui.createView.fields` is set and the user has `create` permission, a **Create** button appears in the toolbar, which opens `pm-resource-form-modal` — a facade component wrapping `mfp-resource-form-dialog` from `@openmfp/ngx`.
 - If `resourceDefinition.readyCondition` is set, a status-alert column is prepended to the table.
-- A **search input** is rendered in the page header. The search fires only when the user presses **Enter** or clicks the search icon — it does not filter as-you-type. The current query is persisted as `?q=` in the URL; clearing the input and re-submitting removes the param. On reload, `?q=` is read and pre-populates the input. An empty or whitespace-only query is sent to OpenSearch as `q: "*"` (match all).
-- **Error handling**: the table shows an inline error state when a request fails. A retry button is rendered; clicking it re-triggers the current list request. If the user lacks `list` permission, a 403 error is shown without making a network call.
+- A **search input** is rendered in the page header. The search fires only when the user presses **Enter** or clicks the search icon — it does not filter as-you-type. The current query is persisted as the `~q` node parameter; clearing the input and re-submitting removes it. On reload, the desanitised node parameter restores the input, including special characters. An empty or whitespace-only query is sent to OpenSearch as `q: "*"` (match all).
+- **Error handling**: when a request fails, the shared `pm-error-state` replaces the table. It renders `mfp-error-view` from `@openmfp/ngx`. The title, description, search input and filter tabs stay, because a search term that causes the error can only be corrected there. A retry button (`error-view-button-retry`) re-triggers the current list request; for an expired session (HTTP 401) a login button (`error-view-button-sign-in`) reloads the page instead. The `detail` of the response body is shown as the subtitle when the API sends one. If the user lacks `list` permission, a 403 error is shown without a retry button and without making a network call.
 
 **Test IDs:**
 
-| `data-testid` | Element | Notes |
-|---|---|---|
-| `search-list-dynamic-page` | Root `<ui5-dynamic-page>` | |
-| `search-list-title` | Page title (expanded heading) | |
-| `search-list-description` | Page description paragraph (expanded heading) | |
-| `search-list-snapped-title` | Page title (snapped/collapsed heading) | |
-| `search-list-snapped-description` | Page description paragraph (snapped/collapsed heading) | |
-| `search-list-actions-toolbar` | Toolbar in the title area | |
-| `search-list-create-button` | Create toolbar button | Only rendered when `createView.fields` is set and user has `create` permission |
-| `search-list-action-{action.property}` | Each action rendered via `mfp-resource-field` | Dynamic — one per entry in `listView.actions`; the button inside gets `{action.property}-button` from the library |
-| `search-list-search-input` | Search input field | |
-| `search-list-search-icon` | Search submit icon (click or Enter) | |
-| `search-list-clear-icon` | Clear search icon | Hidden when input is empty |
-| `search-list-tab-container` | Filter tab strip | Only rendered when `listView.filters` is set |
-| `search-list-tab-{i}` | Individual filter tab at index `i` | Dynamic — `i` is 0-based |
-| `search-list-table` | `mfp-declarative-table` | Internal table elements use `generic-table-*` test IDs from `@openmfp/ngx` |
-| `search-list-create-modal` | `pm-create-resource-modal` | Internal modal elements use `create-resource-*` test IDs |
+| `data-testid`                          | Element                                                | Notes                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `search-list-dynamic-page`             | Root `<ui5-dynamic-page>`                              |                                                                                                                            |
+| `search-list-title`                    | Page title (expanded heading)                          |                                                                                                                            |
+| `search-list-description`              | Page description paragraph (expanded heading)          |                                                                                                                            |
+| `search-list-snapped-title`            | Page title (snapped/collapsed heading)                 |                                                                                                                            |
+| `search-list-snapped-description`      | Page description paragraph (snapped/collapsed heading) |                                                                                                                            |
+| `search-list-actions-toolbar`          | Toolbar in the title area                              |                                                                                                                            |
+| `search-list-create-button`            | Create toolbar button                                  | Only rendered when `createView.fields` is set and user has `create` permission                                             |
+| `search-list-action-{action.property}` | Each action rendered via `mfp-resource-field`          | Dynamic — one per entry in `listView.actions`; the button inside gets `{action.property}-button` from the library          |
+| `search-list-search-input`             | Search input field                                     |                                                                                                                            |
+| `search-list-search-icon`              | Search submit icon (click or Enter)                    |                                                                                                                            |
+| `search-list-clear-icon`               | Clear search icon                                      | Hidden when input is empty                                                                                                 |
+| `search-list-tab-container`            | Filter tab strip                                       | Only rendered when `listView.filters` is set                                                                               |
+| `search-list-tab-{i}`                  | Individual filter tab at index `i`                     | Dynamic — `i` is 0-based                                                                                                   |
+| `search-list-error-state`              | `pm-error-state` shown instead of the table            | Only rendered when a request fails                                                                                         |
+| `search-list-table`                    | `mfp-declarative-table`                                | Internal table elements use `generic-table-*` test IDs from `@openmfp/ngx`                                                 |
+| `search-list-create-modal`             | `pm-resource-form-modal`                               | The facade wraps `mfp-resource-form-dialog` from `@openmfp/ngx`; internal dialog elements use `create-resource-*` test IDs |
 
 **Minimal node configuration:**
 

@@ -6,6 +6,10 @@ import { LogicalCluster } from '@platform-mesh/portal-ui-lib/models';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+interface LogicalClusterQueryResult {
+  core_kcp_io: { v1alpha1: { LogicalCluster: LogicalCluster } };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -15,9 +19,15 @@ export class LogicalClusterService {
   public read(nodeContext: ResourceNodeContext): Observable<LogicalCluster> {
     return this.apolloFactory
       .apollo(nodeContext)
-      .query<LogicalCluster>({
+      .query<LogicalClusterQueryResult>({
         query: queryLoginCluster,
       })
-      .pipe(map((res: any) => res.data.core_kcp_io.v1alpha1.LogicalCluster));
+      .pipe(
+        map(
+          (res) =>
+            (res.data as LogicalClusterQueryResult).core_kcp_io.v1alpha1
+              .LogicalCluster,
+        ),
+      );
   }
 }

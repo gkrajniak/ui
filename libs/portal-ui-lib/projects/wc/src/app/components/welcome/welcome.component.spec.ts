@@ -1,7 +1,8 @@
 import { WelcomeView } from './welcome.component';
-import { signal } from '@angular/core';
+import { InputSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService, LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
 import { MockedObject } from 'vitest';
 
 describe('WelcomeComponent', () => {
@@ -47,7 +48,7 @@ describe('WelcomeComponent', () => {
   it('should set enhancedContext on init', async () => {
     component.context = signal({
       key: 'value',
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     i18nServiceMock.fetchTranslationFile.mockResolvedValue({ hello: 'world' });
 
     await component.ngOnInit();
@@ -63,7 +64,7 @@ describe('WelcomeComponent', () => {
   it('should handle missing header config', async () => {
     component.context = signal({
       key: 'value',
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     luigiCoreServiceMock.config = {};
     i18nServiceMock.fetchTranslationFile.mockResolvedValue({ hello: 'world' });
 

@@ -1,4 +1,4 @@
-<div data-testid="organization-management" class="organization-management">
+<div class="organization-management" data-testid="organization-management">
   <div data-testid="organization-management-explanation">
     {{ texts.explanation }}
   </div>
@@ -6,58 +6,57 @@
   <div data-testid="organization-management-switch-section">
     <ui5-label for="select-switch" show-colon>{{
       texts.switchOrganization.label
-    }}</ui5-label
-    ><br />
+    }}</ui5-label><br />
     <div class="organization-management-input">
       @let newOrganization = organizationToSwitch();
       <ui5-select
-        id="select-switch"
         data-testid="organization-management-select"
-        [value]="newOrganization?.name ?? ''"
-        (ui5Change)="setOrganizationToSwitch($event)"
+        id="select-switch"
         [tooltip]="
           newOrganization?.ready ? undefined : texts.switchOrganization.tooltip
         "
+        [value]="newOrganization?.name ?? ''"
+        (ui5Change)="setOrganizationToSwitch($event)"
       >
         @for (org of organizations(); track org.name) {
           <ui5-option
             class="option"
+            [attr.data-testid]="'organization-management-option-' + org.name"
             [tooltip]="org.ready ? undefined : texts.switchOrganization.tooltip"
             [value]="org.name"
-            [attr.data-testid]="'organization-management-option-' + org.name"
           >
             <div class="option">
               <span>{{ org.name }}</span>
               @if (!org.ready) {
                 <span
+                  class="not-ready-spinner"
                   [attr.data-testid]="
                     'organization-management-option-' + org.name + '-spinner'
                   "
-                  class="not-ready-spinner"
                 ></span>
               }
             </div>
           </ui5-option>
         }
 
-        <div slot="label" class="option">
+        <div class="option" slot="label">
           <span>{{ newOrganization?.name }}</span>
           @if (newOrganization && !newOrganization?.ready) {
             <span
-              data-testid="organization-management-select-spinner"
               class="not-ready-spinner"
+              data-testid="organization-management-select-spinner"
             ></span>
           }
         </div>
       </ui5-select>
       <ui5-button
         data-testid="organization-management-switch-button"
+        design="Emphasized"
+        [disabled]="!newOrganization || !newOrganization?.ready"
+        [endIcon]="newOrganization?.ready ? undefined : 'message-information'"
         [tooltip]="
           newOrganization?.ready ? undefined : texts.switchOrganization.tooltip
         "
-        [disabled]="!newOrganization || !newOrganization?.ready"
-        [endIcon]="newOrganization?.ready ? undefined : 'message-information'"
-        design="Emphasized"
         (ui5Click)="switchOrganization()"
         >{{ texts.switchOrganization.button }}
       </ui5-button>
@@ -67,26 +66,28 @@
   <div data-testid="organization-management-onboard-section">
     <ui5-label for="input-onboard" show-colon>{{
       texts.onboardOrganization.label
-    }}</ui5-label
-    ><br />
+    }}</ui5-label><br />
     <div class="organization-management-input">
       <ui5-input
-        id="input-onboard"
         data-testid="organization-management-input"
-        placeholder="{{ texts.onboardOrganization.placeholder }}"
+        id="input-onboard"
         [formControl]="newOrganizationControl"
+        [placeholder]="texts.onboardOrganization.placeholder"
         [valueState]="getValueState(newOrganizationControl)"
       >
         <div slot="valueStateMessage">
-          <a data-testid="organization-management-rfc-link" href="{{ k8sMessages.RFC_1035.href }}" target="_blank">{{
-            k8sMessages.RFC_1035.message
-          }}</a>
+          <a
+            data-testid="organization-management-rfc-link"
+            target="_blank"
+            [href]="k8sMessages.RFC_1035.href"
+            >{{ k8sMessages.RFC_1035.message }}</a
+          >
         </div>
       </ui5-input>
       <ui5-button
         data-testid="organization-management-onboard-button"
-        [disabled]="newOrganizationControl.invalid"
         design="Emphasized"
+        [disabled]="newOrganizationControl.invalid"
         (ui5Click)="onboardOrganization()"
         >{{ texts.onboardOrganization.button }}</ui5-button
       >

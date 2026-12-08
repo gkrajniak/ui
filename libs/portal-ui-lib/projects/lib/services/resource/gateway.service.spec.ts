@@ -1,11 +1,12 @@
 import { GatewayService } from './gateway.service';
 import { TestBed } from '@angular/core/testing';
-import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { LuigiCoreService, LuigiGlobalContext } from '@openmfp/portal-ui-lib';
 import { kcpRootOrgsPath } from '@platform-mesh/portal-ui-lib/models';
+import { MockedObject } from 'vitest';
 
 describe('GatewayService', () => {
   let service: GatewayService;
-  let mockLuigiCoreService: any;
+  let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
   beforeEach(() => {
     mockLuigiCoreService = {
@@ -15,7 +16,7 @@ describe('GatewayService', () => {
         },
       }),
       showAlert: vi.fn(),
-    };
+    } as unknown as MockedObject<LuigiCoreService>;
 
     TestBed.configureTestingModule({
       providers: [
@@ -37,7 +38,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
         kcpPath: `${kcpRootOrgsPath}:org1:acc2`,
       };
-      const result = service.getGatewayUrl(nodeContext as any);
+      const result = service.getGatewayUrl(nodeContext);
       expect(result).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1:acc2/graphql`,
       );
@@ -51,7 +52,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'acc1',
       };
-      const result = service.getGatewayUrl(nodeContext as any, true);
+      const result = service.getGatewayUrl(nodeContext, true);
       expect(result).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1/graphql`,
       );
@@ -66,7 +67,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.getGatewayUrl(nodeContext as any);
+      const result = service.getGatewayUrl(nodeContext);
       expect(result).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1:acc1/graphql`,
       );
@@ -81,7 +82,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.getGatewayUrl(nodeContext as any);
+      const result = service.getGatewayUrl(nodeContext);
       // extractKcpPath returns '', replace('', '') leaves string unchanged
       expect(result).toBe('https://example.com/invalid-url');
     });
@@ -95,7 +96,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.getGatewayUrl(nodeContext as any, true);
+      const result = service.getGatewayUrl(nodeContext, true);
       // no kcpRootOrgsPath match → extractKcpPath returns '' → resolveKcpPath returns ''
       expect(result).toBe('https://example.com/org1/graphql');
     });
@@ -109,7 +110,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
         kcpPath: `${kcpRootOrgsPath}:org1:acc2`,
       };
-      const result = service.getGatewayUrl(nodeContext as any);
+      const result = service.getGatewayUrl(nodeContext);
       expect(result).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1:acc2/abcdf/dfer/klo`,
       );
@@ -123,7 +124,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'acc1',
       };
-      const result = service.getGatewayUrl(nodeContext as any, true);
+      const result = service.getGatewayUrl(nodeContext, true);
       expect(result).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1/abcdf/dfer/klo`,
       );
@@ -134,7 +135,7 @@ describe('GatewayService', () => {
     it('should update crdGatewayApiUrl with new kcp path', () => {
       const globalContext = mockLuigiCoreService.getGlobalContext();
       service.updateCrdGatewayUrlWithEntityPath(`${kcpRootOrgsPath}:org1:acc3`);
-      expect(globalContext.portalContext.crdGatewayApiUrl).toBe(
+      expect(globalContext.portalContext['crdGatewayApiUrl']).toBe(
         `https://example.com/${kcpRootOrgsPath}:org1:acc3/graphql`,
       );
     });
@@ -145,7 +146,9 @@ describe('GatewayService', () => {
           crdGatewayApiUrl: `https://api.example.com/clusters/${kcpRootOrgsPath}:org1:acc1/graphql`,
         },
       };
-      mockLuigiCoreService.getGlobalContext.mockReturnValue(globalContextObj);
+      mockLuigiCoreService.getGlobalContext.mockReturnValue(
+        globalContextObj as unknown as LuigiGlobalContext,
+      );
 
       service.updateCrdGatewayUrlWithEntityPath(`${kcpRootOrgsPath}:org1:acc9`);
 
@@ -160,7 +163,9 @@ describe('GatewayService', () => {
           crdGatewayApiUrl: `https://example.com/${kcpRootOrgsPath}:org1:acc1/abcdf/dfer/klo`,
         },
       };
-      mockLuigiCoreService.getGlobalContext.mockReturnValue(globalContextObj);
+      mockLuigiCoreService.getGlobalContext.mockReturnValue(
+        globalContextObj as unknown as LuigiGlobalContext,
+      );
 
       service.updateCrdGatewayUrlWithEntityPath(`${kcpRootOrgsPath}:org1:acc9`);
 
@@ -180,7 +185,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
         kcpPath: `${kcpRootOrgsPath}:org1:acc2`,
       };
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe(`${kcpRootOrgsPath}:org1:acc2`);
     });
 
@@ -192,7 +197,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'entityId',
       };
-      const result = service.resolveKcpPath(nodeContext as any, true);
+      const result = service.resolveKcpPath(nodeContext, true);
       expect(result).toBe(`${kcpRootOrgsPath}:org1`);
     });
 
@@ -204,7 +209,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'entityId',
       };
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe(`${kcpRootOrgsPath}:org1:acc1`);
     });
 
@@ -217,7 +222,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.resolveKcpPath(nodeContext as any, true);
+      const result = service.resolveKcpPath(nodeContext, true);
       // kcpRootOrgsPath itself contains ':' so lastIndex points to last ':' in 'root:orgs'
       expect(result).toBe('root');
     });
@@ -232,7 +237,7 @@ describe('GatewayService', () => {
         kcpPath: `${kcpRootOrgsPath}:org1:acc2:ws`,
       };
 
-      const result = service.resolveKcpPath(nodeContext as any, true);
+      const result = service.resolveKcpPath(nodeContext, true);
       expect(result).toBe(`${kcpRootOrgsPath}:org1:acc2`);
     });
 
@@ -245,7 +250,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe('');
     });
 
@@ -258,7 +263,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe('');
     });
 
@@ -271,7 +276,7 @@ describe('GatewayService', () => {
         accountId: 'entityId',
       };
 
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe('');
     });
 
@@ -283,7 +288,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'entityId',
       };
-      const result = service.resolveKcpPath(nodeContext as any);
+      const result = service.resolveKcpPath(nodeContext);
       expect(result).toBe(`${kcpRootOrgsPath}:org1:acc1`);
     });
 
@@ -295,7 +300,7 @@ describe('GatewayService', () => {
         token: 'token',
         accountId: 'entityId',
       };
-      const result = service.resolveKcpPath(nodeContext as any, true);
+      const result = service.resolveKcpPath(nodeContext, true);
       expect(result).toBe(`${kcpRootOrgsPath}:org1`);
     });
   });

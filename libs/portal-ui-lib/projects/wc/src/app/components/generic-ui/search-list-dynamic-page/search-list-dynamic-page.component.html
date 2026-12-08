@@ -1,39 +1,53 @@
-<ui5-dynamic-page data-testid="search-list-dynamic-page">
-  <ui5-dynamic-page-title slot="titleArea">
-    <div slot="heading" class="page-heading">
-      <pm-resource-logo [resourceDefinition]="resourceDefinition()" />
-      <div class="page-heading-text">
-        <ui5-title data-testid="search-list-title">{{
-          resourceTitleDefinition()
-        }}</ui5-title>
-        <p data-testid="search-list-description">
-          {{ resourceDescriptionDefinition() }}
-        </p>
-      </div>
+<ui5-dynamic-page
+  data-testid="search-list-dynamic-page"
+  [class.has-filters]="hasFilters()"
+>
+  <ui5-dynamic-page-title
+    slot="titleArea"
+    [class.has-logo]="resourceDefinition()?.ui?.logoUrl"
+  >
+    <div class="page-heading" slot="heading">
+      @if (resourceDefinition()?.ui?.logoUrl) {
+        <pm-resource-logo [resourceDefinition]="resourceDefinition()" />
+      }
+      <ui5-title data-testid="search-list-title">{{
+        resourceTitleDefinition()
+      }}</ui5-title>
     </div>
+    <p
+      class="page-subheading"
+      data-testid="search-list-description"
+      slot="subheading"
+    >
+      {{ resourceDescriptionDefinition() }}
+    </p>
 
-    <div slot="snappedHeading" class="page-heading">
-      <pm-resource-logo [resourceDefinition]="resourceDefinition()" />
-      <div class="page-heading-text">
-        <ui5-title data-testid="search-list-snapped-title">{{
-          resourceTitleDefinition()
-        }}</ui5-title>
-        <p data-testid="search-list-snapped-description">
-          {{ resourceDescriptionDefinition() }}
-        </p>
-      </div>
+    <div class="page-heading" slot="snappedHeading">
+      @if (resourceDefinition()?.ui?.logoUrl) {
+        <pm-resource-logo [resourceDefinition]="resourceDefinition()" />
+      }
+      <ui5-title data-testid="search-list-snapped-title">{{
+        resourceTitleDefinition()
+      }}</ui5-title>
     </div>
+    <p
+      class="page-subheading"
+      data-testid="search-list-snapped-description"
+      slot="snappedSubheading"
+    >
+      {{ resourceDescriptionDefinition() }}
+    </p>
 
     <ui5-toolbar
-      slot="actionsBar"
-      design="Transparent"
       data-testid="search-list-actions-toolbar"
+      design="Transparent"
+      slot="actionsBar"
     >
       @if (hasUiCreateViewFields() && canCreate()) {
         <ui5-toolbar-button
-          design="Emphasized"
           data-testid="search-list-create-button"
-          [text]="'Create'"
+          design="Emphasized"
+          text="Create"
           (click)="openCreateModal()"
         />
       }
@@ -53,70 +67,84 @@
     <ui5-input
       class="search-input"
       data-testid="search-list-search-input"
-      [formField]="searchControl"
       placeholder="Search"
+      [formField]="searchControl"
       (keydown.enter)="submitSearch()"
     >
       <ui5-icon
         data-testid="search-list-clear-icon"
+        mode="Interactive"
         name="decline"
         slot="icon"
-        mode="Interactive"
         [style.visibility]="searchControl().value() ? 'visible' : 'hidden'"
         (click)="clearSearch()"
         (keydown.enter)="clearSearch()"
-      >
-      </ui5-icon>
+      />
       <ui5-icon
         data-testid="search-list-search-icon"
+        mode="Interactive"
         name="search"
         slot="icon"
-        mode="Interactive"
         (click)="submitSearch()"
         (keydown.enter)="submitSearch()"
-      >
-      </ui5-icon>
+      />
     </ui5-input>
   </ui5-dynamic-page-header>
-  @if (hasFilters()) {
-    <ui5-tabcontainer
-      data-testid="search-list-tab-container"
-      (ui5TabSelect)="onFilterTabSelect($event.detail.tabIndex)"
-    >
-      @for (tab of filterTabs(); track tab.text; let i = $index) {
-        <ui5-tab
-          [attr.data-testid]="'search-list-tab-' + i"
-          [text]="tab.text"
-          [selected]="tab.selected"
-        ></ui5-tab>
+  <div class="table-container">
+    @if (hasFilters()) {
+      <ui5-tabcontainer
+        data-testid="search-list-tab-container"
+        [collapsed]="true"
+        (ui5TabSelect)="onFilterTabSelect($event.detail.tabIndex)"
+      >
+        @for (tab of filterTabs(); track tab.text) {
+          <ui5-tab
+            [attr.data-testid]="'search-list-tab-' + $index"
+            [selected]="tab.selected"
+            [text]="tab.text"
+          />
+        }
+      </ui5-tabcontainer>
+    }
+    <div class="table-content">
+      @if (error(); as listError) {
+        <pm-error-state
+          data-testid="search-list-error-state"
+          [code]="listError.status!"
+          [retryable]="!!listError.withRetryButton"
+          [subtitle]="listError.message"
+          (retry)="list()"
+        />
+      } @else {
+        <mfp-declarative-table
+          data-testid="search-list-table"
+          itemsPerPageLabel="Results per Page"
+          loadMode="pager"
+          totalItemsLabel="Results"
+          [columns]="columns()"
+          [currentPage]="currentPage()"
+          [hasMore]="hasMore()"
+          [loading]="loading()"
+          [overflowMode]="
+            resourceDefinition()?.ui?.listView?.overflowMode ?? 'Scroll'
+          "
+          [paginationLimit]="paginationLimit()"
+          [permissions]="instancePermissionsStore.permissions()"
+          [resources]="tableResources()"
+          [totalItemsCount]="totalItemsCount()"
+          (buttonClick)="genericActionHandler($event)"
+          (pageChange)="onPageChange($event)"
+          (paginationLimitChanged)="onLimitChange($event)"
+          (tableRowClicked)="navigateToResource($event)"
+        />
       }
-    </ui5-tabcontainer>
-  }
-  <mfp-declarative-table
-    data-testid="search-list-table"
-    [columns]="columns()"
-    [resources]="tableResources()"
-    [loading]="loading()"
-    [permissions]="instancePermissionsStore.permissions()"
-    [totalItemsCount]="totalItemsCount()"
-    [paginationLimit]="paginationLimit()"
-    [hasMore]="hasMore()"
-    [currentPage]="currentPage()"
-    [error]="error()"
-    itemsPerPageLabel="Results per Page"
-    totalItemsLabel="Results"
-    loadMode="pager"
-    (buttonClick)="genericActionHandler($event)"
-    (tableRowClicked)="navigateToResource($event)"
-    (pageChange)="onPageChange($event)"
-    (paginationLimitChanged)="onLimitChange($event)"
-    (retry)="list()"
-  />
+    </div>
+  </div>
 </ui5-dynamic-page>
 
-<pm-create-resource-modal
-  data-testid="search-list-create-modal"
+<pm-resource-form-modal
   #createModal
+  data-testid="search-list-create-modal"
   [context]="context()"
   [fields]="createFields()"
   (resource)="onCreateSubmit($event)"

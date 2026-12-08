@@ -19,39 +19,37 @@ interface Header {
 
 @Component({
   selector: 'pm-welcome',
+  imports: [OrganizationManagementView],
   template: `
     <div class="center-container" data-testid="welcome-view">
-      <img src="{{ header()?.logo }}" width="100" alt="" />
+      <img alt="" width="100" [src]="header()?.logo" />
       <div class="message-box">Welcome to the {{ header()?.title }}!</div>
       @if (enhancedContext(); as enhancedContext) {
         <pm-organization-management
-          [context]="enhancedContext"
           [LuigiClient]="LuigiClient()"
+          [context]="enhancedContext"
         />
       }
     </div>
   `,
-  imports: [OrganizationManagementView],
-  styles: [
-    `
-      .center-container {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        height: 50vh;
-        width: 100%;
-      }
+  styles: `
+    .center-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 50vh;
+      width: 100%;
+    }
 
-      .message-box {
-        padding: 2rem;
-        border-radius: 8px;
-        font-size: 1.5rem;
-        font-weight: 500;
-        text-align: center;
-      }
-    `,
-  ],
+    .message-box {
+      padding: 2rem;
+      border-radius: 8px;
+      font-size: 1.5rem;
+      font-weight: 500;
+      text-align: center;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomeView implements OnInit {

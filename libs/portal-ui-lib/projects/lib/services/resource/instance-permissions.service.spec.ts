@@ -1,18 +1,20 @@
-import { HttpClient } from '@angular/common/http';
-import { TestBed } from '@angular/core/testing';
-import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
-import { firstValueFrom, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
-import { mock } from 'vitest-mock-extended';
 import {
   InstancePermissionResponse,
   InstancePermissionsService,
   ResourceCheckRequest,
 } from './instance-permissions.service';
 import { ResourceNodeContext } from './resource-node-context';
+import { HttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { AuthData, LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
+import { firstValueFrom, of, throwError } from 'rxjs';
+import { MockedObject } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
-const makePd = (overrides: Partial<PermissionsDefinition> = {}): PermissionsDefinition => ({
+const makePd = (
+  overrides: Partial<PermissionsDefinition> = {},
+): PermissionsDefinition => ({
   group: 'core.k8s.io',
   resource: 'clusters',
   entityActions: ['get', 'update', 'delete'],
@@ -21,13 +23,12 @@ const makePd = (overrides: Partial<PermissionsDefinition> = {}): PermissionsDefi
   ...overrides,
 });
 
-const makeContext = (overrides: object = {}): ResourceNodeContext =>
-  ({
-    accountPath: '/orgs/my-org',
-    organization: 'my-org',
-    portalContext: { crdGatewayApiUrl: 'https://api.example.com/graphql' },
-    ...overrides,
-  }) as any;
+const makeContext = (overrides: object = {}): ResourceNodeContext => ({
+  accountPath: '/orgs/my-org',
+  organization: 'my-org',
+  portalContext: { crdGatewayApiUrl: 'https://api.example.com/graphql' },
+  ...overrides,
+});
 
 describe('InstancePermissionsService', () => {
   let service: InstancePermissionsService;
@@ -36,14 +37,21 @@ describe('InstancePermissionsService', () => {
 
   const successResponse: InstancePermissionResponse[] = [
     { resource: 'clusters', name: 'cluster-1', actions: ['get', 'update'] },
-    { resource: 'clusters', name: 'cluster-2', namespace: 'ns-a', actions: ['get'] },
+    {
+      resource: 'clusters',
+      name: 'cluster-2',
+      namespace: 'ns-a',
+      actions: ['get'],
+    },
   ];
 
   beforeEach(() => {
     mockHttpClient = mock();
     mockLuigiCoreService = mock();
-    mockHttpClient.post.mockReturnValue(of(successResponse) as any);
-    mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'my-token' } as any);
+    mockHttpClient.post.mockReturnValue(of(successResponse));
+    mockLuigiCoreService.getAuthData.mockReturnValue({
+      idToken: 'my-token',
+    } as AuthData);
 
     TestBed.configureTestingModule({
       providers: [
@@ -92,9 +100,13 @@ describe('InstancePermissionsService', () => {
     });
 
     it('returns of([]) when auth token is missing', async () => {
-      mockLuigiCoreService.getAuthData.mockReturnValue(null as any);
+      mockLuigiCoreService.getAuthData.mockReturnValue(
+        null as unknown as AuthData,
+      );
       const result = await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(result).toEqual([]);
       expect(mockHttpClient.post).not.toHaveBeenCalled();
@@ -104,7 +116,9 @@ describe('InstancePermissionsService', () => {
   describe('InstanceCheck payload shape', () => {
     it('POSTs to exactly /rest/permissions/resource-check', async () => {
       await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(mockHttpClient.post).toHaveBeenCalledWith(
         '/rest/permissions/resource-check',
@@ -114,18 +128,24 @@ describe('InstancePermissionsService', () => {
     });
 
     it('sends Authorization: Bearer <token> header from getAuthData().idToken', async () => {
-      mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'tok-123' } as any);
+      mockLuigiCoreService.getAuthData.mockReturnValue({
+        idToken: 'tok-123',
+      } as AuthData);
       await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       const [, , options] = mockHttpClient.post.mock.calls[0];
-      expect((options as any).headers).toEqual({
+      expect(options?.headers).toEqual({
         Authorization: 'Bearer tok-123',
       });
     });
 
     it('sends organization + accountPath in body but NOT the token', async () => {
-      mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'tok-abc' } as any);
+      mockLuigiCoreService.getAuthData.mockReturnValue({
+        idToken: 'tok-abc',
+      } as AuthData);
       const ctx = makeContext({
         organization: 'acme-org',
         accountPath: '/orgs/acme',
@@ -134,7 +154,10 @@ describe('InstancePermissionsService', () => {
         service.checkInstances(ctx, makePd(), [{ name: 'inst-1' }]),
       );
       const body = mockHttpClient.post.mock.calls[0][1] as ResourceCheckRequest;
-      expect((body as any).token).toBeUndefined();
+      expect(Object.entries(body)).not.toContainEqual([
+        'token',
+        expect.anything(),
+      ]);
       expect(body.organization).toBe('acme-org');
       expect(body.accountPath).toBe('/orgs/acme');
     });
@@ -189,11 +212,11 @@ describe('InstancePermissionsService', () => {
         service.checkInstances(makeContext(), makePd(), [{ name: 'c1' }]),
       );
       const body = mockHttpClient.post.mock.calls[0][1] as ResourceCheckRequest;
-      const check = body.checks[0] as any;
-      expect(check.entityCollection).toBeUndefined();
-      expect(check.apiGroup).toBeUndefined();
-      expect(check.scope).toBeUndefined();
-      expect(check.version).toBeUndefined();
+      const check: Record<string, unknown> = { ...body.checks[0] };
+      expect(check['entityCollection']).toBeUndefined();
+      expect(check['apiGroup']).toBeUndefined();
+      expect(check['scope']).toBeUndefined();
+      expect(check['version']).toBeUndefined();
     });
 
     it('builds one check per instance', async () => {
@@ -213,7 +236,9 @@ describe('InstancePermissionsService', () => {
   describe('happy-path: returns the response array directly', () => {
     it('returns the response array from the server', async () => {
       const result = await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(result).toEqual(successResponse);
     });
@@ -234,7 +259,7 @@ describe('InstancePermissionsService', () => {
   describe('fail-open: catchError returns of([])', () => {
     it('returns [] when HTTP call errors', async () => {
       mockHttpClient.post.mockReturnValue(
-        throwError(() => new Error('network error')) as any,
+        throwError(() => new Error('network error')),
       );
       const result = await firstValueFrom(
         service.checkInstances(makeContext(), makePd(), [{ name: 'c1' }]),
@@ -243,9 +268,7 @@ describe('InstancePermissionsService', () => {
     });
 
     it('does not throw to caller on error', async () => {
-      mockHttpClient.post.mockReturnValue(
-        throwError(() => new Error('boom')) as any,
-      );
+      mockHttpClient.post.mockReturnValue(throwError(() => new Error('boom')));
       await expect(
         firstValueFrom(
           service.checkInstances(makeContext(), makePd(), [{ name: 'c1' }]),

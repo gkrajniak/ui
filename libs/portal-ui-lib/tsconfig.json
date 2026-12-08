@@ -1,15 +1,10 @@
 {
+  "extends": "../../tsconfig.angular.json",
   "compileOnSave": false,
   "compilerOptions": {
     "composite": true,
-    "moduleResolution": "bundler",
-    "target": "ES2022",
-    "lib": ["ES2022", "dom"],
-    "module": "ES2022",
     "declaration": true,
     "outDir": "./dist/out-tsc",
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": false,
     "paths": {
       "@platform-mesh/portal-ui-lib/*": ["./projects/lib/*"],
       "@platform-mesh/portal-ui-lib": ["./projects/lib"],
@@ -23,21 +18,7 @@
         "./projects/lib/models/public-api.ts"
       ]
     },
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "sourceMap": true,
-    "experimentalDecorators": true,
-    "importHelpers": true,
-    "useDefineForClassFields": false,
-    "strictNullChecks": true,
     "types": ["vitest/globals"]
   },
-  "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false,
-    "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true,
-    "strictTemplates": true
-  }
+  "exclude": ["vitest.config.ts"]
 }

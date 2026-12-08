@@ -13,14 +13,16 @@ describe('downloadFile', () => {
     });
     vi.stubGlobal('Blob', blobConstructor);
     const anchor = document.createElement('a');
-    const clickSpy = vi.spyOn(anchor, 'click').mockImplementation(() => {});
+    const clickSpy = vi
+      .spyOn(anchor, 'click')
+      .mockImplementation(() => undefined);
     vi.spyOn(document, 'createElement').mockReturnValue(anchor);
     const createObjectURLSpy = vi
       .spyOn(URL, 'createObjectURL')
       .mockReturnValue('blob:test');
     const revokeObjectURLSpy = vi
       .spyOn(URL, 'revokeObjectURL')
-      .mockImplementation(() => {});
+      .mockImplementation(() => undefined);
 
     downloadFile('contents', 'cluster.yaml', 'application/yaml');
 
@@ -49,11 +51,11 @@ describe('downloadFile', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
     const revokeObjectURLSpy = vi
       .spyOn(URL, 'revokeObjectURL')
-      .mockImplementation(() => {});
+      .mockImplementation(() => undefined);
 
-    expect(() =>
-      downloadFile('contents', 'cluster.yaml', 'application/yaml'),
-    ).toThrow('click failed');
+    expect(() => {
+      downloadFile('contents', 'cluster.yaml', 'application/yaml');
+    }).toThrow('click failed');
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:test');
   });
 });

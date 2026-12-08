@@ -1,15 +1,18 @@
+import { InstancePermissionsStore } from './instance-permissions-store.service';
 import { TestBed } from '@angular/core/testing';
 import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
 import {
+  InstancePermissionResponse,
   InstancePermissionsService,
   ResourceNodeContext,
 } from '@platform-mesh/portal-ui-lib/services';
 import { Subject, of } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
-import { InstancePermissionsStore } from './instance-permissions-store.service';
 
-const makePd = (overrides: Partial<PermissionsDefinition> = {}): PermissionsDefinition => ({
+const makePd = (
+  overrides: Partial<PermissionsDefinition> = {},
+): PermissionsDefinition => ({
   group: 'core.k8s.io',
   resource: 'clusters',
   entityActions: ['get', 'update', 'delete'],
@@ -22,7 +25,7 @@ const makeContext = (): ResourceNodeContext =>
   ({
     organization: 'my-org',
     accountPath: '/orgs/my-org',
-  }) as any;
+  }) as ResourceNodeContext;
 
 describe('InstancePermissionsStore', () => {
   let store: InstancePermissionsStore;
@@ -82,25 +85,47 @@ describe('InstancePermissionsStore', () => {
 
   describe('merge()', () => {
     it('stores an entry keyed by permissionKey(resource/name)', () => {
-      store.merge([{ resource: 'clusters', name: 'c1', actions: ['get', 'update'] }]);
-      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get', 'update']);
+      store.merge([
+        { resource: 'clusters', name: 'c1', actions: ['get', 'update'] },
+      ]);
+      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual([
+        'get',
+        'update',
+      ]);
     });
 
     it('stores an entry keyed by permissionKey(resource/namespace/name)', () => {
-      store.merge([{ resource: 'pods', name: 'p1', namespace: 'default', actions: ['get'] }]);
+      store.merge([
+        {
+          resource: 'pods',
+          name: 'p1',
+          namespace: 'default',
+          actions: ['get'],
+        },
+      ]);
       expect(store.actionsFor('pods', 'default', 'p1')).toEqual(['get']);
     });
 
     it('overwrites an existing entry on second merge', () => {
       store.merge([{ resource: 'clusters', name: 'c1', actions: ['get'] }]);
-      store.merge([{ resource: 'clusters', name: 'c1', actions: ['get', 'delete'] }]);
-      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get', 'delete']);
+      store.merge([
+        { resource: 'clusters', name: 'c1', actions: ['get', 'delete'] },
+      ]);
+      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual([
+        'get',
+        'delete',
+      ]);
     });
 
     it('stores multiple entries from a single merge call', () => {
       store.merge([
         { resource: 'clusters', name: 'c1', actions: ['get'] },
-        { resource: 'clusters', name: 'c2', namespace: 'ns', actions: ['update'] },
+        {
+          resource: 'clusters',
+          name: 'c2',
+          namespace: 'ns',
+          actions: ['update'],
+        },
       ]);
       expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get']);
       expect(store.actionsFor('clusters', 'ns', 'c2')).toEqual(['update']);
@@ -119,8 +144,13 @@ describe('InstancePermissionsStore', () => {
     });
 
     it('returns the stored actions when the key exists', () => {
-      store.merge([{ resource: 'clusters', name: 'c1', actions: ['get', 'delete'] }]);
-      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get', 'delete']);
+      store.merge([
+        { resource: 'clusters', name: 'c1', actions: ['get', 'delete'] },
+      ]);
+      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual([
+        'get',
+        'delete',
+      ]);
     });
   });
 
@@ -141,11 +171,9 @@ describe('InstancePermissionsStore', () => {
       const pd = makePd();
       store.sync(makeContext(), pd, [{ name: 'c1' }, { name: 'c2' }]);
 
-      expect(mockInstancePermissionsService.checkInstances).toHaveBeenCalledWith(
-        expect.any(Object),
-        pd,
-        [{ name: 'c2' }],
-      );
+      expect(
+        mockInstancePermissionsService.checkInstances,
+      ).toHaveBeenCalledWith(expect.any(Object), pd, [{ name: 'c2' }]);
     });
 
     it('does NOT call checkInstances when all instances are already cached', () => {
@@ -153,7 +181,9 @@ describe('InstancePermissionsStore', () => {
 
       store.sync(makeContext(), makePd(), [{ name: 'c1' }]);
 
-      expect(mockInstancePermissionsService.checkInstances).not.toHaveBeenCalled();
+      expect(
+        mockInstancePermissionsService.checkInstances,
+      ).not.toHaveBeenCalled();
     });
 
     it('merges the response from checkInstances into the map', () => {
@@ -163,20 +193,30 @@ describe('InstancePermissionsStore', () => {
 
       store.sync(makeContext(), makePd(), [{ name: 'c1' }]);
 
-      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get', 'update']);
+      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual([
+        'get',
+        'update',
+      ]);
     });
 
     it('handles a stream that emits multiple times (Subject)', () => {
-      const subject = new Subject<any>();
-      mockInstancePermissionsService.checkInstances.mockReturnValue(subject.asObservable());
+      const subject = new Subject<InstancePermissionResponse[]>();
+      mockInstancePermissionsService.checkInstances.mockReturnValue(
+        subject.asObservable(),
+      );
 
       store.sync(makeContext(), makePd(), [{ name: 'c1' }]);
 
       subject.next([{ resource: 'clusters', name: 'c1', actions: ['get'] }]);
       expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get']);
 
-      subject.next([{ resource: 'clusters', name: 'c1', actions: ['get', 'delete'] }]);
-      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual(['get', 'delete']);
+      subject.next([
+        { resource: 'clusters', name: 'c1', actions: ['get', 'delete'] },
+      ]);
+      expect(store.actionsFor('clusters', undefined, 'c1')).toEqual([
+        'get',
+        'delete',
+      ]);
     });
   });
 });

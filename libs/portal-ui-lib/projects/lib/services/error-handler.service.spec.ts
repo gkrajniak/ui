@@ -1,7 +1,6 @@
 import { ErrorHandlerService } from './error-handler.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { Resource } from '@platform-mesh/portal-ui-lib/models';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -9,11 +8,17 @@ describe('ErrorHandlerService', () => {
   let service: ErrorHandlerService;
   let luigiCoreService: MockedObject<LuigiCoreService>;
   let postMessageSpy: ReturnType<typeof vi.spyOn>;
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     luigiCoreService = mock<LuigiCoreService>();
     luigiCoreService.showAlert = vi.fn();
-    postMessageSpy = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
+    postMessageSpy = vi
+      .spyOn(window, 'postMessage')
+      .mockImplementation(() => undefined);
+    consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     TestBed.configureTestingModule({
       providers: [
@@ -26,307 +31,146 @@ describe('ErrorHandlerService', () => {
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
-
-  function expectNavigatedTo(path: string) {
-    expect(postMessageSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        msg: 'luigi.navigation.open',
-        params: expect.objectContaining({ link: path, preventHistoryEntry: true }),
-      }),
-      '*',
-    );
-  }
 
   describe('handleError', () => {
-    it('should navigate to 403 when error message contains forbidden', () => {
-      const error = { message: 'Access is forbidden' };
+    it('alerts the message followed by the error detail', () => {
+      service.handleError(
+        { message: 'namespaces is forbidden' },
+        'Failed to read namespaces.',
+      );
 
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should navigate to 403 when error message contains Forbidden with capital F', () => {
-      const error = { message: 'Forbidden resource' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should navigate to 403 when error message contains FORBIDDEN in uppercase', () => {
-      const error = { message: 'FORBIDDEN' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should navigate to 403 when error message contains access denied', () => {
-      const error = { message: 'access denied to resource' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should navigate to 403 when error message contains Access Denied with capitals', () => {
-      const error = { message: 'Access Denied' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should show alert when error message does not contain forbidden or access denied', () => {
-      const error = { message: 'Resource not found' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'Resource not found',
+      expect(luigiCoreService.showAlert).toHaveBeenCalledExactlyOnceWith({
+        text: 'Failed to read namespaces.\nnamespaces is forbidden',
         type: 'error',
       });
-      expect(postMessageSpy).not.toHaveBeenCalled();
     });
 
-    it('should show alert with default message when error message is empty string', () => {
-      const error = { message: '' };
+    it('alerts only the error detail without a message', () => {
+      service.handleError({ message: 'Validation failed' });
 
+      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'Validation failed',
+        type: 'error',
+      });
+    });
+
+    it('alerts only the message when the error has no detail', () => {
+      service.handleError({}, 'Could not delete resource.');
+
+      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'Could not delete resource.',
+        type: 'error',
+      });
+    });
+
+    it('joins the messages of an errors array', () => {
+      service.handleError({ errors: [{ message: 'A' }, { message: 'B' }] });
+
+      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: 'A\nB',
+        type: 'error',
+      });
+    });
+
+    it.each([
+      ['an empty message', { message: '' }],
+      ['an undefined message', { message: undefined }],
+      ['a null message', { message: null }],
+      ['an undefined error', undefined],
+    ])('alerts the default text for %s', (_description, error) => {
       service.handleError(error);
 
       expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
         text: 'An unknown error occurred',
         type: 'error',
       });
-      expect(postMessageSpy).not.toHaveBeenCalled();
     });
 
-    it('should show alert with default message when error message is undefined', () => {
-      const error = { message: undefined } as any;
+    it('logs the error', () => {
+      const error = { message: 'Boom' };
 
       service.handleError(error);
 
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'An unknown error occurred',
-        type: 'error',
-      });
-      expect(postMessageSpy).not.toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(error);
     });
 
-    it('should show alert with default message when error message is null', () => {
-      const error = { message: null } as any;
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'An unknown error occurred',
-        type: 'error',
-      });
-      expect(postMessageSpy).not.toHaveBeenCalled();
-    });
-
-    it('should show alert when received error with message', () => {
-      const error = { message: 'Some error' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalled();
-    });
-
-    it('should show alert exactly once for non-403 errors', () => {
-      const error = { message: 'Some error' };
-
+    it.each([
+      ['a forbidden message', { message: 'Access is forbidden' }],
+      ['an access denied message', { message: 'Access Denied' }],
+      ['status code 404', { statusCode: 404, message: 'Not found' }],
+    ])('stays on the page and only alerts for %s', (_description, error) => {
       service.handleError(error);
 
       expect(luigiCoreService.showAlert).toHaveBeenCalledTimes(1);
-    });
-
-    it('should handle error with both forbidden and access denied', () => {
-      const error = { message: 'Access denied: forbidden resource' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should show alert for generic error messages', () => {
-      const error = { message: 'Internal server error' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'Internal server error',
-        type: 'error',
-      });
       expect(postMessageSpy).not.toHaveBeenCalled();
-    });
-
-    it('should show alert for validation errors', () => {
-      const error = { message: 'Invalid input provided' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'Invalid input provided',
-        type: 'error',
-      });
-      expect(postMessageSpy).not.toHaveBeenCalled();
-    });
-
-    it('should handle error message with forbidden in the middle', () => {
-      const error = { message: 'This action is forbidden for you' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should handle error message with access denied at the end', () => {
-      const error = { message: 'You do not have access denied' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should be case-insensitive for forbidden check', () => {
-      const error = { message: 'fOrBiDdEn' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should handle error with special characters', () => {
-      const error = { message: 'Error: 403 - Access Denied!' };
-
-      service.handleError(error);
-
-      expectNavigatedTo('/error/403');
-      expect(luigiCoreService.showAlert).not.toHaveBeenCalled();
-    });
-
-    it('should show alert when message contains similar but different words', () => {
-      const error = { message: 'forbid access' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'forbid access',
-        type: 'error',
-      });
-      expect(postMessageSpy).not.toHaveBeenCalled();
-    });
-
-    it('should handle errors array and join messages', () => {
-      const error = {
-        errors: [{ message: 'Error 1' }, { message: 'Error 2' }],
-      };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'Error 1\nError 2',
-        type: 'error',
-      });
-    });
-
-    it('should console.error the error for non-403 cases', () => {
-      const consoleSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-      const error = { message: 'Some error' };
-
-      service.handleError(error);
-
-      expect(consoleSpy).toHaveBeenCalledWith(error);
-      consoleSpy.mockRestore();
     });
   });
 
-  describe('handleResourcePendingDeletionError', () => {
-    const mockResource: Resource = {
-      metadata: {
-        name: 'test-resource',
-        namespace: 'default',
+  describe('navigateToErrorPageIfForbidden', () => {
+    let withOptions: ReturnType<typeof vi.fn>;
+    let navigate: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      navigate = vi.fn();
+      withOptions = vi.fn().mockReturnValue({ navigate });
+      luigiCoreService.navigation = vi.fn().mockReturnValue({ withOptions });
+    });
+
+    it('replaces the current page with the 403 error page', () => {
+      expect(service.navigateToErrorPageIfForbidden(403)).toBe(true);
+
+      expect(withOptions).toHaveBeenCalledExactlyOnceWith({
+        preventHistoryEntry: true,
+      });
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/error/403');
+    });
+
+    it.each([undefined, 401, 404, 422, 500, 503])(
+      'stays on the page for %s',
+      (code) => {
+        expect(service.navigateToErrorPageIfForbidden(code)).toBe(false);
+
+        expect(luigiCoreService.navigation).not.toHaveBeenCalled();
       },
-    } as Resource;
-
-    it('should navigate to 422 error page', () => {
-      service.handleResourcePendingDeletion(mockResource);
-
-      expectNavigatedTo('/error/422');
-    });
-
-    it('should post navigation message with replaceHistory flag', () => {
-      service.handleResourcePendingDeletion(mockResource);
-
-      expect(postMessageSpy).toHaveBeenCalledTimes(1);
-      expectNavigatedTo('/error/422');
-    });
+    );
   });
 
-  describe('integration tests', () => {
-    it('should post navigation messages for both error types', () => {
-      const error = { message: 'forbidden' };
-      const resource: Resource = {
-        metadata: {
-          name: 'test',
-          namespace: 'default',
-        },
-      } as Resource;
-
-      service.handleError(error);
-      service.handleResourcePendingDeletion(resource);
-
-      expect(postMessageSpy).toHaveBeenCalledTimes(2);
+  describe('errorCode', () => {
+    it.each([
+      ['forbidden', 'Access is forbidden'],
+      ['Forbidden', 'Forbidden'],
+      ['FORBIDDEN', 'ACCESS FORBIDDEN'],
+      ['access denied', 'access denied'],
+      ['Access Denied', 'Access Denied for the user'],
+    ])('returns 403 for a message containing %s', (_word, message) => {
+      expect(service.errorCode({ message })).toBe(403);
     });
 
-    it('should show alert for non-403 errors', () => {
-      const error = { message: 'test error' };
-
-      service.handleError(error);
-
-      expect(luigiCoreService.showAlert).toHaveBeenCalledTimes(1);
-      expect(postMessageSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('isUnauthorizedAccess', () => {
-    it('should return true when message contains forbidden', () => {
-      const error = { message: 'Access is forbidden' };
-
-      expect(service.isUnauthorizedAccess(error)).toBe(true);
+    it('prefers 403 over the status code when the message says forbidden', () => {
+      expect(service.errorCode({ statusCode: 404, message: 'forbidden' })).toBe(
+        403,
+      );
     });
 
-    it('should return true when message contains access denied', () => {
-      const error = { message: 'access denied' };
-
-      expect(service.isUnauthorizedAccess(error)).toBe(true);
+    it.each([
+      ['statusCode', { statusCode: 404 }, 404],
+      ['status', { status: 401 }, 401],
+      ['networkError.statusCode', { networkError: { statusCode: 403 } }, 403],
+      ['networkError.status', { networkError: { status: 500 } }, 500],
+      ['response.status', { response: { status: 401 } }, 401],
+    ])('returns the HTTP status from %s', (_field, error, code) => {
+      expect(service.errorCode(error)).toBe(code);
     });
 
-    it('should return false for other errors', () => {
-      const error = { message: 'Not found' };
-
-      expect(service.isUnauthorizedAccess(error)).toBe(false);
-    });
-
-    it('should handle undefined message', () => {
-      const error = { message: undefined };
-
-      expect(service.isUnauthorizedAccess(error)).toBe(false);
+    it.each([
+      ['an undefined error', undefined],
+      ['an error without a status', { message: 'Boom' }],
+      ['a message only saying not found', { message: 'x not found' }],
+      ['a status of 0 from a failed request', { status: 0 }],
+    ])('returns 500 for %s', (_description, error) => {
+      expect(service.errorCode(error)).toBe(500);
     });
   });
 });

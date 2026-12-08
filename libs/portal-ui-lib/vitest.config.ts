@@ -1,10 +1,9 @@
-import { defineConfig } from 'vitest/config';
+import { angularTestConfig } from '../../vitest.shared.ts';
+import { mergeConfig } from 'vitest/config';
 
-export default defineConfig({
+export default mergeConfig(angularTestConfig, {
   test: {
-    globals: true,
     sequence: { shuffle: true },
-    environment: 'jsdom',
     setupFiles: ['./test-stubs/local-storage.ts'],
     environmentOptions: {
       jsdom: {

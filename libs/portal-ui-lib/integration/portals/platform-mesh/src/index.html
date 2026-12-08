@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Platform Mesh Portal</title>
+    <base href="/" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <link href="/luigi-core/luigi_horizon.css" rel="stylesheet" />
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <script src="/luigi-core/luigi.js"></script>
+    <div
+      luigi-app-loading-indicator
+      style="background-color: var(--sapBackgroundColor)"
+    >
+      <div
+        aria-hidden="false"
+        aria-label="Loading"
+        class="fd-busy-indicator fd-busy-indicator--m"
+        data-testid="luigi-loading-spinner"
+      ></div>
+    </div>
+    <app-portal></app-portal>
+  </body>
+</html>

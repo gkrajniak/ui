@@ -1,44 +1,51 @@
 import { ApolloFactory } from './apollo-factory';
+import { ResourceNodeContext } from './resource-node-context';
 import { ResourceService } from './resource.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { ALL_NAMESPACE } from '@platform-mesh/portal-ui-lib/models';
+import {
+  ALL_NAMESPACE,
+  type Resource,
+  ResourceDefinition,
+} from '@platform-mesh/portal-ui-lib/models';
+import { Fields, QueryBuilderOptions } from 'gql-query-builder';
+import { parse, print } from 'graphql';
 import { Subject, firstValueFrom, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
+import { Mock, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 describe('ResourceService', () => {
   let service: ResourceService;
-  let mockApollo: any;
-  let mockApolloFactory: any;
+  let mockApollo: Record<'query' | 'subscribe' | 'mutate', Mock>;
+  let mockApolloFactory: ApolloFactory;
   let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
-  const resourceDefinition: any = {
+  const resourceDefinition = {
     apiGroup: 'core_k8s_io',
     entity: 'TestKind',
     version: 'v1',
     scope: 'Namespaced',
     namespace: 'default',
     entityCollection: 'Testkinds',
-  };
+  } as ResourceDefinition;
 
-  const unversionedResourceDefinition: any = {
+  const unversionedResourceDefinition = {
     ...resourceDefinition,
     version: undefined,
-  };
+  } as unknown as ResourceDefinition;
 
-  const grouplessResourceDefinition: any = {
+  const grouplessResourceDefinition = {
     ...resourceDefinition,
     apiGroup: undefined,
-  };
+  } as ResourceDefinition;
 
-  const grouplessUnversionedResourceDefinition: any = {
+  const grouplessUnversionedResourceDefinition = {
     ...resourceDefinition,
     apiGroup: undefined,
     version: undefined,
-  };
+  } as unknown as ResourceDefinition;
 
-  const namespacedNodeContext: any = {
+  const namespacedNodeContext = {
     cluster: 'test',
     namespaceId: 'test-namespace',
     resourceDefinition: {
@@ -49,34 +56,34 @@ describe('ResourceService', () => {
       namespace: 'default',
       entityCollection: 'Testkinds',
     },
-  };
+  } as unknown as ResourceNodeContext;
 
-  const unversionedNamespacedNodeContext: any = {
+  const unversionedNamespacedNodeContext = {
     ...namespacedNodeContext,
     resourceDefinition: {
       ...namespacedNodeContext.resourceDefinition,
       version: undefined,
     },
-  };
+  } as unknown as ResourceNodeContext;
 
-  const grouplessNamespacedNodeContext: any = {
+  const grouplessNamespacedNodeContext = {
     ...namespacedNodeContext,
     resourceDefinition: {
       ...namespacedNodeContext.resourceDefinition,
       apiGroup: undefined,
     },
-  };
+  } as ResourceNodeContext;
 
-  const grouplessUnversionedNamespacedNodeContext: any = {
+  const grouplessUnversionedNamespacedNodeContext = {
     ...namespacedNodeContext,
     resourceDefinition: {
       ...namespacedNodeContext.resourceDefinition,
       apiGroup: undefined,
       version: undefined,
     },
-  };
+  } as unknown as ResourceNodeContext;
 
-  const clusterScopeNodeContext: any = {
+  const clusterScopeNodeContext = {
     namespaceId: 'test-namespace',
     resourceDefinition: {
       apiGroup: 'core_k8s_io',
@@ -86,46 +93,74 @@ describe('ResourceService', () => {
       namespace: 'default',
       entityCollection: 'Testkinds',
     },
-  };
+  } as ResourceNodeContext;
 
-  const unversionedClusterScopeNodeContext: any = {
+  const unversionedClusterScopeNodeContext = {
     ...clusterScopeNodeContext,
     resourceDefinition: {
       ...clusterScopeNodeContext.resourceDefinition,
       version: undefined,
     },
-  };
+  } as unknown as ResourceNodeContext;
 
-  const grouplessClusterScopeNodeContext: any = {
+  const grouplessClusterScopeNodeContext = {
     ...clusterScopeNodeContext,
     resourceDefinition: {
       ...clusterScopeNodeContext.resourceDefinition,
       apiGroup: undefined,
     },
-  };
+  } as ResourceNodeContext;
 
-  const grouplessUnversionedClusterScopeNodeContext: any = {
+  const grouplessUnversionedClusterScopeNodeContext = {
     ...clusterScopeNodeContext,
     resourceDefinition: {
       ...clusterScopeNodeContext.resourceDefinition,
       apiGroup: undefined,
       version: undefined,
     },
+  } as unknown as ResourceNodeContext;
+
+  const resource = { metadata: { name: 'test-name' } } as Resource;
+
+  // Version-level __typename values the gateway returns for the input type
+  // name lookup of create and update.
+  const schemaTypenames = {
+    __typename: 'Query',
+    core_k8s_io: {
+      __typename: 'CoreK8sIoQuery',
+      v1: { __typename: 'CoreK8sIoV1Query' },
+    },
+    orchestrate_platform_mesh_io: {
+      v1alpha1: { __typename: 'OrchestratePlatformMeshIoV1alpha1Query' },
+    },
+    v1: { __typename: 'V1Query' },
   };
 
-  const resource: any = { metadata: { name: 'test-name' } };
+  const dnsZoneDefinition = {
+    apiGroup: 'network_api_foo_bar',
+    entity: 'DNSZone',
+    version: 'v1alpha1',
+    scope: 'Cluster',
+    entityCollection: 'DNSZones',
+  } as ResourceDefinition;
+
+  const dnsZoneTypename = {
+    network_api_foo_bar: {
+      v1alpha1: { __typename: 'NetworkAPIFooBarV1alpha1Query' },
+    },
+  };
 
   beforeEach(() => {
     mockLuigiCoreService = mock();
     mockApollo = {
-      query: vi.fn(),
+      query: vi.fn().mockReturnValue(of({ data: schemaTypenames })),
       subscribe: vi.fn(),
       mutate: vi.fn(),
     };
 
     mockApolloFactory = {
       apollo: vi.fn().mockReturnValue(mockApollo),
-    };
+    } as unknown as ApolloFactory;
 
     TestBed.configureTestingModule({
       providers: [
@@ -144,25 +179,22 @@ describe('ResourceService', () => {
 
   describe('read', () => {
     it('should catch gql parsing error and complete the observable', async () => {
-      const invalidQuery =
-        `query { core_k8s_io { TestKind(name: "test-name") {` as unknown as any;
+      const invalidQuery = `query { core_k8s_io { TestKind(name: "test-name") {`;
 
       service['luigiCoreService'].showAlert = vi.fn();
 
-      try {
+      expect(() =>
         service.read(
           'test-name',
           { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           invalidQuery,
           namespacedNodeContext,
-        );
-        assert.fail();
-      } catch (e) {
-        expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-          text: expect.any(String),
-          type: 'error',
-        });
-      }
+        ),
+      ).toThrow('Syntax Error');
+      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
+        text: expect.any(String),
+        type: 'error',
+      });
     });
 
     it('should read resource using fields', async () => {
@@ -360,10 +392,10 @@ describe('ResourceService', () => {
 
   describe('list', () => {
     it('should throw error when resourceDefinition is missing', async () => {
-      const contextWithoutDefinition: any = {
+      const contextWithoutDefinition = {
         cluster: 'test',
         namespaceId: 'test-namespace',
-      };
+      } as unknown as ResourceNodeContext;
 
       await expect(
         firstValueFrom(
@@ -373,7 +405,7 @@ describe('ResourceService', () => {
     });
 
     it('should throw when list query wrappers are empty', () => {
-      const invalidContext: any = {
+      const invalidContext = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
@@ -381,7 +413,7 @@ describe('ResourceService', () => {
           version: undefined,
           entityCollection: '',
         },
-      };
+      } as unknown as ResourceNodeContext;
 
       expect(() => service.list('myList', ['name'], invalidContext)).toThrow(
         'At least one wrapper or inner fields is required',
@@ -423,7 +455,7 @@ describe('ResourceService', () => {
       const subject = new Subject();
       mockApollo.subscribe.mockReturnValue(subject.asObservable());
 
-      const results: any[] = [];
+      const results: unknown[] = [];
       service.list('myList', ['name'], namespacedNodeContext).subscribe({
         next: (res) => results.push(res),
       });
@@ -802,20 +834,11 @@ describe('ResourceService', () => {
       const rawQuery = `query { myList { name } }`;
       const error = new Error('raw query fail');
       mockApollo.query.mockReturnValue(throwError(() => error));
-      console.error = vi.fn();
 
       await expect(
         firstValueFrom(service.list('myList', rawQuery, namespacedNodeContext)),
       ).rejects.toThrow();
-
-      expect(console.error).toHaveBeenCalledWith(
-        'Error executing GraphQL query.',
-        error,
-      );
-      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'raw query fail',
-        type: 'error',
-      });
+      expect(mockLuigiCoreService.showAlert).not.toHaveBeenCalled();
     });
 
     it('should list resources with pagination limit', async () => {
@@ -897,7 +920,7 @@ describe('ResourceService', () => {
     });
 
     it('should determine ready status from custom readyCondition', async () => {
-      const contextWithReadyCondition: any = {
+      const contextWithReadyCondition = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
@@ -906,7 +929,7 @@ describe('ResourceService', () => {
             property: 'status.ready',
           },
         },
-      };
+      } as ResourceNodeContext;
 
       mockApollo.query.mockReturnValue(
         of({
@@ -936,7 +959,7 @@ describe('ResourceService', () => {
     });
 
     it('should keep listed resources available while not ready when configured', async () => {
-      const contextWithNotReadyAccess: any = {
+      const contextWithNotReadyAccess = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
@@ -946,7 +969,7 @@ describe('ResourceService', () => {
             property: 'status.ready',
           },
         },
-      };
+      } as ResourceNodeContext;
 
       mockApollo.query.mockReturnValue(
         of({
@@ -1113,7 +1136,7 @@ describe('ResourceService', () => {
         ),
       );
       expect(res?.type).toBe('ADDED');
-      expect(res?.object.name).toBe('res1');
+      expect(res?.object['name']).toBe('res1');
     });
 
     it('should subscribe to cluster resource changes', async () => {
@@ -1202,7 +1225,7 @@ describe('ResourceService', () => {
     });
 
     it('should set ready status on subscription object using readyCondition', async () => {
-      const contextWithReadyCondition: any = {
+      const contextWithReadyCondition = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
@@ -1211,7 +1234,7 @@ describe('ResourceService', () => {
             property: 'status.ready',
           },
         },
-      };
+      } as ResourceNodeContext;
 
       mockApollo.subscribe.mockReturnValue(
         of({
@@ -1241,7 +1264,7 @@ describe('ResourceService', () => {
     });
 
     it('should keep subscribed resources available while not ready when configured', async () => {
-      const contextWithNotReadyAccess: any = {
+      const contextWithNotReadyAccess = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
@@ -1251,7 +1274,7 @@ describe('ResourceService', () => {
             property: 'status.ready',
           },
         },
-      };
+      } as ResourceNodeContext;
 
       mockApollo.subscribe.mockReturnValue(
         of({
@@ -1459,25 +1482,129 @@ describe('ResourceService', () => {
     it('should handle delete error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = vi.fn();
 
       await expect(
         firstValueFrom(
           service.delete(resource, resourceDefinition, clusterScopeNodeContext),
         ),
       ).rejects.toThrow('fail');
-      expect(console.error).toHaveBeenCalledWith(
-        'Error executing GraphQL query.',
-        error,
-      );
-      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'fail',
-        type: 'error',
-      });
+      expect(mockLuigiCoreService.showAlert).not.toHaveBeenCalled();
     });
   });
 
   describe('create', () => {
+    it('should use the input type name from the gateway schema', async () => {
+      mockApollo.query.mockReturnValue(of({ data: dnsZoneTypename }));
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+
+      await firstValueFrom(
+        service.create(resource, dnsZoneDefinition, clusterScopeNodeContext),
+      );
+
+      const lookup = print(mockApollo.query.mock.calls[0][0].query);
+      expect(lookup).toContain('network_api_foo_bar');
+      expect(lookup).toContain('v1alpha1');
+      expect(lookup).toContain('__typename');
+      expect(print(mockApollo.mutate.mock.calls[0][0].mutation)).toContain(
+        '$object: NetworkAPIFooBarV1alpha1DNSZone_Input!',
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [
+        'a group and version',
+        resourceDefinition,
+        '{ core_k8s_io { v1 { __typename } } }',
+        'CoreK8sIoV1',
+      ],
+      [
+        'a group without version',
+        unversionedResourceDefinition,
+        '{ core_k8s_io { __typename } }',
+        'CoreK8sIo',
+      ],
+      [
+        'a version without group',
+        grouplessResourceDefinition,
+        '{ v1 { __typename } }',
+        'V1',
+      ],
+      [
+        'an empty group',
+        { ...resourceDefinition, apiGroup: '' },
+        '{ v1 { __typename } }',
+        'V1',
+      ],
+      [
+        'neither group nor version',
+        grouplessUnversionedResourceDefinition,
+        '{ __typename }',
+        '',
+      ],
+    ])(
+      'should look up the query type of %s',
+      async (_, definition, expectedLookup, expectedPrefix) => {
+        mockApollo.mutate.mockReturnValue(of({ data: {} }));
+
+        await firstValueFrom(
+          service.create(resource, definition, clusterScopeNodeContext),
+        );
+
+        expect(print(mockApollo.query.mock.calls[0][0].query)).toBe(
+          print(parse(expectedLookup)),
+        );
+        expect(print(mockApollo.mutate.mock.calls[0][0].mutation)).toContain(
+          `$object: ${expectedPrefix}TestKind_Input!`,
+        );
+      },
+    );
+
+    it('should create a Gardener DNSAnnotation', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            dns_gardener_cloud: {
+              v1alpha1: { __typename: 'DNSGardenerCloudV1alpha1Query' },
+            },
+          },
+        }),
+      );
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+
+      await firstValueFrom(
+        service.create(
+          resource,
+          {
+            apiGroup: 'dns_gardener_cloud',
+            entity: 'DNSAnnotation',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            entityCollection: 'DNSAnnotations',
+          },
+          namespacedNodeContext,
+        ),
+      );
+
+      expect(print(mockApollo.query.mock.calls[0][0].query)).toBe(
+        print(parse('{ dns_gardener_cloud { v1alpha1 { __typename } } }')),
+      );
+      expect(print(mockApollo.mutate.mock.calls[0][0].mutation)).toContain(
+        '$object: DNSGardenerCloudV1alpha1DNSAnnotation_Input!',
+      );
+    });
+
+    it('should not create the resource when the type lookup fails', async () => {
+      mockApollo.query.mockReturnValue(throwError(() => new Error('lookup')));
+
+      await expect(
+        firstValueFrom(
+          service.create(resource, resourceDefinition, clusterScopeNodeContext),
+        ),
+      ).rejects.toThrow('lookup');
+      expect(mockApollo.mutate).not.toHaveBeenCalled();
+    });
+
     it('should create resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
@@ -1488,7 +1615,7 @@ describe('ResourceService', () => {
       expect(mockApollo.mutate).toHaveBeenCalled();
     });
 
-    it('should create namespaced resource ', async () => {
+    it('should create namespaced resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
@@ -1572,7 +1699,7 @@ describe('ResourceService', () => {
       });
     });
 
-    it('should create cluster resource ', async () => {
+    it('should create cluster resource', async () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
       );
@@ -1592,27 +1719,84 @@ describe('ResourceService', () => {
     it('should handle create error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = vi.fn();
 
       await expect(
         firstValueFrom(
           service.create(resource, resourceDefinition, clusterScopeNodeContext),
         ),
       ).rejects.toThrow('fail');
-      expect(console.error).toHaveBeenCalledWith(
-        'Error executing GraphQL query.',
-        error,
-      );
-      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'fail',
-        type: 'error',
-      });
+      expect(mockLuigiCoreService.showAlert).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
+    it('should use the input type name from the gateway schema', async () => {
+      mockApollo.query.mockReturnValue(of({ data: dnsZoneTypename }));
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+
+      await firstValueFrom(
+        service.update(resource, dnsZoneDefinition, clusterScopeNodeContext),
+      );
+
+      expect(print(mockApollo.mutate.mock.calls[0][0].mutation)).toContain(
+        '$object: NetworkAPIFooBarV1alpha1DNSZone_Input!',
+      );
+      expect(mockApolloFactory.apollo).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not update the resource when the type lookup fails', async () => {
+      mockApollo.query.mockReturnValue(throwError(() => new Error('lookup')));
+
+      await expect(
+        firstValueFrom(
+          service.update(resource, resourceDefinition, clusterScopeNodeContext),
+        ),
+      ).rejects.toThrow('lookup');
+      expect(mockApollo.mutate).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, ALL_NAMESPACE])(
+      'uses the HttpBin namespace for a table update without a concrete context namespace (%s)',
+      async (namespaceId) => {
+        const httpBinDefinition = {
+          ...resourceDefinition,
+          apiGroup: 'orchestrate_platform_mesh_io',
+          entity: 'HttpBin',
+          entityCollection: 'HttpBins',
+          version: 'v1alpha1',
+        };
+        const httpBin = {
+          metadata: { namespace: 'kube-system', name: 'asd' },
+          spec: { region: 'asd' },
+        } as unknown as Resource;
+        const context = {
+          ...namespacedNodeContext,
+          namespaceId,
+          resourceDefinition: httpBinDefinition,
+        };
+        mockLuigiCoreService.routing.mockReturnValue({
+          getSearchParams: () => ({ namespace: ALL_NAMESPACE }),
+        });
+        mockApollo.mutate.mockReturnValue(of({ data: {} }));
+
+        await firstValueFrom(
+          service.update(httpBin, httpBinDefinition, context),
+        );
+
+        expect(mockApollo.mutate).toHaveBeenCalledWith({
+          mutation: expect.anything(),
+          fetchPolicy: 'no-cache',
+          variables: {
+            namespace: 'kube-system',
+            name: 'asd',
+            object: httpBin,
+          },
+        });
+      },
+    );
+
     it('should strip __typename recursively from update payload', async () => {
-      const dirtyResource: any = {
+      const dirtyResource = {
         metadata: { name: 'test-name', __typename: 'Meta' },
         spec: {
           __typename: 'Spec',
@@ -1625,7 +1809,7 @@ describe('ResourceService', () => {
             two: [{ x: 1, __typename: 'X' }, { y: 2 }],
           },
         },
-      };
+      } as unknown as Resource;
 
       mockApollo.mutate.mockReturnValue(
         of({ data: { __typename: 'TestKind' } }),
@@ -1770,21 +1954,13 @@ describe('ResourceService', () => {
     it('should handle update error', async () => {
       const error = new Error('fail');
       mockApollo.mutate.mockReturnValue(throwError(() => error));
-      console.error = vi.fn();
 
       await expect(
         firstValueFrom(
           service.update(resource, resourceDefinition, clusterScopeNodeContext),
         ),
       ).rejects.toThrow();
-      expect(console.error).toHaveBeenCalledWith(
-        'Error executing GraphQL query.',
-        error,
-      );
-      expect(mockLuigiCoreService.showAlert).toHaveBeenCalledWith({
-        text: 'fail',
-        type: 'error',
-      });
+      expect(mockLuigiCoreService.showAlert).not.toHaveBeenCalled();
     });
   });
 
@@ -1839,7 +2015,7 @@ describe('ResourceService', () => {
       it('should prefer the resource namespace when namespaceId is the -all- sentinel', () => {
         const result = service['getNamespace'](
           { ...namespacedNodeContext, namespaceId: ALL_NAMESPACE },
-          { metadata: { name: 'r', namespace: 'resource-namespace' } } as any,
+          { metadata: { name: 'r', namespace: 'resource-namespace' } },
         );
 
         expect(result).toBe('resource-namespace');
@@ -1923,7 +2099,7 @@ describe('ResourceService', () => {
           },
         ];
 
-        const wrappers: any[] = [];
+        const wrappers: Parameters<ResourceService['calcQueryOptions']>[1] = [];
 
         const result = service['calcQueryOptions'](innerFields, wrappers);
 
@@ -1932,8 +2108,8 @@ describe('ResourceService', () => {
       });
 
       it('should throw error when no wrappers and innerFields is invalid', () => {
-        const innerFields: any[] = [];
-        const wrappers: any[] = [];
+        const innerFields: Fields = [];
+        const wrappers: Parameters<ResourceService['calcQueryOptions']>[1] = [];
 
         expect(() =>
           service['calcQueryOptions'](innerFields, wrappers),
@@ -1952,7 +2128,7 @@ describe('ResourceService', () => {
           { operation: undefined },
           { operation: 'v1' },
           { operation: null },
-        ] as any;
+        ] as Partial<Omit<QueryBuilderOptions, 'fields'>>[];
 
         const result = service['calcQueryOptions'](innerFields, wrappers);
 
@@ -1979,18 +2155,18 @@ describe('ResourceService', () => {
 
     describe('getResourceReadyStatus', () => {
       it('should use readyCondition when defined', () => {
-        const contextWithReadyCondition: any = {
+        const contextWithReadyCondition = {
           resourceDefinition: {
             readyCondition: {
               jsonPathExpression: '$.status.ready',
               property: 'status.ready',
             },
           },
-        };
+        } as ResourceNodeContext;
 
-        const resource: any = {
+        const resource = {
           status: { ready: true },
-        };
+        } as unknown as Resource;
 
         const result = service['getResourceReadyStatus'](
           resource,
@@ -2001,11 +2177,11 @@ describe('ResourceService', () => {
       });
 
       it('should return false when Ready condition status is False', () => {
-        const resource: any = {
+        const resource = {
           status: {
             conditions: [{ type: 'Ready', status: 'False' }],
           },
-        };
+        } as Resource;
 
         const result = service['getResourceReadyStatus'](
           resource,
@@ -2016,9 +2192,9 @@ describe('ResourceService', () => {
       });
 
       it('should return false when no conditions exist', () => {
-        const resource: any = {
+        const resource = {
           status: {},
-        };
+        } as Resource;
 
         const result = service['getResourceReadyStatus'](
           resource,
@@ -2029,7 +2205,7 @@ describe('ResourceService', () => {
       });
 
       it('should return false when status is undefined', () => {
-        const resource: any = {};
+        const resource = {} as Resource;
 
         const result = service['getResourceReadyStatus'](
           resource,
@@ -2040,18 +2216,18 @@ describe('ResourceService', () => {
       });
 
       it('should handle readyCondition that returns falsy value', () => {
-        const contextWithReadyCondition: any = {
+        const contextWithReadyCondition = {
           resourceDefinition: {
             readyCondition: {
               jsonPathExpression: '$.status.ready',
               property: 'status.ready',
             },
           },
-        };
+        } as ResourceNodeContext;
 
-        const resource: any = {
+        const resource = {
           status: { ready: false },
-        };
+        } as unknown as Resource;
 
         const result = service['getResourceReadyStatus'](
           resource,
@@ -2487,7 +2663,7 @@ describe('ResourceService', () => {
       const resource = {
         ready: true,
         metadata: { name: 'res1' },
-      } as any;
+      } as Resource;
 
       expect(service.isAvailable(resource)).toBe(true);
     });
@@ -2496,7 +2672,7 @@ describe('ResourceService', () => {
       const resource = {
         ready: false,
         metadata: { name: 'res1' },
-      } as any;
+      } as Resource;
 
       expect(service.isAvailable(resource)).toBe(false);
     });
@@ -2505,7 +2681,7 @@ describe('ResourceService', () => {
       const resource = {
         ready: false,
         metadata: { name: 'res1' },
-      } as any;
+      } as Resource;
 
       expect(service.isAvailable(resource, true)).toBe(true);
     });
@@ -2517,7 +2693,7 @@ describe('ResourceService', () => {
           name: 'res1',
           deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      } as any;
+      } as Resource;
 
       expect(service.isAvailable(resource)).toBe(false);
     });
@@ -2529,7 +2705,7 @@ describe('ResourceService', () => {
           name: 'res1',
           deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      } as any;
+      } as Resource;
 
       expect(service.isAvailable(resource, true)).toBe(false);
     });
@@ -2538,7 +2714,7 @@ describe('ResourceService', () => {
       const resource = {
         ready: true,
         metadata: { name: 'res1' },
-      } as any;
+      } as Resource;
 
       expect(service.getAccessibleName(resource)).toBeUndefined();
     });
@@ -2550,7 +2726,7 @@ describe('ResourceService', () => {
           name: 'res1',
           deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      } as any;
+      } as Resource;
 
       expect(service.getAccessibleName(resource)).toBe(
         'Resource is pending deletion',
@@ -2564,7 +2740,7 @@ describe('ResourceService', () => {
           name: 'res1',
           deletionTimestamp: '2023-10-27T10:00:00Z',
         },
-      } as any;
+      } as Resource;
 
       // Since deletionTimestamp check comes first in the if/else logic
       expect(service.getAccessibleName(resource)).toBe(
@@ -2576,14 +2752,14 @@ describe('ResourceService', () => {
       const resource = {
         ready: false,
         metadata: { name: 'res1' },
-      } as any;
+      } as Resource;
 
       expect(service.getAccessibleName(resource)).toBe('Resource is not ready');
     });
   });
 
   describe('asReadResources', () => {
-    const apolloListResponse = (overrides: any = {}) =>
+    const apolloListResponse = (overrides: Record<string, unknown> = {}) =>
       of({
         data: {
           core_k8s_io: {
@@ -2643,13 +2819,13 @@ describe('ResourceService', () => {
     it('should default operation and fields from resourceDefinition.ui.listView.fields', async () => {
       mockApollo.query.mockReturnValue(apolloListResponse());
 
-      const ctxWithFields: any = {
+      const ctxWithFields = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
           ui: { listView: { fields: ['name'] } },
         },
-      };
+      } as ResourceNodeContext;
 
       const result = await firstValueFrom(
         service.asReadResources().list(ctxWithFields, {}, {}),
@@ -2758,13 +2934,13 @@ describe('ResourceService', () => {
         }),
       );
 
-      const ctxWithFields: any = {
+      const ctxWithFields = {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
           ui: { listView: { fields: ['name'] } },
         },
-      };
+      } as ResourceNodeContext;
 
       await firstValueFrom(
         service.asReadResources().subscribe(ctxWithFields, {}),

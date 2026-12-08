@@ -1,13 +1,15 @@
 import { Injector, Type } from '@angular/core';
 import { createCustomElement } from '@angular/elements';
+import { registerWebComponent } from '@luigi-project/client/luigi-element';
 
 export const registerLuigiWebComponent = (
-  component: Type<any>,
+  component: Type<unknown>,
   injector: Injector,
   url: string = getSrc(),
 ) => {
   const el = createCustomElement(component, { injector });
-  (window as any).Luigi._registerWebcomponent(url, el);
+  // Luigi 2.33.0 types this as an instance, but expects an element constructor.
+  registerWebComponent(url, el as unknown as HTMLElement);
 };
 
 /**
@@ -18,7 +20,7 @@ export const registerLuigiWebComponent = (
  * @param injector
  */
 export const registerLuigiWebComponents = (
-  components: Record<string, Type<any>>,
+  components: Record<string, Type<unknown>>,
   injector: Injector,
 ) => {
   const base = getSrc().split('#')[0];

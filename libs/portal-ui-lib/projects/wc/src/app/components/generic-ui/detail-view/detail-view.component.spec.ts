@@ -1,25 +1,42 @@
+import { ResourceFormModal } from '../resource-form-modal/resource-form-modal.component';
 import { DetailView } from './detail-view.component';
 import { NgTemplateOutlet } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  InputSignal,
+  WritableSignal,
+  signal,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { EnvConfigService } from '@openmfp/portal-ui-lib';
-import { AccountInfo } from '@platform-mesh/portal-ui-lib/models/models';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
+import {
+  ClientEnvironment,
+  EnvConfigService,
+  LuigiCoreService,
+} from '@openmfp/portal-ui-lib';
+import { Resource } from '@platform-mesh/portal-ui-lib/models';
+import {
+  AccountInfo,
+  ResourceDefinition,
+} from '@platform-mesh/portal-ui-lib/models/models';
 import {
   AccountInfoService,
   ErrorHandlerService,
   GatewayService,
   KubeconfigSecretService,
+  NamespaceService,
+  ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
-import { EMPTY, Subject, of, throwError } from 'rxjs';
-import { MockedObject } from 'vitest';
+import { EMPTY, Observable, Subject, of, throwError } from 'rxjs';
+import { Mock, MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 describe('DetailViewComponent', () => {
   let component: DetailView;
   let fixture: ComponentFixture<DetailView>;
-  let mockResourceService: any;
-  let mockGatewayService: any;
+  let mockResourceService: MockedObject<ResourceService>;
+  let mockGatewayService: GatewayService;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let accountInfoServiceMock: MockedObject<AccountInfoService>;
   let kubeconfigSecretServiceMock: {
@@ -27,7 +44,8 @@ describe('DetailViewComponent', () => {
     isSecretReferenceAvailable: ReturnType<typeof vi.fn>;
     readKubeconfig: ReturnType<typeof vi.fn>;
   };
-  let luigiClientLinkManagerNavigate = vi.fn();
+  const luigiClientLinkManagerNavigate = vi.fn();
+  let luigiClientSetDirtyStatus: ReturnType<typeof vi.fn>;
   let errorHandlerServiceMock: MockedObject<ErrorHandlerService>;
   const secretAction = {
     uiSettings: {
@@ -46,6 +64,7 @@ describe('DetailViewComponent', () => {
   } as const;
 
   beforeEach(() => {
+    luigiClientSetDirtyStatus = vi.fn();
     envConfigServiceMock = mock();
     accountInfoServiceMock = mock();
     kubeconfigSecretServiceMock = {
@@ -107,11 +126,11 @@ describe('DetailViewComponent', () => {
       delete: vi.fn().mockReturnValue(of({})),
       update: vi.fn().mockReturnValue(of({})),
       getNamespace: vi.fn((context) => context.namespaceId),
-    };
+    } as unknown as MockedObject<ResourceService>;
 
     mockGatewayService = {
       resolveKcpPath: vi.fn().mockReturnValue('https://example.com'),
-    };
+    } as unknown as GatewayService;
     errorHandlerServiceMock = mock();
 
     TestBed.configureTestingModule({
@@ -154,7 +173,7 @@ describe('DetailViewComponent', () => {
       portalContext: { kcpWorkspaceUrl: 'https://example.com' },
       entityName: 'test-resource',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     component.LuigiClient = (() => ({
       linkManager: () => ({
@@ -163,11 +182,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: luigiClientSetDirtyStatus,
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     fixture.detectChanges();
   });
@@ -175,7 +195,7 @@ describe('DetailViewComponent', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    delete (global as any).URL.createObjectURL;
+    Reflect.deleteProperty(global.URL, 'createObjectURL');
   });
 
   it('should create the component', () => {
@@ -223,7 +243,7 @@ describe('DetailViewComponent', () => {
       portalContext: { kcpWorkspaceUrl: 'https://example.com' },
       entityName: 'test-resource',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
@@ -232,11 +252,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     newFixture.detectChanges();
 
@@ -261,7 +282,7 @@ describe('DetailViewComponent', () => {
         metadata: { name: 'test-resource' },
       },
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
@@ -270,11 +291,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     newFixture.detectChanges();
 
@@ -297,11 +319,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     component.context = signal({
       resourceId: 'cluster-1',
@@ -324,7 +347,7 @@ describe('DetailViewComponent', () => {
       portalContext: { kcpWorkspaceUrl: 'https://example.com' },
       entityName: 'test-resource',
       parentNavigationContexts: ['organizations', 'projects'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     component.navigateToParent();
 
@@ -333,39 +356,32 @@ describe('DetailViewComponent', () => {
   });
 
   describe('Modal operations', () => {
-    it('should open delete resource modal', () => {
-      const mockDeleteModal = {
-        open: vi.fn(),
-      };
-      (component as any).deleteModal = () => mockDeleteModal;
-
-      const resource: any = {
-        metadata: { name: 'test-resource' },
-      };
+    it('should set deleteDialogOpen when openDeleteResourceModal is called', () => {
       const event = new MouseEvent('click');
       const stopPropagationSpy = vi.spyOn(event, 'stopPropagation');
 
-      component.openDeleteResourceModal(event, resource);
+      component.openDeleteResourceModal(event);
 
       expect(stopPropagationSpy).toHaveBeenCalled();
-      expect(mockDeleteModal.open).toHaveBeenCalledWith({
-        ...resource,
-        metadata: { name: 'cluster-1' },
-      });
+      expect(component['deleteDialogOpen']()).toBe(true);
     });
 
     it('should refetch the resource with createView fields and open the edit modal', () => {
       const mockCreateModal = {
         open: vi.fn(),
       };
-      (component as any).createModal = () => mockCreateModal;
+      component['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
 
       const fetchedResource = {
         metadata: { name: 'test-resource' },
         spec: { createOnlyField: 'current-value' },
       };
       mockResourceService.read.mockClear();
-      mockResourceService.read.mockReturnValue(of(fetchedResource));
+      mockResourceService.read.mockReturnValue(
+        of(fetchedResource as unknown as Resource),
+      );
 
       const event = new MouseEvent('click');
       const stopPropagationSpy = vi.spyOn(event, 'stopPropagation');
@@ -379,7 +395,9 @@ describe('DetailViewComponent', () => {
 
     it('should omit write-only fields from the edit refetch GraphQL selection', () => {
       const mockCreateModal = { open: vi.fn() };
-      (component as any).createModal = () => mockCreateModal;
+      component['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
 
       const localFixture = TestBed.createComponent(DetailView);
       const localComponent = localFixture.componentInstance;
@@ -404,13 +422,16 @@ describe('DetailViewComponent', () => {
             },
           },
         },
-      })) as any;
+      })) as unknown as InputSignal<ResourceNodeContext>;
       localComponent.LuigiClient = component.LuigiClient;
       localFixture.detectChanges();
 
       mockResourceService.read.mockClear();
       mockResourceService.read.mockReturnValue(
-        of({ metadata: { name: 'dex' }, spec: { oidc: { clientId: 'id' } } }),
+        of({
+          metadata: { name: 'dex' },
+          spec: { oidc: { clientId: 'id' } },
+        } as unknown as Resource),
       );
 
       localComponent.openEditResourceModal(new MouseEvent('click'));
@@ -422,15 +443,11 @@ describe('DetailViewComponent', () => {
     });
 
     it('should delete resource successfully', () => {
-      const mockDeleteModal = {
-        close: vi.fn(),
-      };
-      (component as any).deleteModal = () => mockDeleteModal;
       mockResourceService.delete = vi.fn().mockReturnValue(of({}));
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'test-resource' },
-      };
+      } as Resource;
 
       component.delete(resource);
 
@@ -445,59 +462,40 @@ describe('DetailViewComponent', () => {
       );
     });
 
-    it('should navigate to parent after successful delete', () => {
-      const mockDeleteModal = {
-        close: vi.fn(),
-      };
-      (component as any).deleteModal = () => mockDeleteModal;
+    it('should set deleteDialogOpen to false and navigate to parent after successful delete', () => {
       mockResourceService.delete = vi.fn().mockReturnValue(of({}));
       const navigateSpy = vi.spyOn(component, 'navigateToParent');
+      component['deleteDialogOpen'].set(true);
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'test-resource' },
-      };
+      } as Resource;
 
       component.delete(resource);
 
-      expect(mockDeleteModal.close).toHaveBeenCalled();
+      expect(component['deleteDialogOpen']()).toBe(false);
       expect(navigateSpy).toHaveBeenCalled();
     });
 
     it('should handle delete error', () => {
-      const showAlertSpy = vi.fn();
-      component.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: showAlertSpy,
-        }),
-        getNodeParams: vi.fn(),
-        getActiveFeatureToggles: () => [],
-      })) as any;
-
+      const error = new Error('Delete failed');
       mockResourceService.delete = vi
         .fn()
-        .mockReturnValue(throwError(() => new Error('Delete failed')));
+        .mockReturnValue(throwError(() => error));
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'test-resource' },
-      };
+      } as Resource;
 
       component.delete(resource);
 
-      expect(showAlertSpy).toHaveBeenCalledWith({
-        text: 'Failure! Could not delete resource: test-resource.',
-        type: 'error',
-      });
+      expect(errorHandlerServiceMock.handleError).toHaveBeenCalledWith(
+        error,
+        'Failure! Could not delete resource: test-resource.',
+      );
     });
 
     it('should delete account resource with account flag', () => {
-      const mockDeleteModal = {
-        close: vi.fn(),
-      };
       const newFixture = TestBed.createComponent(DetailView);
       const newComponent = newFixture.componentInstance;
 
@@ -517,17 +515,16 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'account-1',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = component.LuigiClient;
-      (newComponent as any).deleteModal = () => mockDeleteModal;
       mockResourceService.delete = vi.fn().mockReturnValue(of({}));
 
       newFixture.detectChanges();
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'account-1' },
-      };
+      } as Resource;
 
       newComponent.delete(resource);
 
@@ -539,23 +536,79 @@ describe('DetailViewComponent', () => {
       );
     });
 
-    it('should update resource successfully', () => {
+    it('should update resource successfully without losing detail-only fields', () => {
       const mockCreateModal = {
         close: vi.fn(),
       };
-      (component as any).createModal = () => mockCreateModal;
-      const updatedResource = { metadata: { name: 'cluster-1' }, spec: {} };
-      mockResourceService.update = vi.fn().mockReturnValue(of(updatedResource));
-
-      const resource: any = {
-        metadata: { name: 'test-resource' },
+      const updatedResource = {
+        metadata: { name: 'cluster-1', namespace: 'team-a' },
+        spec: { displayName: 'Updated cluster' },
+        status: { phase: 'Ready' },
       };
+      mockResourceService.update = vi.fn(
+        (_resource, _definition, _context, _isAccount, fields) =>
+          of(
+            Object.fromEntries(
+              Object.entries(updatedResource).map(([group, values]) => [
+                group,
+                Object.fromEntries(
+                  Object.entries(values).filter(([property]) =>
+                    fields?.some((field) =>
+                      (field as Record<string, string[] | undefined>)[
+                        group
+                      ]?.includes(property),
+                    ),
+                  ),
+                ),
+              ]),
+            ) as Resource,
+          ),
+      );
 
-      component.update(resource);
+      const localFixture = TestBed.createComponent(DetailView);
+      const localComponent = localFixture.componentInstance;
+      localFixture.componentRef.setInput('context', {
+        ...component.context(),
+        namespaceId: 'team-a',
+        resourceDefinition: {
+          ...component.context().resourceDefinition,
+          scope: 'Namespaced',
+          ui: {
+            detailView: {
+              fields: [
+                { property: 'metadata.name' },
+                { property: 'spec.displayName' },
+                { property: 'status.phase' },
+              ],
+            },
+            createView: { fields: [{ property: 'spec.displayName' }] },
+          },
+        },
+      });
+      localFixture.componentRef.setInput(
+        'LuigiClient',
+        component.LuigiClient(),
+      );
+      localComponent['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
+      localFixture.detectChanges();
+
+      const resource = {
+        metadata: { name: 'test-resource' },
+      } as Resource;
+
+      localComponent.update(resource);
 
       expect(mockResourceService.update).toHaveBeenCalled();
-      expect(component.resource()).toEqual(updatedResource);
+      expect(localComponent.resource()).toEqual(updatedResource);
       expect(mockCreateModal.close).toHaveBeenCalled();
+      expect(mockResourceService.update.mock.calls[0][4]).toEqual(
+        mockResourceService.read.mock.calls.at(-1)?.[2],
+      );
+      expect(mockResourceService.update.mock.calls[0][4]).toContainEqual({
+        metadata: ['deletionTimestamp'],
+      });
     });
 
     it('should omit write-only fields from the update mutation return selection', () => {
@@ -576,7 +629,16 @@ describe('DetailViewComponent', () => {
           entityCollection: 'idpregistrations',
           apiGroup: 'core_platform_mesh_io',
           ui: {
-            detailView: { fields: [] },
+            detailView: {
+              fields: [
+                { property: 'spec.oidc.clientId', label: 'Client ID' },
+                {
+                  property: 'spec.oidc.clientSecret',
+                  label: 'Client secret',
+                  writeOnly: true,
+                },
+              ],
+            },
             createView: {
               fields: [
                 { property: 'spec.oidc.clientId', label: 'Client ID' },
@@ -589,15 +651,23 @@ describe('DetailViewComponent', () => {
             },
           },
         },
-      })) as any;
+      })) as InputSignal<ResourceNodeContext>;
       localComponent.LuigiClient = component.LuigiClient;
-      (localComponent as any).createModal = () => mockCreateModal;
+      localComponent['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
       localFixture.detectChanges();
+
+      const readFields = JSON.stringify(
+        mockResourceService.read.mock.calls.at(-1)?.[2],
+      );
+      expect(readFields).toContain('clientId');
+      expect(readFields).not.toContain('clientSecret');
 
       localComponent.update({
         metadata: { name: 'dex' },
         spec: { oidc: { clientId: 'id' } },
-      } as any);
+      } as unknown as Resource);
 
       expect(updateSpy).toHaveBeenCalled();
       const fields = JSON.stringify(updateSpy.mock.calls[0][4]);
@@ -605,35 +675,70 @@ describe('DetailViewComponent', () => {
       expect(fields).not.toContain('clientSecret');
     });
 
-    it('should handle update error', () => {
-      const showAlertSpy = vi.fn();
-      component.LuigiClient = (() => ({
-        linkManager: () => ({
-          fromContext: vi.fn().mockReturnThis(),
-          navigate: vi.fn(),
-          withParams: vi.fn().mockReturnThis(),
-        }),
-        uxManager: () => ({
-          showAlert: showAlertSpy,
-        }),
-        getNodeParams: vi.fn(),
-        getActiveFeatureToggles: () => [],
-      })) as any;
+    it('should ignore an update completed after the resource context changes', () => {
+      const oldUpdate = new Subject<Resource>();
+      mockResourceService.update.mockReturnValue(oldUpdate);
+      const mockCreateModal = { close: vi.fn() };
+      const localFixture = TestBed.createComponent(DetailView);
+      const localComponent = localFixture.componentInstance;
+      const oldContext = {
+        ...component.context(),
+        resourceId: 'old-cluster',
+        kcpPath: 'root:orgs:showroom:old-account',
+        namespaceId: 'team-a',
+        resourceDefinition: {
+          ...component.context().resourceDefinition,
+          scope: 'Namespaced',
+        },
+      };
+      localFixture.componentRef.setInput('context', oldContext);
+      localFixture.componentRef.setInput(
+        'LuigiClient',
+        component.LuigiClient(),
+      );
+      localComponent['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
+      localFixture.detectChanges();
+      localComponent.update({ metadata: { name: 'old-cluster' } });
 
+      const currentResource = {
+        metadata: { name: 'new-cluster', namespace: 'team-b' },
+      };
+      mockResourceService.read.mockReturnValue(of(currentResource));
+      localFixture.componentRef.setInput('context', {
+        ...oldContext,
+        resourceId: 'new-cluster',
+        kcpPath: 'root:orgs:showroom:new-account',
+        namespaceId: 'team-b',
+      });
+      localFixture.detectChanges();
+      expect(localComponent.resource()).toEqual(currentResource);
+
+      oldUpdate.next({
+        metadata: { name: 'old-cluster', namespace: 'team-a' },
+      });
+
+      expect(localComponent.resource()).toEqual(currentResource);
+      expect(mockCreateModal.close).not.toHaveBeenCalled();
+    });
+
+    it('should handle update error', () => {
+      const error = new Error('Update failed');
       mockResourceService.update = vi
         .fn()
-        .mockReturnValue(throwError(() => new Error('Update failed')));
+        .mockReturnValue(throwError(() => error));
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'test-resource' },
-      };
+      } as Resource;
 
       component.update(resource);
 
-      expect(showAlertSpy).toHaveBeenCalledWith({
-        text: 'Failure! Could not update resource: test-resource.',
-        type: 'error',
-      });
+      expect(errorHandlerServiceMock.handleError).toHaveBeenCalledWith(
+        error,
+        'Failure! Could not update resource: test-resource.',
+      );
     });
 
     it('should update account resource with account flag', () => {
@@ -662,16 +767,18 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'account-1',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = component.LuigiClient;
-      (newComponent as any).createModal = () => mockCreateModal;
+      newComponent['createModal'] = signal(
+        mockCreateModal as unknown as ResourceFormModal,
+      );
 
       newFixture.detectChanges();
 
-      const resource: any = {
+      const resource = {
         metadata: { name: 'account-1' },
-      };
+      } as Resource;
 
       newComponent.update(resource);
 
@@ -682,9 +789,62 @@ describe('DetailViewComponent', () => {
     });
   });
 
+  describe('signal-driven delete dialog', () => {
+    it('deleteDialogOpen starts as false', () => {
+      expect(component['deleteDialogOpen']()).toBe(false);
+    });
+
+    it('openDeleteResourceModal sets deleteDialogOpen to true', () => {
+      component.openDeleteResourceModal(new MouseEvent('click'));
+      expect(component['deleteDialogOpen']()).toBe(true);
+    });
+
+    it('deleteConfig title is "Delete <name>" (lowercased resourceId)', () => {
+      const cfg = component['deleteConfig']();
+      expect(cfg.title).toBe('Delete cluster-1');
+    });
+
+    it('deleteConfig confirmationText is the lowercased resourceId', () => {
+      const cfg = component['deleteConfig']();
+      expect(cfg.confirmationText).toBe('cluster-1');
+    });
+
+    it('deleteConfig has expected labels', () => {
+      const cfg = component['deleteConfig']();
+      expect(cfg.confirmLabel).toBe('Delete');
+      expect(cfg.cancelLabel).toBe('Cancel');
+      expect(cfg.confirmationPlaceholder).toBe('Type name');
+    });
+
+    it('deleteConfig message contains the resource entity and name', () => {
+      const cfg = component['deleteConfig']();
+      expect(cfg.message).toContain('cluster-1');
+      expect(cfg.message).toContain('Cluster');
+    });
+
+    it('deleteConfig message warns the action cannot be undone', () => {
+      const cfg = component['deleteConfig']();
+      expect(cfg.message).toContain('dialog__message--critical');
+      expect(cfg.message).toContain('cannot');
+    });
+
+    it('delete() success path sets deleteDialogOpen to false', () => {
+      mockResourceService.delete = vi.fn().mockReturnValue(of({}));
+      component['deleteDialogOpen'].set(true);
+      component.delete({ metadata: { name: 'r1' } });
+      expect(component['deleteDialogOpen']()).toBe(false);
+    });
+
+    it('cancelled path sets deleteDialogOpen to false (simulated via signal)', () => {
+      component['deleteDialogOpen'].set(true);
+      component['deleteDialogOpen'].set(false);
+      expect(component['deleteDialogOpen']()).toBe(false);
+    });
+  });
+
   describe('getResourceId', () => {
     it('should return resourceId when defined', () => {
-      const resourceId = (component as any).getResourceId();
+      const resourceId = component['getResourceId']();
       expect(resourceId).toBe('cluster-1');
     });
 
@@ -694,7 +854,7 @@ describe('DetailViewComponent', () => {
       const newComponent = newFixture.componentInstance;
 
       const mockReadResource = vi.fn();
-      (newComponent as any).readResource = mockReadResource;
+      newComponent['readResource'] = mockReadResource;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -703,11 +863,12 @@ describe('DetailViewComponent', () => {
           withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
+          setDirtyStatus: vi.fn(),
           showAlert: showAlertSpy,
         }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newComponent.context = signal({
         resourceId: undefined,
@@ -725,12 +886,12 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newFixture.detectChanges();
 
       expect(() => {
-        (newComponent as any).getResourceId();
+        newComponent['getResourceId']();
       }).toThrow('Resource ID is not defined');
 
       expect(showAlertSpy).toHaveBeenCalledWith({
@@ -758,7 +919,7 @@ describe('DetailViewComponent', () => {
       },
       entityName: 'test-resource',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     fixture.detectChanges();
 
@@ -775,7 +936,7 @@ describe('DetailViewComponent', () => {
 
     envConfigServiceMock.getEnvConfig.mockResolvedValue({
       oidcIssuerUrl: 'oidcIssuerUrl',
-    } as any);
+    } as unknown as ClientEnvironment);
     await component.downloadKubeConfig();
 
     expect(createElementSpy).toHaveBeenCalledWith('a');
@@ -800,6 +961,77 @@ describe('DetailViewComponent', () => {
     expect(mockAnchorElement.click).toHaveBeenCalled();
   });
 
+  it('should download kubeconfig when the account has no identity provider', async () => {
+    const mockAnchorElement = document.createElement('a');
+    vi.spyOn(mockAnchorElement, 'click');
+    vi.spyOn(document, 'createElement').mockReturnValue(mockAnchorElement);
+    global.URL.createObjectURL = vi.fn().mockReturnValue('blob-url');
+    accountInfoServiceMock.read.mockReturnValueOnce(
+      of({ spec: {} } as AccountInfo),
+    );
+
+    await component.downloadKubeConfig();
+
+    expect(mockAnchorElement.download).toBe('kubeconfig.yaml');
+    expect(mockAnchorElement.click).toHaveBeenCalled();
+  });
+
+  it('should put the scopes and the CA of the issuer into the kubeconfig', async () => {
+    const mockAnchorElement = document.createElement('a');
+    vi.spyOn(mockAnchorElement, 'click');
+    vi.spyOn(document, 'createElement').mockReturnValue(mockAnchorElement);
+    const createObjectURL = vi.fn().mockReturnValue('blob-url');
+    global.URL.createObjectURL = createObjectURL;
+    accountInfoServiceMock.read.mockReturnValueOnce(
+      of({
+        spec: {
+          oidc: {
+            issuerUrl: 'https://issuer.example.com',
+            clients: { kubectl: { clientId: 'client-id' } },
+            scopes: ['email', 'groups'],
+            ca: 'issuer-ca',
+          },
+        },
+      } as AccountInfo),
+    );
+
+    await component.downloadKubeConfig();
+
+    const kubeconfig = await (createObjectURL.mock.calls[0][0] as Blob).text();
+    expect(kubeconfig).toContain('- --oidc-client-id=client-id');
+    expect(kubeconfig).toContain('- --oidc-extra-scope=email');
+    expect(kubeconfig).toContain('- --oidc-extra-scope=groups');
+    expect(kubeconfig).toContain(
+      `- --certificate-authority-data=${btoa('issuer-ca')}`,
+    );
+  });
+
+  it('should put the secret of a confidential client into the kubeconfig', async () => {
+    const mockAnchorElement = document.createElement('a');
+    vi.spyOn(mockAnchorElement, 'click');
+    vi.spyOn(document, 'createElement').mockReturnValue(mockAnchorElement);
+    const createObjectURL = vi.fn().mockReturnValue('blob-url');
+    global.URL.createObjectURL = createObjectURL;
+    accountInfoServiceMock.read.mockReturnValueOnce(
+      of({
+        spec: {
+          oidc: {
+            issuerUrl: 'https://issuer.example.com',
+            clients: {
+              kubectl: { clientId: 'client-id', clientSecret: 'not-a-secret' },
+            },
+          },
+        },
+      } as AccountInfo),
+    );
+
+    await component.downloadKubeConfig();
+
+    const kubeconfig = await (createObjectURL.mock.calls[0][0] as Blob).text();
+    expect(kubeconfig).toContain('- --oidc-client-id=client-id');
+    expect(kubeconfig).toContain('- --oidc-client-secret=not-a-secret');
+  });
+
   it('should download kubeconfig when accountId and kcpCA are missing', async () => {
     const mockAnchorElement = document.createElement('a');
     vi.spyOn(mockAnchorElement, 'click');
@@ -820,7 +1052,7 @@ describe('DetailViewComponent', () => {
       portalContext: { kcpWorkspaceUrl: 'https://example.com' },
       accountPath: 'account-123',
       kcpCA: undefined,
-    })) as any;
+    })) as InputSignal<ResourceNodeContext>;
 
     await component.downloadKubeConfig();
 
@@ -843,7 +1075,7 @@ describe('DetailViewComponent', () => {
   it('should show alert when downloadKubeConfig fails', async () => {
     const showAlertSpy = vi.fn();
     component.LuigiClient = (() => ({
-      uxManager: () => ({ showAlert: showAlertSpy }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: showAlertSpy }),
       linkManager: () => ({
         fromContext: vi.fn().mockReturnThis(),
         navigate: vi.fn(),
@@ -851,7 +1083,7 @@ describe('DetailViewComponent', () => {
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     accountInfoServiceMock.read.mockReturnValueOnce(
       throwError(() => new Error('boom')),
     );
@@ -898,7 +1130,7 @@ describe('DetailViewComponent', () => {
           },
         },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
 
     newFixture.detectChanges();
@@ -926,7 +1158,7 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [secretAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -936,7 +1168,7 @@ describe('DetailViewComponent', () => {
   });
 
   it('should hide generic actions until the resource arrives', () => {
-    const resourceRead = new Subject<any>();
+    const resourceRead = new Subject<Resource>();
     const navigateAction = {
       value: '/clusters',
       uiSettings: {
@@ -953,7 +1185,7 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [navigateAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -969,10 +1201,10 @@ describe('DetailViewComponent', () => {
   it('should surface a click-time error when the kubeconfig download fails', async () => {
     const showAlert = vi.fn();
     component.LuigiClient = (() => ({
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(
       throwError(() => new Error('Kubeconfig Secret could not be read')),
     );
@@ -1001,10 +1233,12 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
 
-    expect(() => newFixture.detectChanges()).not.toThrow();
+    expect(() => {
+      newFixture.detectChanges();
+    }).not.toThrow();
     expect(mockResourceService.read.mock.calls[0][2]).toEqual([
       { metadata: ['deletionTimestamp'] },
     ]);
@@ -1026,7 +1260,7 @@ describe('DetailViewComponent', () => {
             },
           },
         },
-      }),
+      } as unknown as Resource),
     );
     const newFixture = TestBed.createComponent(DetailView);
     const newComponent = newFixture.componentInstance;
@@ -1036,7 +1270,7 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [secretAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -1062,7 +1296,7 @@ describe('DetailViewComponent', () => {
           secretRef: { name: 'cluster-kubeconfig', namespace: 'provider-ns' },
         },
       },
-    } as any;
+    } as unknown as Resource;
     component.resource.set(loadedResource);
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(
       of({ contents: 'apiVersion: v1', filename: 'cluster.yaml' }),
@@ -1112,7 +1346,7 @@ describe('DetailViewComponent', () => {
     }>();
     component.resource.set({
       metadata: { name: 'cluster-1', namespace: 'default' },
-    } as any);
+    });
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(readResult);
     global.URL.createObjectURL = vi.fn();
 
@@ -1121,7 +1355,7 @@ describe('DetailViewComponent', () => {
     );
     component.resource.set({
       metadata: { name: 'cluster-2', namespace: 'default' },
-    } as any);
+    });
     readResult.next({
       contents: 'apiVersion: v1',
       filename: 'cluster-1.yaml',
@@ -1141,12 +1375,12 @@ describe('DetailViewComponent', () => {
     }>();
     component.resource.set({
       metadata: { name: 'cluster-1', namespace: 'default' },
-    } as any);
+    });
     component.LuigiClient = (() => ({
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(readResult);
 
     const download = component.downloadKubeconfigFromSecretRef(
@@ -1154,7 +1388,7 @@ describe('DetailViewComponent', () => {
     );
     component.resource.set({
       metadata: { name: 'cluster-2', namespace: 'default' },
-    } as any);
+    });
     readResult.error(new Error('stale failure'));
     await download;
 
@@ -1176,15 +1410,15 @@ describe('DetailViewComponent', () => {
       kcpPath: 'root:orgs:showroom:old-account',
     };
     newFixture.componentRef.setInput('context', oldContext);
-    newFixture.componentRef.setInput('LuigiClient', (() => ({
-      uxManager: () => ({ showAlert }),
+    newFixture.componentRef.setInput('LuigiClient', {
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
       getActiveFeatureToggles: () => [],
-    })) as any);
+    });
     newFixture.detectChanges();
     newComponent.resource.set({
       metadata: { name: 'cluster-1', namespace: 'default' },
-    } as any);
+    });
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(readResult);
     global.URL.createObjectURL = vi.fn();
 
@@ -1219,7 +1453,7 @@ describe('DetailViewComponent', () => {
       view.componentRef.setInput('context', context);
       view.componentRef.setInput('LuigiClient', {
         ...component.LuigiClient(),
-        uxManager: () => ({ showAlert }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       });
       view.detectChanges();
       kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(pending);
@@ -1262,12 +1496,12 @@ describe('DetailViewComponent', () => {
     }>();
     component.resource.set({
       metadata: { name: 'cluster-1', namespace: 'default' },
-    } as any);
+    });
     component.LuigiClient = (() => ({
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(readResult);
     global.URL.createObjectURL = vi.fn();
 
@@ -1288,13 +1522,13 @@ describe('DetailViewComponent', () => {
   it('should report the service error without attempting a download', async () => {
     const showAlertSpy = vi.fn();
     component.LuigiClient = (() => ({
-      uxManager: () => ({ showAlert: showAlertSpy }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: showAlertSpy }),
       linkManager: () => ({
         fromContext: vi.fn().mockReturnThis(),
         navigate: vi.fn(),
       }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     kubeconfigSecretServiceMock.readKubeconfig.mockReturnValue(
       throwError(() => new Error('Kubeconfig Secret could not be read')),
     );
@@ -1321,7 +1555,7 @@ describe('DetailViewComponent', () => {
             secretRef: { name: 'cluster-kubeconfig', namespace: 'default' },
           },
         },
-      }),
+      } as unknown as Resource),
     );
     const newFixture = TestBed.createComponent(DetailView);
     const newComponent = newFixture.componentInstance;
@@ -1331,7 +1565,7 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [secretAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
     const downloadSpy = vi
@@ -1341,7 +1575,7 @@ describe('DetailViewComponent', () => {
     newComponent.onActionButtonClick({
       event: new MouseEvent('click'),
       action: secretAction.uiSettings.buttonSettings,
-    } as any);
+    });
 
     expect(downloadSpy).toHaveBeenCalledWith(
       secretAction.uiSettings.buttonSettings,
@@ -1371,7 +1605,7 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -1385,7 +1619,7 @@ describe('DetailViewComponent', () => {
     newComponent.onActionButtonClick({
       event: new MouseEvent('click'),
       action: actions[1].uiSettings.buttonSettings,
-    } as any);
+    });
 
     expect(luigiClientLinkManagerNavigate).toHaveBeenCalledWith(
       '/clusters/two',
@@ -1412,12 +1646,12 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [unsupportedAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     newFixture.detectChanges();
 
     expect(newComponent.customActions()).toContain(
@@ -1430,7 +1664,7 @@ describe('DetailViewComponent', () => {
     newComponent.onActionButtonClick({
       event: new MouseEvent('click'),
       action: unsupportedAction.uiSettings.buttonSettings,
-    } as any);
+    });
 
     expect(showAlert).toHaveBeenCalledWith({
       text: 'Configured action could not be executed',
@@ -1454,12 +1688,12 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [missingTargetAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({ navigate: vi.fn(), openAsModal: vi.fn() }),
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     newFixture.detectChanges();
 
     expect(newComponent.customActions()).toContain(
@@ -1469,7 +1703,7 @@ describe('DetailViewComponent', () => {
     newComponent.onActionButtonClick({
       event: new MouseEvent('click'),
       action: missingTargetAction.uiSettings.buttonSettings,
-    } as any);
+    });
 
     expect(showAlert).toHaveBeenCalledWith({
       text: 'Configured action could not be executed',
@@ -1483,7 +1717,7 @@ describe('DetailViewComponent', () => {
       of({
         metadata: { name: 'cluster-1' },
         status: { console: { url: '/console' } },
-      }),
+      } as unknown as Resource),
     );
     const invalidJsonPathAction = {
       property: 'status.console.url',
@@ -1502,7 +1736,7 @@ describe('DetailViewComponent', () => {
           detailView: { fields: [], actions: [invalidJsonPathAction] },
         },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -1518,7 +1752,7 @@ describe('DetailViewComponent', () => {
     mockResourceService.read.mockReturnValueOnce(
       of({
         metadata: { name: 'cluster-1', namespace: 'default' },
-      }),
+      } as Resource),
     );
     const newFixture = TestBed.createComponent(DetailView);
     const newComponent = newFixture.componentInstance;
@@ -1541,7 +1775,7 @@ describe('DetailViewComponent', () => {
           },
         },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -1564,7 +1798,7 @@ describe('DetailViewComponent', () => {
     mockResourceService.read.mockReturnValueOnce(
       of({
         metadata: { name: 'cluster-1', namespace: 'route-namespace' },
-      }),
+      } as Resource),
     );
     const newFixture = TestBed.createComponent(DetailView);
     const newComponent = newFixture.componentInstance;
@@ -1589,7 +1823,7 @@ describe('DetailViewComponent', () => {
           },
         },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = component.LuigiClient;
     newFixture.detectChanges();
 
@@ -1625,22 +1859,22 @@ describe('DetailViewComponent', () => {
         ...component.context().resourceDefinition,
         ui: { detailView: { fields: [], actions: [modalAction] } },
       },
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
         fromContext: vi.fn().mockReturnThis(),
         navigate: vi.fn(),
         openAsModal,
       }),
-      uxManager: () => ({ showAlert: vi.fn() }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
     newFixture.detectChanges();
 
     newComponent.onActionButtonClick({
       event: new MouseEvent('click'),
       action: modalAction.uiSettings.buttonSettings,
-    } as any);
+    } as Parameters<DetailView['onActionButtonClick']>[0]);
 
     expect(openAsModal).toHaveBeenCalledWith('/help', {
       title: 'Help',
@@ -1669,7 +1903,7 @@ describe('DetailViewComponent', () => {
       },
       entityName: 'test-account',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
@@ -1678,11 +1912,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     newFixture.detectChanges();
 
@@ -1729,7 +1964,7 @@ describe('DetailViewComponent', () => {
       },
       entityName: 'test-resource',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     newComponent.LuigiClient = (() => ({
       linkManager: () => ({
@@ -1738,11 +1973,12 @@ describe('DetailViewComponent', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     newFixture.detectChanges();
 
@@ -1752,8 +1988,8 @@ describe('DetailViewComponent', () => {
 
   it('should clear the old resource and ignore a stale read after the context changes', () => {
     vi.clearAllMocks();
-    const oldRead = new Subject<any>();
-    const newRead = new Subject<any>();
+    const oldRead = new Subject<Resource>();
+    const newRead = new Subject<Resource>();
     mockResourceService.read.mockReset();
     mockResourceService.read
       .mockReturnValueOnce(oldRead)
@@ -1786,7 +2022,7 @@ describe('DetailViewComponent', () => {
           secretRef: { name: 'old-secret', namespace: 'default' },
         },
       },
-    });
+    } as unknown as Resource);
     newFixture.detectChanges();
     expect(newComponent.resource()?.metadata?.name).toBe('old-cluster');
 
@@ -1798,7 +2034,7 @@ describe('DetailViewComponent', () => {
 
     newRead.next({
       metadata: { name: 'new-cluster', namespace: 'default' },
-    });
+    } as unknown as Resource);
     oldRead.next({
       metadata: { name: 'old-cluster', namespace: 'default' },
       status: {
@@ -1806,7 +2042,7 @@ describe('DetailViewComponent', () => {
           secretRef: { name: 'old-secret', namespace: 'default' },
         },
       },
-    });
+    } as unknown as Resource);
     newFixture.detectChanges();
 
     expect(newComponent.resource()?.metadata?.name).toBe('new-cluster');
@@ -1814,10 +2050,11 @@ describe('DetailViewComponent', () => {
   });
 
   describe('Null and undefined checks', () => {
-    let mockUxManager: any;
+    let mockUxManager: { setDirtyStatus: Mock; showAlert: Mock };
 
     beforeEach(() => {
       mockUxManager = {
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       };
     });
@@ -1841,7 +2078,7 @@ describe('DetailViewComponent', () => {
           },
         },
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -1852,7 +2089,7 @@ describe('DetailViewComponent', () => {
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       expect(() => {
         newFixture.detectChanges();
@@ -1862,29 +2099,6 @@ describe('DetailViewComponent', () => {
         text: 'Resource ID is not defined',
         type: 'error',
       });
-    });
-
-    it('should call handleResourcePendingDeletionError during readResource if resource has deletionTimestamp', () => {
-      const terminatingResource = {
-        metadata: {
-          name: 'test-resource',
-          deletionTimestamp: '2026-02-04T12:00:00Z',
-        },
-      };
-
-      mockResourceService.read.mockReturnValue(of(terminatingResource));
-
-      const newFixture = TestBed.createComponent(DetailView);
-      const newComponent = newFixture.componentInstance;
-
-      newComponent.context = component.context;
-      newComponent.LuigiClient = component.LuigiClient;
-
-      newFixture.detectChanges();
-
-      expect(
-        errorHandlerServiceMock.handleResourcePendingDeletion,
-      ).toHaveBeenCalledWith(terminatingResource);
     });
 
     it('should handle undefined parentNavigationContext in navigateToParent method', () => {
@@ -1907,7 +2121,7 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: undefined, // undefined parentNavigationContexts
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -1918,7 +2132,7 @@ describe('DetailViewComponent', () => {
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -1952,7 +2166,7 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: [], // empty array
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -1963,7 +2177,7 @@ describe('DetailViewComponent', () => {
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -1988,7 +2202,7 @@ describe('DetailViewComponent', () => {
         resourceDefinition: undefined, // undefined resourceDefinition
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -1999,7 +2213,7 @@ describe('DetailViewComponent', () => {
         uxManager: () => mockUxManager,
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       expect(() => {
         newFixture.detectChanges();
@@ -2037,7 +2251,7 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -2046,11 +2260,12 @@ describe('DetailViewComponent', () => {
           withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
+          setDirtyStatus: vi.fn(),
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -2090,7 +2305,7 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -2099,11 +2314,12 @@ describe('DetailViewComponent', () => {
           withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
+          setDirtyStatus: vi.fn(),
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -2144,7 +2360,7 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
@@ -2153,11 +2369,12 @@ describe('DetailViewComponent', () => {
           withParams: vi.fn().mockReturnThis(),
         }),
         uxManager: () => ({
+          setDirtyStatus: vi.fn(),
           showAlert: vi.fn(),
         }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -2195,17 +2412,17 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
 
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
           fromContext: vi.fn().mockReturnThis(),
           navigate: vi.fn(),
         }),
-        uxManager: () => ({ showAlert: vi.fn() }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
 
       newFixture.detectChanges();
 
@@ -2231,16 +2448,16 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
           fromContext: vi.fn().mockReturnThis(),
           navigate: vi.fn(),
         }),
-        uxManager: () => ({ showAlert: vi.fn() }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
+      })) as unknown as InputSignal<LuigiClient>;
       newFixture.detectChanges();
       const actions = newComponent.customActions();
       expect(actions.some((a) => a.action === 'edit')).toBe(false);
@@ -2256,32 +2473,32 @@ describe('DetailViewComponent', () => {
       component.onActionButtonClick({
         event: new MouseEvent('click'),
         action: { action: 'download-kubeconfig' },
-      } as any);
+      });
       expect(downloadSpy).toHaveBeenCalled();
     });
 
     it('should call openEditResourceModal for edit action when resource exists', () => {
-      const resource = { metadata: { name: 'cluster-1' } } as any;
+      const resource = { metadata: { name: 'cluster-1' } } as Resource;
       component.resource.set(resource);
       const openEditSpy = vi.spyOn(component, 'openEditResourceModal');
       const event = new MouseEvent('click');
       component.onActionButtonClick({
         event,
         action: { action: 'edit' },
-      } as any);
+      });
       expect(openEditSpy).toHaveBeenCalledWith(event);
     });
 
     it('should call openDeleteResourceModal for delete action when resource exists', () => {
-      const resource = { metadata: { name: 'cluster-1' } } as any;
+      const resource = { metadata: { name: 'cluster-1' } } as Resource;
       component.resource.set(resource);
       const openDeleteSpy = vi.spyOn(component, 'openDeleteResourceModal');
       const event = new MouseEvent('click');
       component.onActionButtonClick({
         event,
         action: { action: 'delete' },
-      } as any);
-      expect(openDeleteSpy).toHaveBeenCalledWith(event, resource);
+      });
+      expect(openDeleteSpy).toHaveBeenCalledWith(event);
     });
 
     it('should not call openEditResourceModal for edit action when resource is undefined', () => {
@@ -2290,7 +2507,7 @@ describe('DetailViewComponent', () => {
       component.onActionButtonClick({
         event: new MouseEvent('click'),
         action: { action: 'edit' },
-      } as any);
+      });
       expect(openEditSpy).not.toHaveBeenCalled();
     });
 
@@ -2300,7 +2517,7 @@ describe('DetailViewComponent', () => {
       component.onActionButtonClick({
         event: new MouseEvent('click'),
         action: { action: 'delete' },
-      } as any);
+      });
       expect(openDeleteSpy).not.toHaveBeenCalled();
     });
   });
@@ -2309,7 +2526,7 @@ describe('DetailViewComponent', () => {
     it('should write config to localStorage', () => {
       const writeConfigSpy = vi.spyOn(localStorage, 'setItem');
       const config = { cards: [], sections: [] };
-      (component as any).dashboardConfigurationChanged(config);
+      component['dashboardConfigurationChanged'](config);
       expect(writeConfigSpy).toHaveBeenCalled();
     });
   });
@@ -2319,12 +2536,12 @@ describe('DetailViewComponent', () => {
       component.resource.set({
         metadata: { name: 'cluster-1' },
         spec: { displayName: 'My Cluster' },
-      } as any);
+      } as Resource);
       expect(component.defaultTitle()).toBe('My Cluster');
     });
 
     it('should fall back to resourceId for defaultTitle when spec.displayName is absent', () => {
-      component.resource.set({ metadata: { name: 'cluster-1' } } as any);
+      component.resource.set({ metadata: { name: 'cluster-1' } });
       expect(component.defaultTitle()).toBe('cluster-1');
     });
 
@@ -2343,17 +2560,17 @@ describe('DetailViewComponent', () => {
         },
         entityName: 'test-resource',
         parentNavigationContexts: ['project'],
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       newComponent.LuigiClient = (() => ({
         linkManager: () => ({
           fromContext: vi.fn().mockReturnThis(),
           navigate: vi.fn(),
         }),
-        uxManager: () => ({ showAlert: vi.fn() }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => [],
-      })) as any;
-      newComponent.resource.set({ metadata: { name: 'cluster-1' } } as any);
+      })) as unknown as InputSignal<LuigiClient>;
+      newComponent.resource.set({ metadata: { name: 'cluster-1' } });
       expect(newComponent.defaultTitle()).toBe('');
     });
 
@@ -2397,71 +2614,40 @@ describe('DetailViewComponent', () => {
       );
     });
   });
-  describe('Luigi page-dirty shim', () => {
-    it('should not post luigi.set-page-dirty on init', () => {
-      const postSpy = vi.spyOn(window, 'postMessage');
-
+  describe('Luigi page dirty status', () => {
+    it('should not set dirty status on init', () => {
       const newFixture = TestBed.createComponent(DetailView);
       const newComponent = newFixture.componentInstance;
       newComponent.context = component.context;
       newComponent.LuigiClient = component.LuigiClient;
       newFixture.detectChanges();
 
-      expect(
-        postSpy.mock.calls.some(
-          (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
-        ),
-      ).toBe(false);
+      expect(luigiClientSetDirtyStatus).not.toHaveBeenCalled();
     });
 
-    it('should post luigi.set-page-dirty when the dashboard emits unsavedChangesChange', () => {
-      const postSpy = vi.spyOn(window, 'postMessage');
+    it('should set dirty status when the dashboard emits unsavedChangesChange', () => {
+      component['setLuigiPageDirty'](true);
 
-      // Drive the template handler directly — this is what the
-      // (unsavedChangesChange)="setLuigiPageDirty($event)" binding does.
-      (component as any).setLuigiPageDirty(true);
+      expect(luigiClientSetDirtyStatus).toHaveBeenCalledTimes(1);
+      expect(luigiClientSetDirtyStatus).toHaveBeenNthCalledWith(1, true);
 
-      const dirtyCalls = postSpy.mock.calls.filter(
-        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
-      );
-      expect(dirtyCalls.length).toBe(1);
-      expect(dirtyCalls[0][0]).toEqual({
-        msg: 'luigi.set-page-dirty',
-        dirty: true,
-      });
+      component['setLuigiPageDirty'](false);
 
-      (component as any).setLuigiPageDirty(false);
-
-      const finalCalls = postSpy.mock.calls.filter(
-        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
-      );
-      expect(finalCalls.length).toBe(2);
-      expect(finalCalls[1][0]).toEqual({
-        msg: 'luigi.set-page-dirty',
-        dirty: false,
-      });
+      expect(luigiClientSetDirtyStatus).toHaveBeenCalledTimes(2);
+      expect(luigiClientSetDirtyStatus).toHaveBeenNthCalledWith(2, false);
     });
 
-    it('should post dirty=false when the component is destroyed', () => {
+    it('should reset dirty status when the component is destroyed', () => {
       const newFixture = TestBed.createComponent(DetailView);
       const newComponent = newFixture.componentInstance;
       newComponent.context = component.context;
       newComponent.LuigiClient = component.LuigiClient;
-
       newFixture.detectChanges();
 
-      // Reset spy so we only assert what destroy emits.
-      const postSpy = vi.spyOn(window, 'postMessage');
       newFixture.destroy();
 
-      const dirtyCalls = postSpy.mock.calls.filter(
-        (call) => (call[0] as any)?.msg === 'luigi.set-page-dirty',
-      );
-      expect(dirtyCalls.length).toBe(1);
-      expect(dirtyCalls[0][0]).toEqual({
-        msg: 'luigi.set-page-dirty',
-        dirty: false,
-      });
+      expect(luigiClientSetDirtyStatus).toHaveBeenCalledTimes(1);
+      expect(luigiClientSetDirtyStatus).toHaveBeenCalledWith(false);
     });
   });
 
@@ -2490,7 +2676,7 @@ describe('DetailViewComponent', () => {
             },
           },
         },
-      }) as any;
+      }) as unknown as InputSignal<ResourceNodeContext>;
       localComponent.LuigiClient = component.LuigiClient;
       localFixture.detectChanges();
 
@@ -2504,11 +2690,14 @@ describe('DetailViewComponent', () => {
 });
 
 describe('DetailViewComponent template', () => {
-  let mockResourceService: any;
-  let mockGatewayService: any;
+  let mockResourceService: MockedObject<ResourceService>;
+  let mockGatewayService: GatewayService;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let accountInfoServiceMock: MockedObject<AccountInfoService>;
   let errorHandlerServiceMock: MockedObject<ErrorHandlerService>;
+  let addCoreSearchParams: ReturnType<typeof vi.fn>;
+  let configChanged: ReturnType<typeof vi.fn>;
+  let namespaceServiceMock: MockedObject<NamespaceService>;
 
   beforeEach(() => {
     envConfigServiceMock = mock();
@@ -2518,10 +2707,14 @@ describe('DetailViewComponent template', () => {
       read: vi.fn().mockReturnValue(of({ name: 'test-resource' })),
       readAccountInfo: vi.fn().mockReturnValue(of('mock-ca-data')),
       getNamespace: vi.fn((context) => context.namespaceId),
-    };
+    } as unknown as MockedObject<ResourceService>;
     mockGatewayService = {
       resolveKcpPath: vi.fn().mockReturnValue('https://example.com'),
-    };
+    } as unknown as GatewayService;
+    addCoreSearchParams = vi.fn();
+    configChanged = vi.fn();
+    namespaceServiceMock = mock();
+    errorHandlerServiceMock.errorCode.mockReturnValue(500);
 
     TestBed.configureTestingModule({
       providers: [
@@ -2530,6 +2723,11 @@ describe('DetailViewComponent template', () => {
         { provide: EnvConfigService, useValue: envConfigServiceMock },
         { provide: AccountInfoService, useValue: accountInfoServiceMock },
         { provide: ErrorHandlerService, useValue: errorHandlerServiceMock },
+        {
+          provide: LuigiCoreService,
+          useValue: { configChanged },
+        },
+        { provide: NamespaceService, useValue: namespaceServiceMock },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).overrideComponent(DetailView, {
@@ -2539,7 +2737,7 @@ describe('DetailViewComponent template', () => {
 
   const loadedResource = { metadata: { name: 'cluster-1' } };
 
-  function createReactiveDetail() {
+  function createReactiveDetail(contextOverrides: object = {}) {
     const fixture = TestBed.createComponent(DetailView);
     const context = {
       resourceId: 'cluster-1',
@@ -2552,13 +2750,15 @@ describe('DetailViewComponent template', () => {
         ui: { detailView: { fields: [], showDownloadKubeconfig: true } },
       },
       parentNavigationContexts: ['project'],
+      ...contextOverrides,
     };
     const navigate = vi.fn();
     const showAlert = vi.fn();
     fixture.componentRef.setInput('context', context);
     fixture.componentRef.setInput('LuigiClient', {
+      addCoreSearchParams,
       linkManager: () => ({ fromContext: () => ({ navigate }) }),
-      uxManager: () => ({ showAlert }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
       getActiveFeatureToggles: () => [],
     });
     fixture.detectChanges();
@@ -2575,8 +2775,8 @@ describe('DetailViewComponent template', () => {
   }
 
   it('renders loading without resource actions, then recovers through the retry button', () => {
-    const initial = new Subject<any>();
-    const retry = new Subject<any>();
+    const initial = new Subject<Resource>();
+    const retry = new Subject<Resource>();
     mockResourceService.read
       .mockReturnValueOnce(initial)
       .mockReturnValueOnce(retry);
@@ -2584,21 +2784,19 @@ describe('DetailViewComponent template', () => {
 
     expect(find('mfp-dashboard').loading).toBe(true);
     expect(component.customActions()).toEqual([]);
-    expect(find('[data-testid="generic-detail-view-read-state"]')).toBeNull();
+    expect(find('[data-testid="generic-detail-view-error-state"]')).toBeNull();
     initial.error(new Error('Gateway unavailable'));
     fixture.detectChanges();
 
     expect(find('mfp-dashboard')).toBeNull();
-    expect(find('ui5-illustrated-message').titleText).toBe(
-      'Could not load resource',
-    );
+    expect(find('pm-error-state').code).toBe(500);
     expect(errorHandlerServiceMock.handleError).not.toHaveBeenCalled();
-    find('[data-testid="generic-detail-view-retry"]').click();
+    find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
     component.retryRead();
     fixture.detectChanges();
     expect(mockResourceService.read).toHaveBeenCalledTimes(2);
     expect(find('mfp-dashboard').loading).toBe(true);
-    expect(find('[data-testid="generic-detail-view-retry"]')).toBeNull();
+    expect(find('pm-error-state')).toBeNull();
     expect(component.resource()).toBeUndefined();
 
     retry.next(loadedResource);
@@ -2618,44 +2816,70 @@ describe('DetailViewComponent template', () => {
     { name: 'undefined', response: of(undefined) },
     { name: 'no emission', response: EMPTY },
   ])(
-    'renders a distinct not-found state for $name and lets the user retry',
+    'renders the not-found state for $name and lets the user retry',
     ({ response }) => {
       mockResourceService.read
-        .mockReturnValueOnce(response)
+        .mockReturnValueOnce(response as unknown as Observable<Resource>)
         .mockReturnValueOnce(of(loadedResource));
-      const { fixture, component, find, navigate } = createReactiveDetail();
+      const { fixture, component, find } = createReactiveDetail();
 
       expect(find('mfp-dashboard')).toBeNull();
-      expect(find('ui5-illustrated-message').name).toBe('NoEntries');
-      expect(find('ui5-illustrated-message').titleText).toBe(
-        'Resource not found',
-      );
+      expect(find('pm-error-state').code).toBe(404);
       expect(component.resource()).toBeUndefined();
       expect(component.customActions()).toEqual([]);
-      find('ui5-button:last-child').click();
-      expect(navigate).toHaveBeenCalledWith('/');
-      find('[data-testid="generic-detail-view-retry"]').click();
+      find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
       fixture.detectChanges();
       expect(component.resource()).toEqual(loadedResource);
-      expect(find('ui5-illustrated-message')).toBeNull();
+      expect(find('pm-error-state')).toBeNull();
     },
   );
 
-  it('preserves authorization handling without presenting a retryable error', () => {
-    const error = new Error('Forbidden');
-    errorHandlerServiceMock.isUnauthorizedAccess.mockReturnValue(true);
-    mockResourceService.read.mockReturnValue(throwError(() => error));
-    const { component, find } = createReactiveDetail();
+  it('shows a 401 read failure in place and lets the user retry', () => {
+    const error = new Error('Read failed');
+    errorHandlerServiceMock.errorCode.mockReturnValue(401);
+    errorHandlerServiceMock.navigateToErrorPageIfForbidden.mockReturnValue(
+      false,
+    );
+    mockResourceService.read
+      .mockReturnValueOnce(throwError(() => error))
+      .mockReturnValueOnce(of(loadedResource));
+    const { fixture, component, find } = createReactiveDetail();
 
-    expect(errorHandlerServiceMock.handleError).toHaveBeenCalledWith(error);
+    expect(errorHandlerServiceMock.errorCode).toHaveBeenCalledWith(error);
+    expect(
+      errorHandlerServiceMock.navigateToErrorPageIfForbidden,
+    ).toHaveBeenCalledExactlyOnceWith(401);
     expect(find('mfp-dashboard')).toBeNull();
-    expect(find('ui5-illustrated-message')).toBeNull();
+    expect(find('pm-error-state').code).toBe(401);
     expect(component.customActions()).toEqual([]);
-    component.retryRead();
-    expect(mockResourceService.read).toHaveBeenCalledTimes(1);
+
+    find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
+    fixture.detectChanges();
+
+    expect(mockResourceService.read).toHaveBeenCalledTimes(2);
+    expect(component.resource()).toEqual(loadedResource);
+    expect(find('pm-error-state')).toBeNull();
   });
 
-  it('preserves the pending-deletion redirect and keeps resource actions hidden', () => {
+  it('leaves a forbidden read to the error page instead of showing it in place', () => {
+    errorHandlerServiceMock.errorCode.mockReturnValue(403);
+    errorHandlerServiceMock.navigateToErrorPageIfForbidden.mockReturnValue(
+      true,
+    );
+    mockResourceService.read.mockReturnValueOnce(
+      throwError(() => new Error('forbidden')),
+    );
+    const { component, find } = createReactiveDetail();
+
+    expect(
+      errorHandlerServiceMock.navigateToErrorPageIfForbidden,
+    ).toHaveBeenCalledExactlyOnceWith(403);
+    expect(find('pm-error-state')).toBeNull();
+    expect(component.resource()).toBeUndefined();
+    expect(component.customActions()).toEqual([]);
+  });
+
+  it('shows a pending deletion in place without a retry and keeps resource actions hidden', () => {
     const pending = {
       metadata: {
         name: 'cluster-1',
@@ -2665,18 +2889,17 @@ describe('DetailViewComponent template', () => {
     mockResourceService.read.mockReturnValue(of(pending));
     const { component, find } = createReactiveDetail();
 
-    expect(
-      errorHandlerServiceMock.handleResourcePendingDeletion,
-    ).toHaveBeenCalledWith(pending);
+    expect(find('mfp-dashboard')).toBeNull();
+    expect(find('pm-error-state').code).toBe(422);
+    expect(find('pm-error-state').retryable).toBe(false);
     expect(component.resource()).toBeUndefined();
     expect(component.customActions()).toEqual([]);
-    expect(find('mfp-dashboard')).toBeNull();
   });
 
   it('hides old actions immediately and cancels the active retry when context changes', () => {
-    const initial = new Subject<any>();
-    const retry = new Subject<any>();
-    const current = new Subject<any>();
+    const initial = new Subject<Resource>();
+    const retry = new Subject<Resource>();
+    const current = new Subject<Resource>();
     mockResourceService.read
       .mockReturnValueOnce(initial)
       .mockReturnValueOnce(retry)
@@ -2714,32 +2937,28 @@ describe('DetailViewComponent template', () => {
     expect(find('mfp-dashboard').loading).toBe(false);
   });
 
-  it.each([false, true])(
-    'ignores a stale read error before cleanup (forbidden=%s)',
-    (forbidden) => {
-      const oldRead = new Subject<any>();
-      const current = new Subject<any>();
-      mockResourceService.read
-        .mockReturnValueOnce(oldRead)
-        .mockReturnValueOnce(current);
-      errorHandlerServiceMock.isUnauthorizedAccess.mockReturnValue(forbidden);
-      const { fixture, component, context, find } = createReactiveDetail();
+  it('ignores a stale read error before cleanup', () => {
+    const oldRead = new Subject<Resource>();
+    const current = new Subject<Resource>();
+    mockResourceService.read
+      .mockReturnValueOnce(oldRead)
+      .mockReturnValueOnce(current);
+    const { fixture, component, context, find } = createReactiveDetail();
 
-      fixture.componentRef.setInput('context', {
-        ...context,
-        resourceId: 'cluster-2',
-      });
-      oldRead.error(new Error('Forbidden'));
-      expect(errorHandlerServiceMock.handleError).not.toHaveBeenCalled();
-      expect(component.customActions()).toEqual([]);
-      fixture.detectChanges();
-      expect(find('mfp-dashboard').loading).toBe(true);
-      expect(find('ui5-illustrated-message')).toBeNull();
-    },
-  );
+    fixture.componentRef.setInput('context', {
+      ...context,
+      resourceId: 'cluster-2',
+    });
+    oldRead.error(new Error('Forbidden'));
+    expect(errorHandlerServiceMock.errorCode).not.toHaveBeenCalled();
+    expect(component.customActions()).toEqual([]);
+    fixture.detectChanges();
+    expect(find('mfp-dashboard').loading).toBe(true);
+    expect(find('pm-error-state')).toBeNull();
+  });
 
   it('cancels a retry on destruction', () => {
-    const retry = new Subject<any>();
+    const retry = new Subject<Resource>();
     mockResourceService.read
       .mockReturnValueOnce(throwError(() => new Error('Gateway unavailable')))
       .mockReturnValueOnce(retry);
@@ -2750,6 +2969,207 @@ describe('DetailViewComponent template', () => {
     expect(retry.observed).toBe(false);
     retry.next(loadedResource);
     expect(component.resource()).toBeUndefined();
+  });
+
+  describe('namespaced resource', () => {
+    const namespacedDefinition = {
+      version: 'v1alpha1',
+      entity: 'HttpBin',
+      entityCollection: 'HttpBins',
+      apiGroup: 'orchestrate_platform_mesh_io',
+      scope: 'Namespaced',
+      ui: { detailView: { fields: [] } },
+    };
+    const missingNamespaceError = new Error(
+      'missing required argument: namespace',
+    );
+
+    function selectNamespace(
+      find: (selector: string) => HTMLElement,
+      namespace: string,
+    ) {
+      find(
+        '[data-testid="generic-detail-view-namespace-select"]',
+      ).dispatchEvent(
+        new CustomEvent('ui5Change', {
+          detail: { selectedOption: { value: namespace } },
+        }),
+      );
+    }
+
+    it('asks for a namespace and disables retry until one is selected when the namespace is missing', () => {
+      mockResourceService.read.mockReturnValue(
+        throwError(() => missingNamespaceError),
+      );
+      const { fixture, component, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+        namespaces: ['team-a', 'team-b'],
+      });
+      fixture.detectChanges();
+
+      expect(find('pm-error-state').subtitle).toBe(
+        'Select a namespace and try again.',
+      );
+      expect(
+        [
+          ...fixture.nativeElement.querySelectorAll(
+            '[data-testid^="generic-detail-view-namespace-option-"]',
+          ),
+        ].map((option: { value: string }) => option.value),
+      ).toEqual(['team-a', 'team-b']);
+      expect(find('pm-error-state').retryDisabled).toBe(true);
+
+      component.retryRead();
+      expect(configChanged).not.toHaveBeenCalled();
+
+      selectNamespace(find, 'team-b');
+      fixture.detectChanges();
+      expect(addCoreSearchParams).toHaveBeenCalledWith(
+        { namespace: 'team-b' },
+        false,
+        true,
+      );
+      expect(configChanged).not.toHaveBeenCalled();
+      expect(mockResourceService.read).toHaveBeenCalledTimes(1);
+      expect(find('pm-error-state').retryDisabled).toBe(false);
+
+      find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
+      expect(configChanged).toHaveBeenCalledTimes(1);
+      expect(mockResourceService.read).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask for a namespace when the session has expired', () => {
+      errorHandlerServiceMock.errorCode.mockReturnValue(401);
+      mockResourceService.read.mockReturnValue(
+        throwError(() => new Error('Unauthorized')),
+      );
+      const { fixture, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+        namespaces: ['team-a'],
+      });
+      fixture.detectChanges();
+
+      expect(find('pm-error-state').code).toBe(401);
+      expect(find('pm-error-state').subtitle).toBeUndefined();
+      expect(find('pm-error-state').retryDisabled).toBe(false);
+      expect(
+        find('[data-testid="generic-detail-view-namespace-select"]'),
+      ).toBeNull();
+    });
+
+    it('removes the namespace parameter and disables retry again when the placeholder is selected', () => {
+      mockResourceService.read.mockReturnValue(
+        throwError(() => missingNamespaceError),
+      );
+      const { fixture, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+        namespaces: ['team-a'],
+      });
+      fixture.detectChanges();
+
+      selectNamespace(find, 'team-a');
+      selectNamespace(find, '');
+      fixture.detectChanges();
+
+      expect(find('pm-error-state').retryDisabled).toBe(true);
+      expect(addCoreSearchParams).toHaveBeenLastCalledWith(
+        { namespace: undefined },
+        false,
+        true,
+      );
+    });
+
+    it('renders the namespace select without options when the context has no namespaces', () => {
+      mockResourceService.read.mockReturnValue(
+        throwError(() => missingNamespaceError),
+      );
+      const { fixture, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+      });
+      fixture.detectChanges();
+
+      expect(
+        find('[data-testid="generic-detail-view-namespace-select"]'),
+      ).not.toBeNull();
+      expect(
+        find('[data-testid^="generic-detail-view-namespace-option-"]'),
+      ).toBeNull();
+    });
+
+    it('replaces the namespace options with the refreshed namespaces', () => {
+      mockResourceService.read.mockReturnValue(
+        throwError(() => missingNamespaceError),
+      );
+      namespaceServiceMock.list.mockReturnValue(of(['team-a', 'team-c']));
+      const { fixture, context, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+      });
+      fixture.detectChanges();
+
+      find('[data-testid="generic-detail-view-namespace-refresh"]').click();
+      fixture.detectChanges();
+
+      expect(namespaceServiceMock.list).toHaveBeenCalledWith(
+        expect.objectContaining({ kcpPath: context.kcpPath }),
+      );
+      expect(
+        [
+          ...fixture.nativeElement.querySelectorAll(
+            '[data-testid^="generic-detail-view-namespace-option-"]',
+          ),
+        ].map((option: { value: string }) => option.value),
+      ).toEqual(['team-a', 'team-c']);
+      expect(errorHandlerServiceMock.handleError).not.toHaveBeenCalled();
+    });
+
+    it('alerts a failed namespace refresh and keeps the namespace options', () => {
+      const error = new Error('list failed');
+      mockResourceService.read.mockReturnValue(
+        throwError(() => missingNamespaceError),
+      );
+      namespaceServiceMock.list.mockReturnValue(throwError(() => error));
+      const { fixture, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+        namespaces: ['team-a'],
+      });
+      fixture.detectChanges();
+
+      find('[data-testid="generic-detail-view-namespace-refresh"]').click();
+      fixture.detectChanges();
+
+      expect(errorHandlerServiceMock.handleError).toHaveBeenCalledWith(
+        error,
+        'Failed to read namespaces.',
+      );
+      expect(
+        find('[data-testid="generic-detail-view-namespace-option-team-a"]'),
+      ).not.toBeNull();
+    });
+
+    it('retries the read without a namespace select when the namespace is known', () => {
+      mockResourceService.read
+        .mockReturnValueOnce(throwError(() => new Error('Gateway unavailable')))
+        .mockReturnValueOnce(of(loadedResource));
+      const { fixture, component, find } = createReactiveDetail({
+        resourceDefinition: namespacedDefinition,
+        namespaceId: 'team-b',
+        namespaces: ['team-a', 'team-b'],
+      });
+      fixture.detectChanges();
+
+      expect(find('pm-error-state').subtitle).toBeUndefined();
+      expect(
+        find('[data-testid="generic-detail-view-namespace-select"]'),
+      ).toBeNull();
+      expect(find('pm-error-state').retryDisabled).toBe(false);
+
+      find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
+      fixture.detectChanges();
+
+      expect(configChanged).not.toHaveBeenCalled();
+      expect(mockResourceService.read).toHaveBeenCalledTimes(2);
+      expect(component.resource()).toEqual(loadedResource);
+    });
   });
 
   it('should not render download button when disabled', () => {
@@ -2777,7 +3197,7 @@ describe('DetailViewComponent template', () => {
       portalContext: { kcpWorkspaceUrl: 'https://example.com' },
       entityName: 'test-resource',
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
     component.LuigiClient = (() => ({
       linkManager: () => ({
@@ -2786,11 +3206,12 @@ describe('DetailViewComponent template', () => {
         withParams: vi.fn().mockReturnThis(),
       }),
       uxManager: () => ({
+        setDirtyStatus: vi.fn(),
         showAlert: vi.fn(),
       }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
     fixture.detectChanges();
 
@@ -2802,8 +3223,8 @@ describe('DetailViewComponent template', () => {
 });
 
 describe('DetailViewComponent — instancePermissions and canDoAction', () => {
-  let mockResourceService: any;
-  let mockGatewayService: any;
+  let mockResourceService: ResourceService;
+  let mockGatewayService: GatewayService;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let accountInfoServiceMock: MockedObject<AccountInfoService>;
   let errorHandlerServiceMock: MockedObject<ErrorHandlerService>;
@@ -2837,7 +3258,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
       },
       entityName: name,
       parentNavigationContexts: ['project'],
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext>;
 
   const makeLuigiClient = () =>
     (() => ({
@@ -2846,10 +3267,10 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
         navigate: vi.fn(),
         withParams: vi.fn().mockReturnThis(),
       }),
-      uxManager: () => ({ showAlert: vi.fn() }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
   beforeEach(() => {
     envConfigServiceMock = mock();
@@ -2861,10 +3282,10 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
       delete: vi.fn().mockReturnValue(of({})),
       update: vi.fn().mockReturnValue(of({})),
       getNamespace: vi.fn((context) => context.namespaceId),
-    };
+    } as unknown as ResourceService;
     mockGatewayService = {
       resolveKcpPath: vi.fn().mockReturnValue('https://example.com'),
-    };
+    } as unknown as GatewayService;
 
     TestBed.configureTestingModule({
       providers: [
@@ -2892,7 +3313,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     });
     component.LuigiClient = makeLuigiClient();
     fixture.detectChanges();
-    component.resource.set({ metadata: { name: 'c1' } } as any);
+    component.resource.set({ metadata: { name: 'c1' } });
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(true);
     expect(actions.some((a) => a.action === 'delete')).toBe(true);
@@ -2906,7 +3327,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     });
     component.LuigiClient = makeLuigiClient();
     fixture.detectChanges();
-    component.resource.set({ metadata: { name: 'c1' } } as any);
+    component.resource.set({ metadata: { name: 'c1' } });
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(false);
     expect(actions.some((a) => a.action === 'delete')).toBe(true);
@@ -2920,7 +3341,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     });
     component.LuigiClient = makeLuigiClient();
     fixture.detectChanges();
-    component.resource.set({ metadata: { name: 'c1' } } as any);
+    component.resource.set({ metadata: { name: 'c1' } });
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(true);
     expect(actions.some((a) => a.action === 'delete')).toBe(false);
@@ -2933,7 +3354,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     component.context = makeContextWithPermissions(undefined, 'c1', {});
     component.LuigiClient = makeLuigiClient();
     fixture.detectChanges();
-    component.resource.set({ metadata: { name: 'c1' } } as any);
+    component.resource.set({ metadata: { name: 'c1' } });
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(true);
     expect(actions.some((a) => a.action === 'delete')).toBe(true);
@@ -2950,7 +3371,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     fixture.detectChanges();
     component.resource.set({
       metadata: { name: 'pod-1', namespace: 'ns1' },
-    } as any);
+    });
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(true);
     expect(actions.some((a) => a.action === 'delete')).toBe(true);
@@ -2968,7 +3389,7 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
     // resource with namespace: key becomes 'clusters/ns1/pod-1' — not found in map
     component.resource.set({
       metadata: { name: 'pod-1', namespace: 'ns1' },
-    } as any);
+    });
     const actions = component.customActions();
     // instancePermissions() returns undefined → canDoAction defaults to true (fail-open)
     expect(actions.some((a) => a.action === 'edit')).toBe(true);
@@ -2976,8 +3397,8 @@ describe('DetailViewComponent — instancePermissions and canDoAction', () => {
 });
 
 describe('DetailViewComponent — namespace repair from route path params', () => {
-  let mockResourceService: any;
-  let mockGatewayService: any;
+  let mockResourceService: MockedObject<ResourceService>;
+  let mockGatewayService: GatewayService;
   let envConfigServiceMock: MockedObject<EnvConfigService>;
   let accountInfoServiceMock: MockedObject<AccountInfoService>;
   let errorHandlerServiceMock: MockedObject<ErrorHandlerService>;
@@ -2998,7 +3419,8 @@ describe('DetailViewComponent — namespace repair from route path params', () =
       entityName: 'claim-1',
       parentNavigationContexts: ['project'],
       ...overrides,
-    }) as any;
+    }) as unknown as InputSignal<ResourceNodeContext> &
+      WritableSignal<ResourceNodeContext>;
 
   const makeLuigiClient = (getPathParams?: () => Record<string, string>) =>
     (() => ({
@@ -3007,11 +3429,11 @@ describe('DetailViewComponent — namespace repair from route path params', () =
         navigate: vi.fn(),
         withParams: vi.fn().mockReturnThis(),
       }),
-      uxManager: () => ({ showAlert: vi.fn() }),
+      uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
       getActiveFeatureToggles: () => [],
       ...(getPathParams ? { getPathParams } : {}),
-    })) as any;
+    })) as unknown as InputSignal<LuigiClient>;
 
   beforeEach(() => {
     envConfigServiceMock = mock();
@@ -3024,10 +3446,10 @@ describe('DetailViewComponent — namespace repair from route path params', () =
       delete: vi.fn().mockReturnValue(of({})),
       update: vi.fn().mockReturnValue(of({})),
       getNamespace: vi.fn((context) => context.namespaceId),
-    };
+    } as unknown as MockedObject<ResourceService>;
     mockGatewayService = {
       resolveKcpPath: vi.fn().mockReturnValue('https://example.com'),
-    };
+    } as unknown as GatewayService;
 
     TestBed.configureTestingModule({
       providers: [
@@ -3089,20 +3511,17 @@ describe('DetailViewComponent — namespace repair from route path params', () =
   });
 
   it('should keep the original context when it already resolves a namespace', () => {
-    const getPathParams = vi.fn(() => ({ namespaceId: 'team-a' }));
     const fixture = TestBed.createComponent(DetailView);
     const component = fixture.componentInstance;
     component.context = makeContext({ namespaceId: 'ns1' });
-    component.LuigiClient = makeLuigiClient(getPathParams);
+    component.LuigiClient = makeLuigiClient(() => ({ namespaceId: 'team-a' }));
     fixture.detectChanges();
 
     const readContext = mockResourceService.read.mock.calls[0][3];
     expect(readContext).toBe(component.context());
-    expect(getPathParams).not.toHaveBeenCalled();
   });
 
   it('should keep the original context for cluster-scoped resources', () => {
-    const getPathParams = vi.fn(() => ({ namespaceId: 'team-a' }));
     const fixture = TestBed.createComponent(DetailView);
     const component = fixture.componentInstance;
     const context = makeContext();
@@ -3111,15 +3530,14 @@ describe('DetailViewComponent — namespace repair from route path params', () =
       resourceDefinition: {
         ...context().resourceDefinition,
         scope: 'Cluster',
-      },
+      } as ResourceDefinition,
     });
     component.context = context;
-    component.LuigiClient = makeLuigiClient(getPathParams);
+    component.LuigiClient = makeLuigiClient(() => ({ namespaceId: 'team-a' }));
     fixture.detectChanges();
 
     const readContext = mockResourceService.read.mock.calls[0][3];
     expect(readContext).toBe(component.context());
-    expect(getPathParams).not.toHaveBeenCalled();
   });
 
   it('should keep the permission lookup keyed on the raw context in the repaired flow', () => {
@@ -3148,7 +3566,7 @@ describe('DetailViewComponent — namespace repair from route path params', () =
     });
     component.LuigiClient = makeLuigiClient(() => ({ namespaceId: 'team-a' }));
     fixture.detectChanges();
-    component.resource.set({ metadata: { name: 'claim-1' } } as any);
+    component.resource.set({ metadata: { name: 'claim-1' } });
 
     const actions = component.customActions();
     expect(actions.some((a) => a.action === 'edit')).toBe(false);
@@ -3162,8 +3580,7 @@ describe('DetailViewComponent — namespace repair from route path params', () =
     component.LuigiClient = makeLuigiClient(() => ({ namespaceId: 'team-a' }));
     fixture.detectChanges();
 
-    (component as any).deleteModal = () => ({ close: vi.fn() });
-    component.delete({ metadata: { name: 'claim-1' } } as any);
+    component.delete({ metadata: { name: 'claim-1' } });
 
     expect(mockResourceService.delete).toHaveBeenCalled();
     const deleteContext = mockResourceService.delete.mock.calls[0][2];

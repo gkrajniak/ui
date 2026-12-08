@@ -18,9 +18,8 @@ export class CustomRoutingConfigServiceImpl implements RoutingConfigService {
     this.envConfig = await this.envConfigService.getEnvConfig();
   }
 
-  getRoutingConfig(): any {
+  getRoutingConfig() {
     return {
-      preserveQueryParams: true,
       pageNotFoundHandler: () => {
         if (!this.envConfig?.baseDomain) {
           return this.redirectTo('error/404');
@@ -35,7 +34,7 @@ export class CustomRoutingConfigServiceImpl implements RoutingConfigService {
     };
   }
 
-  public redirectTo(path: string, keepURL = true): any {
+  public redirectTo(path: string, keepURL = true) {
     return {
       redirectTo: path,
       keepURL,

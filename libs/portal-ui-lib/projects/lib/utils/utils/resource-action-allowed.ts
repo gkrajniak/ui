@@ -7,7 +7,7 @@
  * WERE fetched for the resource and the verb is absent.
  */
 export const resourceActionAllowed = (
-  portalPermissions: { [key: string]: string[] } | undefined,
+  portalPermissions: Record<string, string[]> | undefined,
   resource: string | undefined,
   verb: string,
 ): boolean => portalPermissions?.[resource ?? '']?.includes(verb) ?? true;

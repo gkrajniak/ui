@@ -1,4 +1,4 @@
-import { PortalLuigiNode } from '../models/luigi-node';
+import { PMEntityDefinition, PortalLuigiNode } from '../models/luigi-node';
 import {
   calculateAccountHierarchy,
   collectAccountNamesFromNodeHierarchy,
@@ -30,12 +30,10 @@ const createEntityNode = (
   const entityNode = node as PortalLuigiNode;
 
   if (defineEntityId || defineEntityContextKey) {
-    (entityNode as any).defineEntity = {
+    entityNode.defineEntity = {
       ...(defineEntityId ? { id: defineEntityId } : {}),
-      ...(defineEntityContextKey
-        ? { contextKey: defineEntityContextKey }
-        : {}),
-    };
+      ...(defineEntityContextKey ? { contextKey: defineEntityContextKey } : {}),
+    } as PMEntityDefinition;
   }
 
   return entityNode;

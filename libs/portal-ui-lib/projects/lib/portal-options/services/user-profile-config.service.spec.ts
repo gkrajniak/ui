@@ -1,6 +1,6 @@
 import { UserProfileConfigServiceImpl } from './user-profile-config.service';
 import { TestBed } from '@angular/core/testing';
-import { AuthService } from '@openmfp/portal-ui-lib';
+import { AuthService, UserData } from '@openmfp/portal-ui-lib';
 import { MockedObject } from 'vitest';
 
 describe('UserProfileConfigServiceImpl', () => {
@@ -29,7 +29,7 @@ describe('UserProfileConfigServiceImpl', () => {
       mockAuthService.getUserInfo.mockReturnValue({
         email: testEmail,
         userId: '123-123-123-123',
-      } as any);
+      } as UserData);
 
       const profile = await service.getProfile();
 
@@ -44,7 +44,7 @@ describe('UserProfileConfigServiceImpl', () => {
       mockAuthService.getUserInfo.mockReturnValue({
         email: 'test@example.com',
         userId: '123-123-123-123',
-      } as any);
+      } as UserData);
 
       const profile = await service.getProfile();
 
