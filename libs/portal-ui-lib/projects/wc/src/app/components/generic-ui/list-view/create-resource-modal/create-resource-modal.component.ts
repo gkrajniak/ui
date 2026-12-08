@@ -1,178 +1,236 @@
-import { k8sMessages } from '../../../../consts/k8s-messages';
-import { k8sNameValidator } from '../../../../validators/k8s-name-validator';
-import { DynamicSelect } from '../../../dynamic-select/dynamic-select.component';
-import { ResourceFieldNames } from './create-resource-modal.enums';
+import {
+  K8S_NAME_ERROR,
+  K8S_NAME_RE,
+  ResourceFieldNames,
+} from './create-resource-modal.consts';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   ViewEncapsulation,
+  computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
 import { Bar } from '@fundamental-ngx/ui5-webcomponents/bar';
 import { Dialog } from '@fundamental-ngx/ui5-webcomponents/dialog';
-import { Input } from '@fundamental-ngx/ui5-webcomponents/input';
-import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
-import { Option } from '@fundamental-ngx/ui5-webcomponents/option';
-import { Select } from '@fundamental-ngx/ui5-webcomponents/select';
 import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
 import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
 import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
+import {
+  DeclarativeForm,
+  FormFieldChangeEvent,
+  FormFieldDefinition,
+  FormFieldErrors,
+} from '@openmfp/ngx';
 import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
-import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
+import {
+  ResourceNodeContext,
+  ResourceService,
+} from '@platform-mesh/portal-ui-lib/services';
 import {
   getResourceValueByJsonPath,
-  setPropertyByPath,
+  getValueByPath,
+  isNamespacedResource,
 } from '@platform-mesh/portal-ui-lib/utils';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'pm-create-resource-modal',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    Dialog,
-    Option,
-    Select,
-    Input,
-    Label,
-    ToolbarButton,
-    Toolbar,
-    DynamicSelect,
-    Bar,
-    Title,
-  ],
+  imports: [Dialog, ToolbarButton, Toolbar, DeclarativeForm, Bar, Title],
   templateUrl: './create-resource-modal.component.html',
   styleUrl: './create-resource-modal.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CreateResourceModal implements OnInit {
-  fields = input<FieldDefinition[]>([]);
+export class CreateResourceModal {
   context = input.required<ResourceNodeContext>();
+  fields = input<FieldDefinition[]>([]);
+
   resource = output<Resource>();
   updateResource = output<Resource>();
   dialogOpen = signal<boolean>(false);
+  isNamespacedResource = computed(() => isNamespacedResource(this.context()));
 
-  fb = inject(FormBuilder);
-  form: FormGroup;
-
+  private readonly resourceService = inject(ResourceService);
   private originalResource = signal<Resource | null>(null);
+  private declarativeFormRef = viewChild.required(DeclarativeForm);
 
-  protected readonly k8sMessages = k8sMessages;
+  fieldErrors = signal<FormFieldErrors>({});
+  formFields = signal<FormFieldDefinition[]>([]);
+  formInitialValues = signal<Record<string, unknown>>({});
+  isFormValid = linkedSignal(() => this.checkFormValidity());
 
-  ngOnInit(): void {
-    this.form = this.fb.group(this.createControls());
-  }
-
-  open(resource?: Resource) {
+  async open(resource?: Resource) {
+    const fields = this.calculateFields();
     this.originalResource.set(resource ?? null);
-    this.form = this.fb.group(this.createControls(resource));
+    const formFields = await this.buildFormFieldsAsync(fields);
+    const initialValues = this.buildInitialValues(fields, resource);
+
+    this.formFields.set(formFields);
+    this.isFormValid.set(this.checkFormValidity());
+    this.formInitialValues.set(initialValues);
     this.dialogOpen.set(true);
   }
 
   close() {
     this.dialogOpen.set(false);
-    this.form.reset();
+    this.fieldErrors.set({});
+    this.isFormValid.set(false);
     this.originalResource.set(null);
-  }
-
-  create() {
-    if (this.form.valid) {
-      const result = {} as Resource;
-      for (const key in this.form.value) {
-        setPropertyByPath(
-          result,
-          key.replaceAll('_', '.'),
-          this.form.value[key],
-        );
-      }
-
-      if (this.isEditMode()) {
-        this.updateResource.emit(result);
-      } else {
-        this.resource.emit(result);
-      }
-    }
-  }
-
-  setFormControlValue($event: any, formControlName: string) {
-    this.form.controls[formControlName].setValue($event.target.value);
-    this.form.controls[formControlName].markAsTouched();
-    this.form.controls[formControlName].markAsDirty();
-  }
-
-  getValueState(formControlName: string) {
-    const control = this.form.controls[formControlName];
-    return control.invalid && control.touched ? 'Negative' : 'None';
-  }
-
-  onFieldBlur(formControlName: string) {
-    this.form.controls[formControlName].markAsTouched();
-  }
-
-  sanitizePropertyName(field: FieldDefinition) {
-    const property: string | string[] = field.property;
-    if (property instanceof Array) {
-      throw new Error('Wrong property type, array not supported');
-    }
-
-    return (
-      (property as string).replaceAll('.', '_') +
-      (field.propertyField ? `_${field.propertyField?.key}` : '')
-    );
+    this.declarativeFormRef().clear();
   }
 
   isEditMode() {
     return !!this.originalResource();
   }
 
-  isCreateFieldOnly(field: FieldDefinition): boolean {
+  onFieldChange(event: FormFieldChangeEvent): void {
+    this.validateField(event.fieldProperty, String(event.value ?? '').trim());
+  }
+
+  onFormSubmit(value: Record<string, unknown>): void {
+    if (this.isEditMode()) {
+      this.updateResource.emit(value as Resource);
+    } else {
+      this.resource.emit(value as Resource);
+    }
+  }
+
+  protected submitForm(): void {
+    this.declarativeFormRef().submit();
+  }
+
+  private validateField(name: string, value: string): void {
+    let error: string | null = null;
+
+    switch (name) {
+      case ResourceFieldNames.MetadataName:
+        if (!value) {
+          error = 'This field is required';
+        } else if (!K8S_NAME_RE.test(value)) {
+          error = K8S_NAME_ERROR;
+        }
+        break;
+      default: {
+        const field = this.formFields().find((f) => f.name === name);
+        if (field?.required && !value) {
+          error = 'This field is required';
+        }
+      }
+    }
+
+    this.fieldErrors.update((errors) => {
+      const updated = { ...errors };
+      updated[name] = error;
+      return updated;
+    });
+  }
+
+  private async buildFormFieldsAsync(
+    fields: FieldDefinition[],
+  ): Promise<FormFieldDefinition[]> {
+    return Promise.all(fields.map((field) => this.toFormFieldAsync(field)));
+  }
+
+  private async toFormFieldAsync(
+    field: FieldDefinition,
+  ): Promise<FormFieldDefinition> {
+    const formField = this.toFormField(field);
+
+    if (field.dynamicValuesDefinition) {
+      const def = field.dynamicValuesDefinition;
+      const resources = await firstValueFrom(
+        this.resourceService.list(def.operation, def.gqlQuery, this.context()),
+      );
+      formField.values = (resources as Resource[])
+        .map((r) => getValueByPath(r, def.value) as string)
+        .filter(Boolean);
+    }
+
+    return formField;
+  }
+
+  private toFormField(field: FieldDefinition): FormFieldDefinition {
+    if (typeof field.property !== 'string') {
+      throw new Error(
+        `Form field property must be a string, got: ${JSON.stringify(field.property)}`,
+      );
+    }
+
+    const formField: FormFieldDefinition = {
+      name: field.property,
+      label: field.label,
+      required: field.required,
+      disabled: this.isCreateFieldOnly(field) && this.isEditMode(),
+    };
+
+    if (field.values?.length) {
+      formField.values = field.values as string[];
+    }
+
+    if (field.required || field.property === ResourceFieldNames.MetadataName) {
+      formField.validation = 'onChange';
+    }
+
+    return formField;
+  }
+
+  private buildInitialValues(
+    fields: FieldDefinition[],
+    resource?: Resource,
+  ): Record<string, unknown> {
+    if (!resource) return {};
+    return fields.reduce(
+      (acc, field) => {
+        if (typeof field.property === 'string') {
+          acc[field.property as string] =
+            getResourceValueByJsonPath(resource, field) ?? '';
+        }
+        return acc;
+      },
+      {} as Record<string, unknown>,
+    );
+  }
+
+  private calculateFields(): FieldDefinition[] {
+    const fields = this.fields().slice();
+
+    if (this.shouldAddNamespaceControl()) {
+      fields.push({
+        property: ResourceFieldNames.MetadataNamespace,
+        required: true,
+        label: 'Namespace',
+        dynamicValuesDefinition: {
+          operation: 'v1.Namespaces.items',
+          gqlQuery:
+            'query { v1 { Namespaces { items { metadata { name } } } } }',
+          value: 'metadata.name',
+          key: 'metadata.name',
+        },
+      });
+    }
+
+    return fields;
+  }
+
+  private shouldAddNamespaceControl() {
+    return this.isNamespacedResource();
+  }
+
+  private checkFormValidity(): boolean {
+    return Object.values(this.fieldErrors()).filter(Boolean).length === 0;
+  }
+
+  private isCreateFieldOnly(field: FieldDefinition): boolean {
     return (
       field.property === ResourceFieldNames.MetadataName ||
       field.property === ResourceFieldNames.SpecType ||
       field.property === ResourceFieldNames.MetadataNamespace
     );
-  }
-
-  private createControls(resource?: Resource) {
-    return this.fields().reduce(
-      (obj, fieldDefinition) => {
-        const validators = this.getValidator(fieldDefinition);
-        const fieldName = this.sanitizePropertyName(fieldDefinition);
-        const fieldValue =
-          resource && typeof fieldDefinition.property === 'string'
-            ? getResourceValueByJsonPath(resource, fieldDefinition)
-            : '';
-        obj[fieldName] = new FormControl(fieldValue, validators);
-
-        return obj;
-      },
-      {} as Record<string, FormControl>,
-    );
-  }
-
-  private getValidator(fieldDefinition: FieldDefinition) {
-    const validators: ValidatorFn[] = [];
-
-    if (fieldDefinition.required) {
-      validators.push(Validators.required);
-    }
-
-    if (fieldDefinition.property === ResourceFieldNames.MetadataName) {
-      validators.push(k8sNameValidator);
-    }
-
-    return validators;
   }
 }

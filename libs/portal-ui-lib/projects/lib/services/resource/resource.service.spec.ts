@@ -2,6 +2,7 @@ import { ApolloFactory } from './apollo-factory';
 import { ResourceService } from './resource.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { ALL_NAMESPACE } from '@platform-mesh/portal-ui-lib/models';
 import { Subject, firstValueFrom, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -13,12 +14,12 @@ describe('ResourceService', () => {
   let mockLuigiCoreService: MockedObject<LuigiCoreService>;
 
   const resourceDefinition: any = {
-    group: 'core.k8s.io',
-    kind: 'TestKind',
+    apiGroup: 'core_k8s_io',
+    entity: 'TestKind',
     version: 'v1',
     scope: 'Namespaced',
     namespace: 'default',
-    plural: 'testkinds',
+    entityCollection: 'Testkinds',
   };
 
   const unversionedResourceDefinition: any = {
@@ -28,12 +29,12 @@ describe('ResourceService', () => {
 
   const grouplessResourceDefinition: any = {
     ...resourceDefinition,
-    group: undefined,
+    apiGroup: undefined,
   };
 
   const grouplessUnversionedResourceDefinition: any = {
     ...resourceDefinition,
-    group: undefined,
+    apiGroup: undefined,
     version: undefined,
   };
 
@@ -41,12 +42,12 @@ describe('ResourceService', () => {
     cluster: 'test',
     namespaceId: 'test-namespace',
     resourceDefinition: {
-      group: 'core.k8s.io',
-      kind: 'TestKind',
+      apiGroup: 'core_k8s_io',
+      entity: 'TestKind',
       version: 'v1',
       scope: 'Namespaced',
       namespace: 'default',
-      plural: 'testkinds',
+      entityCollection: 'Testkinds',
     },
   };
 
@@ -62,7 +63,7 @@ describe('ResourceService', () => {
     ...namespacedNodeContext,
     resourceDefinition: {
       ...namespacedNodeContext.resourceDefinition,
-      group: undefined,
+      apiGroup: undefined,
     },
   };
 
@@ -70,7 +71,7 @@ describe('ResourceService', () => {
     ...namespacedNodeContext,
     resourceDefinition: {
       ...namespacedNodeContext.resourceDefinition,
-      group: undefined,
+      apiGroup: undefined,
       version: undefined,
     },
   };
@@ -78,12 +79,12 @@ describe('ResourceService', () => {
   const clusterScopeNodeContext: any = {
     namespaceId: 'test-namespace',
     resourceDefinition: {
-      group: 'core.k8s.io',
-      kind: 'TestKind',
+      apiGroup: 'core_k8s_io',
+      entity: 'TestKind',
       version: 'v1',
       scope: 'Cluster',
       namespace: 'default',
-      plural: 'testkinds',
+      entityCollection: 'Testkinds',
     },
   };
 
@@ -99,7 +100,7 @@ describe('ResourceService', () => {
     ...clusterScopeNodeContext,
     resourceDefinition: {
       ...clusterScopeNodeContext.resourceDefinition,
-      group: undefined,
+      apiGroup: undefined,
     },
   };
 
@@ -107,7 +108,7 @@ describe('ResourceService', () => {
     ...clusterScopeNodeContext,
     resourceDefinition: {
       ...clusterScopeNodeContext.resourceDefinition,
-      group: undefined,
+      apiGroup: undefined,
       version: undefined,
     },
   };
@@ -151,7 +152,7 @@ describe('ResourceService', () => {
       try {
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           invalidQuery,
           namespacedNodeContext,
         );
@@ -174,7 +175,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
         ),
@@ -199,7 +200,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
         ),
@@ -224,7 +225,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           ['name'],
           clusterScopeNodeContext,
         ),
@@ -249,7 +250,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           rawQuery,
           namespacedNodeContext,
         ),
@@ -275,7 +276,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           rawQuery,
           clusterScopeNodeContext,
         ),
@@ -300,7 +301,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           rawQuery,
           namespacedNodeContext,
         ),
@@ -325,7 +326,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
           false,
@@ -348,7 +349,7 @@ describe('ResourceService', () => {
       const res = await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: undefined },
+          { entity: 'TestKind', version: 'v1', apiGroup: undefined },
           ['name'],
           grouplessNamespacedNodeContext,
         ),
@@ -376,9 +377,9 @@ describe('ResourceService', () => {
         ...namespacedNodeContext,
         resourceDefinition: {
           ...namespacedNodeContext.resourceDefinition,
-          group: undefined,
+          apiGroup: undefined,
           version: undefined,
-          plural: '',
+          entityCollection: '',
         },
       };
 
@@ -430,6 +431,7 @@ describe('ResourceService', () => {
       expect(results[0]).toEqual({
         items: [
           {
+            isAvailable: true,
             metadata: {
               uid: 'uid1',
             },
@@ -437,6 +439,7 @@ describe('ResourceService', () => {
             ready: true,
           },
           {
+            isAvailable: true,
             metadata: {
               uid: 'uid2',
             },
@@ -1698,29 +1701,36 @@ describe('ResourceService', () => {
   // NEW TEST CASES FOR MISSING COVERAGE
 
   describe('Private methods and edge cases', () => {
-    describe('isNamespacedResource', () => {
-      it('should return true for Namespaced scope', () => {
-        const result = service['isNamespacedResource'](namespacedNodeContext);
-        expect(result).toBe(true);
+    describe('getNamespace', () => {
+      it('should return namespaceId when present in context', () => {
+        const result = service['getNamespace'](namespacedNodeContext);
+        expect(result).toBe('test-namespace');
       });
 
-      it('should return false for Cluster scope', () => {
-        const result = service['isNamespacedResource'](clusterScopeNodeContext);
-        expect(result).toBe(false);
+      it('should return namespace from search params when namespaceId is missing', () => {
+        service['luigiCoreService'].routing = vi.fn(() => ({
+          getSearchParams: () => ({ namespace: 'search-namespace' }),
+        }));
+
+        const result = service['getNamespace']({
+          ...namespacedNodeContext,
+          namespaceId: undefined,
+        });
+
+        expect(result).toBe('search-namespace');
       });
 
-      it('should handle undefined scope', () => {
-        const context: any = {
-          resourceDefinition: {},
-        };
-        const result = service['isNamespacedResource'](context);
-        expect(result).toBe(false);
-      });
+      it('should return undefined when namespace is -all- in search params', () => {
+        service['luigiCoreService'].routing = vi.fn(() => ({
+          getSearchParams: () => ({ namespace: ALL_NAMESPACE }),
+        }));
 
-      it('should handle undefined resourceDefinition', () => {
-        const context: any = {};
-        const result = service['isNamespacedResource'](context);
-        expect(result).toBe(false);
+        const result = service['getNamespace']({
+          ...namespacedNodeContext,
+          namespaceId: undefined,
+        });
+
+        expect(result).toBeUndefined();
       });
     });
 
@@ -1930,9 +1940,9 @@ describe('ResourceService', () => {
     describe('resolveReadQuery', () => {
       it('should build query from fields array', () => {
         const params = {
-          kind: 'TestKind',
+          entity: 'TestKind',
           version: 'v1',
-          group: 'core_k8s_io',
+          apiGroup: 'core_k8s_io',
         };
         const fields = ['name', 'namespace'];
         const resourceId = 'test-id';
@@ -1952,9 +1962,9 @@ describe('ResourceService', () => {
 
       it('should return raw query string when provided', () => {
         const params = {
-          kind: 'TestKind',
+          entity: 'TestKind',
           version: 'v1',
-          group: 'core_k8s_io',
+          apiGroup: 'core_k8s_io',
         };
         const rawQuery = 'query { TestKind { name } }';
         const resourceId = 'test-id';
@@ -1972,9 +1982,9 @@ describe('ResourceService', () => {
 
       it('should build query without namespace when namespace is undefined', () => {
         const params = {
-          kind: 'TestKind',
+          entity: 'TestKind',
           version: 'v1',
-          group: 'core_k8s_io',
+          apiGroup: 'core_k8s_io',
         };
         const fields = ['name'];
         const resourceId = 'test-id';
@@ -2011,7 +2021,7 @@ describe('ResourceService', () => {
         firstValueFrom(
           service.read(
             'test-name',
-            { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+            { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
             ['name'],
             namespacedNodeContext,
           ),
@@ -2113,7 +2123,7 @@ describe('ResourceService', () => {
       await firstValueFrom(
         service.read(
           'test-name',
-          { kind: 'TestKind', version: 'v1', group: 'core_k8s_io' },
+          { entity: 'TestKind', version: 'v1', apiGroup: 'core_k8s_io' },
           ['name'],
           namespacedNodeContext,
           true,
@@ -2351,6 +2361,277 @@ describe('ResourceService', () => {
         ),
       );
       expect(mockApollo.mutate).toHaveBeenCalled();
+    });
+  });
+
+  describe('Availability and Accessible Name', () => {
+    it('isAvailable: should return true when resource is ready and not pending deletion', () => {
+      const resource = {
+        ready: true,
+        metadata: { name: 'res1' },
+      } as any;
+
+      expect(service.isAvailable(resource)).toBe(true);
+    });
+
+    it('isAvailable: should return false when resource is not ready', () => {
+      const resource = {
+        ready: false,
+        metadata: { name: 'res1' },
+      } as any;
+
+      expect(service.isAvailable(resource)).toBe(false);
+    });
+
+    it('isAvailable: should return false when resource has a deletionTimestamp', () => {
+      const resource = {
+        ready: true,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
+        },
+      } as any;
+
+      expect(service.isAvailable(resource)).toBe(false);
+    });
+
+    it('getAccessibleName: should return undefined string for a healthy, ready resource', () => {
+      const resource = {
+        ready: true,
+        metadata: { name: 'res1' },
+      } as any;
+
+      expect(service.getAccessibleName(resource)).toBeUndefined();
+    });
+
+    it('getAccessibleName: should return "Resource is pending deletion" when deletionTimestamp is present', () => {
+      const resource = {
+        ready: true,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
+        },
+      } as any;
+
+      expect(service.getAccessibleName(resource)).toBe(
+        'Resource is pending deletion',
+      );
+    });
+
+    it('getAccessibleName: should prioritize deletion message over not ready message', () => {
+      const resource = {
+        ready: false,
+        metadata: {
+          name: 'res1',
+          deletionTimestamp: '2023-10-27T10:00:00Z',
+        },
+      } as any;
+
+      // Since deletionTimestamp check comes first in the if/else logic
+      expect(service.getAccessibleName(resource)).toBe(
+        'Resource is pending deletion',
+      );
+    });
+
+    it('getAccessibleName: should return "Resource is not ready" when not ready and not deleting', () => {
+      const resource = {
+        ready: false,
+        metadata: { name: 'res1' },
+      } as any;
+
+      expect(service.getAccessibleName(resource)).toBe('Resource is not ready');
+    });
+  });
+
+  describe('asReadResources', () => {
+    const apolloListResponse = (overrides: any = {}) =>
+      of({
+        data: {
+          core_k8s_io: {
+            v1: {
+              Testkinds: {
+                resourceVersion: 'rv-7',
+                items: [{ name: 'res1', metadata: { uid: 'uid1' } }],
+                continue: 'next-token',
+                remainingItemCount: 3,
+                ...overrides,
+              },
+            },
+          },
+        },
+      });
+
+    it('should map list result to ReadResourcesResult shape', async () => {
+      mockApollo.query.mockReturnValue(apolloListResponse());
+
+      const adapter = service.asReadResources();
+      const result = await firstValueFrom(
+        adapter.list(
+          namespacedNodeContext,
+          { limit: 5, cursor: 'prev-token' },
+          { fields: ['name'] },
+        ),
+      );
+
+      expect(result).toEqual({
+        items: expect.any(Array),
+        nextCursor: 'next-token',
+        remainingItemCount: 3,
+        resourceVersion: 'rv-7',
+      });
+      expect(result.items).toHaveLength(1);
+    });
+
+    it('should pass cursor as continue and limit through to apollo variables', async () => {
+      mockApollo.query.mockReturnValue(apolloListResponse());
+
+      await firstValueFrom(
+        service
+          .asReadResources()
+          .list(
+            namespacedNodeContext,
+            { limit: 7, cursor: 'cur-1' },
+            { fields: ['name'] },
+          ),
+      );
+
+      const queryCall = mockApollo.query.mock.calls[0][0];
+      expect(queryCall.variables).toEqual(
+        expect.objectContaining({ limit: 7, continue: 'cur-1' }),
+      );
+    });
+
+    it('should default operation and fields from resourceDefinition.ui.listView.fields', async () => {
+      mockApollo.query.mockReturnValue(apolloListResponse());
+
+      const ctxWithFields: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          ui: { listView: { fields: ['name'] } },
+        },
+      };
+
+      const result = await firstValueFrom(
+        service.asReadResources().list(ctxWithFields, {}, {}),
+      );
+
+      expect(result.items).toHaveLength(1);
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('should handle missing optional fields in list result without throwing', async () => {
+      mockApollo.query.mockReturnValue(
+        apolloListResponse({
+          continue: undefined,
+          remainingItemCount: undefined,
+        }),
+      );
+
+      const result = await firstValueFrom(
+        service
+          .asReadResources()
+          .list(namespacedNodeContext, {}, { fields: ['name'] }),
+      );
+
+      expect(result.nextCursor).toBeUndefined();
+      expect(result.remainingItemCount).toBeUndefined();
+    });
+
+    it('should respect readFromParentKcpPath flag on list', async () => {
+      mockApollo.query.mockReturnValue(apolloListResponse());
+
+      await firstValueFrom(
+        service
+          .asReadResources()
+          .list(
+            namespacedNodeContext,
+            {},
+            { fields: ['name'], readFromParentKcpPath: true },
+          ),
+      );
+
+      expect(mockApolloFactory.apollo).toHaveBeenCalledWith(
+        namespacedNodeContext,
+        true,
+      );
+    });
+
+    it('should delegate subscribe to resourceChangeSubscription', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            testkinds: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { name: 'res1' } },
+            },
+          },
+        }),
+      );
+
+      const res = await firstValueFrom(
+        service.asReadResources().subscribe(namespacedNodeContext, {
+          fields: ['name'],
+          resourceVersion: 'rv-9',
+        }),
+      );
+
+      expect(res?.type).toBe('ADDED');
+      expect(mockApollo.subscribe).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: expect.objectContaining({ resourceVersion: 'rv-9' }),
+      });
+    });
+
+    it('should default subscribe resourceVersion to empty string when omitted', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            testkinds: {
+              type: 'MODIFIED',
+              object: { name: 'res1', metadata: { name: 'res1' } },
+            },
+          },
+        }),
+      );
+
+      await firstValueFrom(
+        service
+          .asReadResources()
+          .subscribe(namespacedNodeContext, { fields: ['name'] }),
+      );
+
+      expect(mockApollo.subscribe).toHaveBeenCalledWith({
+        query: expect.anything(),
+        variables: expect.objectContaining({ resourceVersion: '' }),
+      });
+    });
+
+    it('should fall back to resourceDefinition fields for subscribe when none provided', async () => {
+      mockApollo.subscribe.mockReturnValue(
+        of({
+          data: {
+            testkinds: {
+              type: 'ADDED',
+              object: { name: 'res1', metadata: { name: 'res1' } },
+            },
+          },
+        }),
+      );
+
+      const ctxWithFields: any = {
+        ...namespacedNodeContext,
+        resourceDefinition: {
+          ...namespacedNodeContext.resourceDefinition,
+          ui: { listView: { fields: ['name'] } },
+        },
+      };
+
+      await firstValueFrom(
+        service.asReadResources().subscribe(ctxWithFields, {}),
+      );
+
+      expect(mockApollo.subscribe).toHaveBeenCalled();
     });
   });
 });

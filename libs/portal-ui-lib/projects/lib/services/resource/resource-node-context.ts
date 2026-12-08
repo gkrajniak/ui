@@ -9,8 +9,10 @@ export interface ResourceNodeContext extends Partial<NodeContext> {
   accountId?: string;
   kcpCA?: string;
   namespaceId?: string;
+  namespaces?: string[];
   portalContext: {
     crdGatewayApiUrl: string;
+    openSearchApiUrl?: string;
     kcpWorkspaceUrl?: string;
   };
 }

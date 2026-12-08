@@ -14,43 +14,54 @@ The generic ui consists of the following components:
 
 ### Generic List View
 
-In order to use the generic list view, you need to adjust the node’s   `content-configuration` to include the following:
+In order to use the generic list view, you need to adjust the node’s `content-configuration` to include the following:
 
 - node properties
-
-    - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view"`: pointing to the web component.
-    - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent.
-    - `"navigationContext": "accounts"`: providing the navigation context for easy navigation between the entity and list views.
+  - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view"`: pointing to the web component.
+  - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent.
+  - `"navigationContext": "accounts"`: providing the navigation context for easy navigation between the entity and list views.
 
 - context resource definition `"context"`
-
-  - in the `"resourceDefinition"` the given fields need to be specified: `group, version,  plural, singular, kind, scope, namespace` describing properties of the resource.
+  - in the `"resourceDefinition"` the given fields need to be specified: `apiGroup, version, entityCollection, entity, scope, namespace` describing properties of the resource.
   - Also `"resourceDefinition"` have optional field `readyCondition` that describing when resource treated as ready
     It's an object that contains two fields:
-      - `jsonPathExpression`: JSONPath expression used to evaluate whether the resource is ready at runtime
-      - `property`: JSON path(s) used to generate GraphQL fields to fetch the necessary data for readiness evaluation
+    - `jsonPathExpression`: JSONPath expression used to evaluate whether the resource is ready at runtime
+    - `property`: JSON path(s) used to generate GraphQL fields to fetch the necessary data for readiness evaluation
     ```json
     {
       "readyCondition": {
-      "jsonPathExpression": "status.conditions[?(@.type=='Ready' && @.status=='True')]",
-      "property": ["status.conditions.status", "status.conditions.type"]
+        "jsonPathExpression": "status.conditions[?(@.type=='Ready' && @.status=='True')]",
+        "property": ["status.conditions.status", "status.conditions.type"]
       }
     }
     ```
+
     - in the `"ui"` part of the `"resourceDefinition"` we can specify:
       - `"logoUrl"`: resource type logo shown in the view header
-      - view definitions for the corresponding views
-        - `"listView"`: contains `"fields"` definitions that will be translated to the columns of the table list view, `"label"` corresponds to
-          the column name, whereas `"property"` is a json path of the property of a resource to be read. Fields can be grouped together using the `"group"` property to display related information in a single column. `"uiSettings"` allows you to customize how field values are rendered (format, actions, and styling) in both list and detail views. Also supports:
-          - `"resourceTitle"`: A complete `FieldDefinition` object that will be used to render the title. Supports all field definition features like `uiSettings`, `value`, etc. If not provided, a default title will be generated from the plural form of the resource.
-          - `"resourceDescription"`: A complete `FieldDefinition` object that will be used to render the subtitle description. Supports all field definition features like `uiSettings`, `value`, etc. If not provided, a default description will be generated.
-        - `"detailView"`: similarly describes the fields which are to show up on the detailed view. Supports field grouping for compact display of related data. Also you can configure:
-          - `showDownloadKubeconfig`: enable/disable download kubeconfig button. By default it false.
-          - `resourceTitle`: A complete `FieldDefinition` object that will be used to render the title. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, a default title will be generated from the resource ID or display name.
-          - `resourceDescription`: A complete `FieldDefinition` object that will be used to render the subtitle description. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, a default description will be generated.
-        - `"createView`: section additionally provides possibility to add the `"required"` flag to the filed definition,
-          indicating that the field needs to be provided while creating an instance of that resource, with the `"values": ["account"]`
-          there is a possibility to provide a list of values to select from. Also, it's possible to specify a GraphQL query to retrieve a dynamic list of values to select from using the `"dynamicValuesDefinition"`. You need to provide `"gqlQuery"` and `"operation"`, as well as `"key"` - a JSON path to the property that will be used as the displayed value, and `"value"` — a JSON path to the actual value.
+      - view definitions for the corresponding views:
+
+#### List View Configuration
+
+- `"listView"`: Defines how resources are displayed in table format
+  - `"fields"`: Array of `FieldDefinition` objects defining table columns. Each field's `"label"` becomes the column header, and `"property"` is a JSON path to the resource property. Fields can be grouped using the `"group"` property to display related information in a single column. The `"uiSettings"` property allows customization of rendering (format, actions, styling).
+  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as action buttons in the table toolbar or row actions. These buttons can trigger navigation or open modals based on their `buttonSettings.action` configuration.
+  - `"resourceTitle"`: A `FieldDefinition` object for rendering the view title. Supports all field definition features like `uiSettings`, `value`, etc. If not provided, defaults to the plural form of the resource.
+  - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition features. If not provided, a default description is generated.
+
+#### Detail View Configuration
+
+- `"detailView"`: Defines how a page view for individual resource is displayed
+  - `"fields"`: Array of `FieldDefinition` objects defining which properties to display. Supports field grouping for a compact display of related data.
+  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as action buttons in the detail view header. These buttons can trigger navigation or open modals based on their `buttonSettings.action` configuration.
+  - `"showDownloadKubeconfig"`: Boolean to enable/disable download kubeconfig button (default: `false`).
+  - `"resourceTitle"`: A `FieldDefinition` object for rendering the resource title. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, defaults to the resource ID or display name.
+  - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition properties. If not provided, a default description is generated.
+
+#### Create View Configuration
+
+- `"createView"`: Defines the form for creating/updating resources
+  - `"fields"`: Array of `FieldDefinition` objects defining form fields. Supports `"required"` flag to indicate mandatory fields. Use `"values"` to provide a static list of options, or `"dynamicValuesDefinition"` to fetch options via GraphQL query (requires `"gqlQuery"`, `"operation"`, `"key"` for display value, and `"value"` for actual value).
+  - for namespaced resources, when URL search param `namespace` is `-all-` (or missing), the create form automatically adds a required `metadata.namespace` field with dynamic namespace options.
 
 #### Field Definition Properties
 
@@ -69,7 +80,7 @@ Each field definition supports the following properties:
 - `"jsonPathExpression"`: Alternative JSONPath expression for complex data access (takes precedence over `property`)
 - `"required"`: Boolean flag indicating if the field is mandatory (for create views)
 - `"values"`: Array of predefined values for selection
-- `"value"': Static value for field
+- `"value"`: Static value for field
 - `"group"`: Object for grouping related fields together:
   - `"name"`: Unique identifier for the group
   - `"label"`: Display name for the group
@@ -78,11 +89,24 @@ Each field definition supports the following properties:
 - `"uiSettings"`: Object for configuring UI-specific display settings:
   - `"labelDisplay"`: Boolean flag for applying the default emphasized style to the value
   - `"displayAs"`: Controls how the value is displayed (if nothing is provided the plain text is displayed):
-    - `'secret'`: Render value as a secret with show/hide toggle
-    - `'boolIcon'`: Render boolean-like values (true/false, True/False, TRUE/FALSE) as icon indicators
-    - `'link'`: Render URL values as clickable links (supports http://, https://, ftp://, mailto:, tel: protocols)
-    - `'tooltip'`: Render an icon with a tooltip; tooltip text is the field value
-    - `'img'`: Render an image with the provided url read from the resource property
+    - `"secret"`: Render value as a secret with show/hide toggle
+    - `"boolIcon"`: Render boolean-like values (true/false, True/False, TRUE/FALSE) as icon indicators
+    - `"link"`: Render URL values as clickable links (supports http://, https://, ftp://, mailto:, tel: protocols)
+    - `"tooltip"`: Render an icon with a tooltip; tooltip text is the field value
+    - `"img"`: Render an image with the provided url read from the resource property
+    - `"button"`: Render a button with the settings provided in the `buttonSettings` object
+  - `"buttonSettings"`: Object for configuring button UI display settings (used when `displayAs: "button"`):
+    - `"text"`: Button label text
+    - `"icon"`: UI5 icon name to display at the start of the button
+    - `"endIcon"`: UI5 icon name to display at the end of the button
+    - `"design"`: Button design variant (options: `"Default"`, `"Positive"`, `"Negative"`, `"Transparent"`, `"Emphasized"`, `"Attention"`)
+    - `"tooltip"`: Tooltip text shown on hover
+    - `"action"`: Action to perform when button is clicked (options: `"openInModal"`, `"navigate"`), the url used is taken from the field specified `property` or static `value`
+    - `"modalSettings"`: Configuration for modal when `action: "openInModal"`:
+      - `"title"`: Modal title
+      - `"size"`: Predefined modal size (options: `"fullscreen"`, `"l"`, `"m"`, `"s"`)
+      - `"width"`: Custom modal width (allowed units: `"px"`, `"%"`, `"rem"`, `"em"`, `"vh"`, `"vw"`)
+      - `"height"`: Custom modal height (allowed units: `"px"`, `"%"`, `"rem"`, `"em"`, `"vh"`, `"vw"`)
   - `"tooltipIcon"`: UI5 icon name to use with `displayAs: "tooltip"` (defaults to `hint`) Don't forget to import picked icon to you portal from ui5 lib
   - `"withCopyButton"`: Boolean flag to show a copy button next to the value for easy copying to clipboard
   - `"cssCustomization"`: Inline styles applied to the rendered value (partial `CSSStyleDeclaration`, e.g. `backgroundColor`, `fontWeight`)
@@ -95,9 +119,11 @@ Each field definition supports the following properties:
   - `"key"`: JSON path to the display value in the response
 
 #### Example Content Configuration for an Accounts Node
+
 Below is an example content-configuration for an accounts node using the generic list view.
 
 This example demonstrates various features including:
+
 - **Secret fields**: The "Key" field in `listView` and "API Key" field in `detailView` use `displayAs: "secret"` to hide sensitive data with a toggle
 - **Copy buttons**: Multiple fields include `withCopyButton: true` for easy copying to clipboard
 - **Link display**: The "External URL" field uses `displayAs: "link"` to render URLs as clickable links
@@ -126,16 +152,18 @@ This example demonstrates various features including:
           },
           "context": {
             "resourceDefinition": {
-              "group": "core.platform-mesh.io",
+              "apiGroup": "core_platform_mesh_io",
               "version": "v1alpha1",
-              "plural": "accounts",
-              "singular": "account",
-              "kind": "Account",
+              "entityCollection": "Accounts",
+              "entity": "Account",
               "scope": "Cluster",
               "namespace": null,
               "readyCondition": {
                 "jsonPathExpression": "status.conditions[?(@.type=='Ready' && @.status=='True')]",
-                "property": ["status.conditions.status", "status.conditions.type"]
+                "property": [
+                  "status.conditions.status",
+                  "status.conditions.type"
+                ]
               },
               "ui": {
                 "logoUrl": "https://www.kcp.io/icons/logo.svg",
@@ -201,6 +229,46 @@ This example demonstrates various features including:
                         "label": "Contact Information",
                         "delimiter": " | "
                       }
+                    },
+                    {
+                      "value": "/home/members",
+                      "group": {
+                        "label": "Actions",
+                        "name": "actions",
+                        "multiline": false
+                      },
+                      "uiSettings": {
+                        "displayAs": "button",
+                        "buttonSettings": {
+                          "text": "Now",
+                          "endIcon": "download-from-cloud",
+                          "design": "Emphasized",
+                          "tooltip": "It is about time!",
+                          "action": "openInModal",
+                          "modalSettings": {
+                            "title": "Time is precious",
+                            "size": "l"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "property": "metadata.annotations.actionURL",
+                      "group": {
+                        "label": "Actions",
+                        "name": "actions",
+                        "multiline": false
+                      },
+                      "uiSettings": {
+                        "displayAs": "button",
+                        "buttonSettings": {
+                          "text": "Download",
+                          "icon": "delete",
+                          "design": "Default",
+                          "tooltip": "Hello there!",
+                          "action": "navigate"
+                        }
+                      }
                     }
                   ]
                 },
@@ -211,6 +279,25 @@ This example demonstrates various features including:
                   "resourceDescription": {
                     "property": "spec.description"
                   },
+                  "actions": [
+                    {
+                      "value": "/accounts/namesapces",
+                      "uiSettings": {
+                        "displayAs": "button",
+                        "buttonSettings": {
+                          "text": "Now",
+                          "endIcon": "download-from-cloud",
+                          "design": "Emphasized",
+                          "tooltip": "It is about time!",
+                          "action": "openInModal",
+                          "modalSettings": {
+                            "title": "Time is precious",
+                            "size": "m"
+                          }
+                        }
+                      }
+                    }
+                  ],
                   "fields": [
                     {
                       "label": "Description",
@@ -354,111 +441,110 @@ This example demonstrates various features including:
 
 ```json
 {
-    "name": "httpbins",
-    "creationTimestamp": "2022-05-17T11:37:17Z",
-    "luigiConfigFragment": {
-        "data": {
-            "nodes": [
-                {
-                    "pathSegment": "orchestrate_platform-mesh_io_httpbins",
-                    "navigationContext": "orchestrate_platform-mesh_io_httpbins",
-                    "label": "Http Bins",
-                    "icon": "paint-bucket",
-                    "order": 800,
-                    "entityType": "main.core_platform-mesh_io_account.namespace",
-                    "loadingIndicator": {
-                        "enabled": false
+  "name": "httpbins",
+  "creationTimestamp": "2022-05-17T11:37:17Z",
+  "luigiConfigFragment": {
+    "data": {
+      "nodes": [
+        {
+          "pathSegment": "orchestrate_platform-mesh_io_httpbins",
+          "navigationContext": "orchestrate_platform-mesh_io_httpbins",
+          "label": "Http Bins",
+          "icon": "paint-bucket",
+          "order": 800,
+          "entityType": "main.core_platform-mesh_io_account.namespace",
+          "loadingIndicator": {
+            "enabled": false
+          },
+          "keepSelectedForChildren": true,
+          "url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view",
+          "webcomponent": {
+            "selfRegistered": true
+          },
+          "context": {
+            "resourceDefinition": {
+              "apiGroup": "orchestrate_platform_mesh_io",
+              "entityCollection": "HttpBins",
+              "entity": "HttpBin",
+              "version": "v1alpha1",
+              "scope": "Namespaced",
+              "namespace": null,
+              "readyCondition": {
+                "jsonPathExpression": "status.ready",
+                "property": ["status.ready"]
+              },
+              "ui": {
+                "logoUrl": "https://www.kcp.io/icons/logo.svg",
+                "listView": {
+                  "fields": [
+                    {
+                      "label": "Name",
+                      "property": "metadata.name"
                     },
-                    "keepSelectedForChildren": true,
-                    "url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view",
-                    "webcomponent": {
-                        "selfRegistered": true
-                    },
-                    "context": {
-                        "resourceDefinition": {
-                            "group": "orchestrate.platform-mesh.io",
-                            "plural": "httpBins",
-                            "singular": "httpBin", 
-                            "version": "v1alpha1",
-                            "kind": "HttpBin",
-                            "scope": "Namespaced",
-                            "namespace": null,
-                            "readyCondition": {
-                              "jsonPathExpression": "status.ready",
-                              "property": ["status.ready"]
-                            },
-                            "ui": {
-                                "logoUrl": "https://www.kcp.io/icons/logo.svg",
-                                "listView": {
-                                    "fields": [
-                                        {
-                                            "label": "Name",
-                                            "property": "metadata.name"
-                                        },
-                                        {
-                                            "label": "Ready",
-                                            "property": "status.ready",
-                                            "uiSettings": {
-                                              "displayAs": "boolIcon"
-                                            }
-                                        },
-                                        {
-                                            "label": "Link",
-                                            "property": "status.url",
-                                            "uiSettings": {
-                                              "displayAs": "link"
-                                            }
-                                        }
-                                    ]
-                                },
-                                "detailView": {},
-                                "createView": {
-                                    "fields": [
-                                        {
-                                            "label": "Name",
-                                            "property": "metadata.name",
-                                            "required": true
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "children": [
-                      {
-                          "pathSegment": ":httpbinId",
-                          "hideFromNav": true,
-                          "keepSelectedForChildren": false,
-                          "defineEntity": {
-                              "id": "orchestrate_platform-mesh_io_httpbin",
-                              "contextKey": "httpbinId"
-                          },
-                          "context": {
-                              "accountId": ":accountId",
-                              "namespaceId": ":namespaceId",
-                              "resourceId": ":httpbinId"
-                          }
+                    {
+                      "label": "Ready",
+                      "property": "status.ready",
+                      "uiSettings": {
+                        "displayAs": "boolIcon"
                       }
-                    ]
+                    },
+                    {
+                      "label": "Link",
+                      "property": "status.url",
+                      "uiSettings": {
+                        "displayAs": "link"
+                      }
+                    }
+                  ]
                 },
-                {
-                  "entityType": "main.core_platform-mesh_io_account.namespace.orchestrate_platform-mesh_io_httpbin",
-                  "pathSegment": "dashboard",
-                  "label": "Dashboard",
-                  "url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view",
-                  "webcomponent": {
-                    "selfRegistered": true
-                  },
-                  "defineEntity": {
-                      "id": "dashboard"
-                  },
-                  "compound": {
-                      "children": []
-                  }
+                "detailView": {},
+                "createView": {
+                  "fields": [
+                    {
+                      "label": "Name",
+                      "property": "metadata.name",
+                      "required": true
+                    }
+                  ]
                 }
-            ]
+              }
+            }
+          },
+          "children": [
+            {
+              "pathSegment": ":httpbinId",
+              "hideFromNav": true,
+              "keepSelectedForChildren": false,
+              "defineEntity": {
+                "id": "orchestrate_platform-mesh_io_httpbin",
+                "contextKey": "httpbinId"
+              },
+              "context": {
+                "accountId": ":accountId",
+                "namespaceId": ":namespaceId",
+                "resourceId": ":httpbinId"
+              }
+            }
+          ]
+        },
+        {
+          "entityType": "main.core_platform-mesh_io_account.namespace.orchestrate_platform-mesh_io_httpbin",
+          "pathSegment": "dashboard",
+          "label": "Dashboard",
+          "url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view",
+          "webcomponent": {
+            "selfRegistered": true
+          },
+          "defineEntity": {
+            "id": "dashboard"
+          },
+          "compound": {
+            "children": []
+          }
         }
+      ]
     }
+  }
 }
 ```
 
@@ -467,16 +553,15 @@ This example demonstrates various features including:
 To use the generic detail view, update the node’s `content-configuration` to include the following:
 
 - node properties
-
-    - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view"`: pointing to the web component
-    - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent
+  - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view"`: pointing to the web component
+  - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent
 
 - context resource definition
-
-    - because below provided example is a child of the list view node's child indicated by `"entityType": "main.account"`, the context data is
-      inherited automatically via Luigi feature
+  - because below provided example is a child of the list view node's child indicated by `"entityType": "main.account"`, the context data is
+    inherited automatically via Luigi feature
 
 #### Example Content Configuration for an Account Resource
+
 Below is a sample content-configuration for displaying an account resource using the generic detail view:
 
 ```json
@@ -504,20 +589,18 @@ Below is a sample content-configuration for displaying an account resource using
     }
   }
 }
-
 ```
 
 In case the detail view is an independent node provide context data:
 
 ```json
- {
+{
   "context": {
     "resourceDefinition": {
-      "group": "core.platform-mesh.io",
+      "apiGroup": "core_platform_mesh_io",
       "version": "v1alpha1",
-      "plural": "accounts",
-      "singular": "account",
-      "kind": "Account",
+      "entityCollection": "Accounts",
+      "entity": "Account",
       "scope": "Cluster",
       "namespace": null,
       "ui": {

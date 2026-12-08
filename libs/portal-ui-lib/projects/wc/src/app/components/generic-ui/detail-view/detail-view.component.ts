@@ -1,7 +1,9 @@
-import { processFields } from '../../../utils/proccess-fields';
+import { processGroupFields } from '../../../utils/proccess-fields';
 import { CreateResourceModal } from '../list-view/create-resource-modal/create-resource-modal.component';
 import { DeleteResourceModal } from '../list-view/delete-resource-confirmation-modal/delete-resource-modal.component';
-import { ValueCellComponent } from '../value-cell/value-cell.component';
+import { ResourceLogo } from '../resource-logo/resource-logo.component';
+import { AVAILABLE_CARDS, CARDS, SECTIONS } from './cards';
+import { DashboardConfigService } from './dashboard-config.service';
 import {
   KubeConfigTemplateProps,
   kubeConfigTemplate,
@@ -10,6 +12,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ViewEncapsulation,
   computed,
   effect,
@@ -18,15 +21,15 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DynamicPage } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page';
-import { DynamicPageHeader } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page-header';
-import { DynamicPageTitle } from '@fundamental-ngx/ui5-webcomponents-fiori/dynamic-page-title';
 import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
-import { Text } from '@fundamental-ngx/ui5-webcomponents/text';
-import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
-import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
-import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
+import {
+  ButtonSettings,
+  CardConfig,
+  Dashboard,
+  ResourceField,
+  SectionConfig,
+} from '@openmfp/ngx';
 import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfoService,
@@ -39,7 +42,6 @@ import {
 import {
   generateGraphQLFields,
   getResourceValueByJsonPath,
-  replaceDotsAndHyphensWithUnderscores,
 } from '@platform-mesh/portal-ui-lib/utils';
 import { firstValueFrom } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -48,22 +50,17 @@ import { tap } from 'rxjs/operators';
   selector: 'pm-detail-view',
   standalone: true,
   imports: [
-    DynamicPage,
-    DynamicPageTitle,
-    Title,
-    Text,
-    Toolbar,
-    ToolbarButton,
-    DynamicPageHeader,
+    NgTemplateOutlet,
     Label,
-    ValueCellComponent,
+    ResourceField,
     CreateResourceModal,
     DeleteResourceModal,
-    NgTemplateOutlet,
+    ResourceLogo,
+    Dashboard,
   ],
   templateUrl: './detail-view.component.html',
   styleUrl: './detail-view.component.scss',
-  encapsulation: ViewEncapsulation.ShadowDom,
+  encapsulation: ViewEncapsulation.Emulated,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailView {
@@ -71,6 +68,8 @@ export class DetailView {
   private accountInfoService = inject(AccountInfoService);
   private gatewayService = inject(GatewayService);
   private errorHandlerService = inject(ErrorHandlerService);
+  private dashboardConfigService = inject(DashboardConfigService);
+  private destroyRef = inject(DestroyRef);
   protected readonly getResourceValueByJsonPath = getResourceValueByJsonPath;
   private createModal = viewChild<CreateResourceModal>('createModal');
   private deleteModal = viewChild<DeleteResourceModal>('deleteModal');
@@ -80,6 +79,25 @@ export class DetailView {
   resource = signal<Resource | undefined>(undefined);
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
+  defaultTitle = computed(
+    () => this.resource()?.spec?.displayName || this.resourceId() || '',
+  );
+  defaultDescription = computed(
+    () =>
+      `The ${this.resourceDefinition()?.entity} for ${this.resource()?.spec?.displayName || this.resourceId()}`,
+  );
+
+  resourceTitleDefinition = computed(
+    () =>
+      this.resourceDefinition()?.ui?.detailView?.resourceTitle?.label ??
+      this.defaultTitle(),
+  );
+  resourceDescriptionDefinition = computed(
+    () =>
+      this.resourceDefinition()?.ui?.detailView?.resourceDescription?.label ??
+      this.defaultDescription(),
+  );
+
   resourceFields = computed(
     () => this.resourceDefinition()?.ui?.detailView?.fields ?? [],
   );
@@ -87,35 +105,142 @@ export class DetailView {
   workspacePath = computed(() =>
     this.gatewayService.resolveKcpPath(this.context()),
   );
-  viewFields = computed(() => processFields(this.resourceFields()));
+  viewFields = computed(() => processGroupFields(this.resourceFields()));
   showDownloadKubeconfig = computed(
     () =>
       this.resourceDefinition()?.ui?.detailView?.showDownloadKubeconfig ??
       false,
   );
   isDownloadingKubeConfig = signal(false);
-  resourceTitleDefinition = computed(
-    () => this.resourceDefinition()?.ui?.detailView?.resourceTitle,
+  isDemoEnabled = computed(() =>
+    this.LuigiClient().getActiveFeatureToggles().includes('neoNephosDemo'),
   );
-  resourceDescriptionDefinition = computed(
-    () => this.resourceDefinition()?.ui?.detailView?.resourceDescription,
+
+  dashboardConfig = computed(() => {
+    const customActions: ButtonSettings[] = [];
+
+    if (this.showDownloadKubeconfig()) {
+      customActions.push({
+        action: 'download-kubeconfig',
+        text: 'Download kubeconfig',
+        icon: 'download-from-cloud',
+        design: 'Default',
+        tooltip: 'Download kubeconfig',
+      });
+    }
+
+    if (this.resource()) {
+      customActions.push(
+        { action: 'edit', text: 'Edit', icon: 'edit', design: 'Default' },
+        {
+          action: 'delete',
+          text: 'Delete',
+          icon: 'delete',
+          design: 'Negative',
+        },
+      );
+    }
+
+    const backgroundImageUrl = this.isDemoEnabled()
+      ? ''
+      : (this.resourceDefinition()?.ui?.detailView?.backgroundImageUrl ??
+        '/assets/pm_background.png');
+
+    return {
+      title: this.resourceTitleDefinition(),
+      description: this.resourceDescriptionDefinition(),
+      editable: true,
+      backgroundImageUrl,
+      customActions,
+    };
+  });
+
+  sections = computed<SectionConfig[]>(() => {
+    const c = this.dashboardConfigService.read({
+      workspacePath: this.workspacePath(),
+      entity: this.resourceDefinition()?.entity,
+      resourceId: this.resourceId(),
+      userId: this.context().userId,
+      seed: this.isDemoEnabled() ? 'demo' : '',
+    });
+
+    return c?.sections ?? (this.isDemoEnabled() ? SECTIONS : []);
+  });
+  cards = computed<CardConfig[]>(() => {
+    const c = this.dashboardConfigService.read({
+      workspacePath: this.workspacePath(),
+      entity: this.resourceDefinition()?.entity,
+      resourceId: this.resourceId(),
+      userId: this.context().userId,
+      seed: this.isDemoEnabled() ? 'demo' : '',
+    });
+
+    return c?.cards ?? (this.isDemoEnabled() ? CARDS : []);
+  });
+  availableCards = computed<CardConfig[]>(() =>
+    this.isDemoEnabled() ? AVAILABLE_CARDS : [],
   );
+
+  onActionButtonClick({
+    event,
+    action,
+  }: {
+    event: MouseEvent;
+    action: ButtonSettings;
+  }): void {
+    const resource = this.resource();
+    switch (action.action) {
+      case 'download-kubeconfig':
+        this.downloadKubeConfig();
+        break;
+      case 'edit':
+        if (resource) this.openEditResourceModal(event, resource);
+        break;
+      case 'delete':
+        if (resource) this.openDeleteResourceModal(event, resource);
+        break;
+    }
+  }
 
   constructor() {
     effect(() => {
       this.readResource();
     });
+
+    this.destroyRef.onDestroy(() => {
+      // Safety net — the dashboard's `unsavedChangesChange` does not fire on
+      // teardown, so explicitly clear Luigi's dirty flag to avoid leaving the
+      // shell locked on stale state if this view is destroyed mid-edit.
+      this.setLuigiPageDirty(false);
+    });
+  }
+
+  /**
+   * Forwards the dashboard's `hasUnsavedChanges` state to Luigi so node
+   * changes (sidebar/breadcrumb navigation, top nav, etc.) trigger Luigi's
+   * own "unsaved changes" prompt. Bound from the template via
+   * `(unsavedChangesChange)`.
+   *
+   * TODO: replace the postMessage hack with
+   *   this.LuigiClient().uxManager().setDirtyStatus(dirty)
+   * once the bundled Luigi client exposes setDirtyStatus. The hack matches
+   * the message contract Luigi already listens for internally.
+   */
+  protected setLuigiPageDirty(dirty: boolean): void {
+    window.postMessage(
+      {
+        msg: 'luigi.set-page-dirty',
+        dirty,
+      },
+      '*',
+    );
   }
 
   private readResource(): void {
     const resourceDefinition = this.getResourceDefinition();
     const fields = this.getDetailViewQueryFields();
 
-    const params: ResourceRequestParams = {
-      kind: resourceDefinition.kind,
-      version: resourceDefinition.version,
-      group: replaceDotsAndHyphensWithUnderscores(resourceDefinition.group),
-    };
+    const params: ResourceRequestParams = resourceDefinition;
 
     const resourceId = this.resourceId();
     if (!resourceId) {
@@ -133,7 +258,7 @@ export class DetailView {
         params,
         fields,
         this.context(),
-        params.kind.toLowerCase() === 'account',
+        params.entity.toLowerCase() === 'account',
       )
       .pipe(
         tap((resource) => {
@@ -150,7 +275,8 @@ export class DetailView {
 
   navigateToParent() {
     const parentNavigationContext =
-      this.context().parentNavigationContexts?.at(-1);
+      this.context().parentNavigationContexts?.at(0);
+
     if (!parentNavigationContext) {
       this.LuigiClient().uxManager().showAlert({
         text: 'Parent navigation context is not defined',
@@ -194,7 +320,7 @@ export class DetailView {
         resourceToDelete,
         resourceDefinition,
         this.context(),
-        resourceDefinition.kind.toLowerCase() === 'account',
+        resourceDefinition.entity.toLowerCase() === 'account',
       )
       .subscribe({
         next: async (_result) => {
@@ -227,7 +353,7 @@ export class DetailView {
         resourceToUpdate,
         resourceDefinition,
         this.context(),
-        resourceDefinition.kind.toLowerCase() === 'account',
+        resourceDefinition.entity.toLowerCase() === 'account',
         fields,
       )
       .subscribe({
@@ -305,7 +431,9 @@ export class DetailView {
 
   private getDetailViewQueryFields() {
     const resourceDefinition = this.getResourceDefinition();
-    const additionalFields: FieldDefinition[] = [];
+    const additionalFields: FieldDefinition[] = [
+      { property: 'metadata.deletionTimestamp' },
+    ];
 
     if (resourceDefinition.ui?.detailView?.resourceDescription) {
       additionalFields.push(
@@ -334,5 +462,21 @@ export class DetailView {
     }
 
     return resourceId;
+  }
+
+  protected dashboardConfigurationChanged(config: {
+    cards: CardConfig[];
+    sections: SectionConfig[];
+  }) {
+    this.dashboardConfigService.write(
+      {
+        workspacePath: this.workspacePath(),
+        entity: this.resourceDefinition()?.entity,
+        resourceId: this.resourceId(),
+        userId: this.context().userId,
+        seed: this.isDemoEnabled() ? 'demo' : '',
+      },
+      config,
+    );
   }
 }
