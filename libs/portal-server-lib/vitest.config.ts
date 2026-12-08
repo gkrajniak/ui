@@ -1,12 +1,11 @@
-import { defineConfig } from 'vitest/config';
+import { nodeTestConfig } from '../../vitest.shared.ts';
+import { mergeConfig } from 'vitest/config';
 
-export default defineConfig({
+export default mergeConfig(nodeTestConfig, {
   test: {
-    globals: true,
     include: ['src/**/*.spec.ts'],
     coverage: {
       enabled: true,
-      provider: 'v8',
       reporter: ['text', 'cobertura', 'lcov'],
       reportsDirectory: 'test-run-reports/coverage/unit',
       thresholds: {

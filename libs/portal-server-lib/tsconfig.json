@@ -1,19 +1,10 @@
 {
+  "extends": "../../tsconfig.node.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "target": "ESNext",
-    "moduleResolution": "NodeNext",
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
     "outDir": "./dist",
-    "baseUrl": "./",
-    "declaration": true,
-    "removeComments": true,
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "sourceMap": true,
-    "skipLibCheck": true,
-    "types": ["vitest/globals"]
+    "rootDir": "./src",
+    "resolveJsonModule": true,
+    "types": ["node", "vitest/globals"]
   },
+  "include": ["src"]
 }

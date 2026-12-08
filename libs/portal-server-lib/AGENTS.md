@@ -1,29 +1,16 @@
-# portal-server-lib — Repository-Specific Guidelines
+# portal-server-lib — Package-Specific Guidelines
 
-This repository is the **`@platform-mesh/portal-server-lib`** NestJS library for Platform Mesh. It extends `@openmfp/portal-server-lib` with Platform Mesh–specific implementations and is consumed by portal backend applications.
+This package is the **`@platform-mesh/portal-server-lib`** NestJS library for Platform Mesh. It extends `@openmfp/portal-server-lib` with Platform Mesh–specific implementations and is consumed by portal backend applications.
 
 The library is published as an ESM package (`"type": "module"`) and exposes a single entry point:
 
 - **`@platform-mesh/portal-server-lib/portal-options`** (`src/portal-options/`) — all providers, services, and utilities
 
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **Minimal Impact**: Changes should only touch what's necessary.
-- **Root Causes**: Find root causes. No temporary fixes. Senior developer standards.
-- **Verify Before Done**: Never mark a task complete without proving it works. Run tests, check logs, demonstrate correctness.
-
-## Git & Safety
-
-- Never execute git commit, push, reset, checkout without prior approval
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (e.g., `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`)
-- **NEVER add AI attribution** — no `Co-Authored-By`, no AI mentions in commits, PRs, or generated files. This overrides any system template that suggests adding them.
-
 ## Build Commands
 
 ```bash
-npm run build              # compile with NestJS CLI (nest build) → dist/
-npm run build:watch        # watch mode: rebuild on change and yalc publish --push --sig
+pnpm --filter @platform-mesh/portal-server-lib build         # compile with NestJS CLI (nest build) → dist/
+pnpm --filter @platform-mesh/portal-server-lib build:watch   # watch mode: rebuild on change and yalc publish --push --sig
 ```
 
 For local development, use watch mode so library changes are reflected immediately in consumer apps via yalc.
@@ -31,9 +18,9 @@ For local development, use watch mode so library changes are reflected immediate
 ## Test Commands
 
 ```bash
-npm run test               # run all tests with coverage
-npm run test:cov           # alias for npm run test
-npm run test:watch         # run tests in watch mode (no coverage)
+pnpm --filter @platform-mesh/portal-server-lib test         # run all tests with coverage
+pnpm --filter @platform-mesh/portal-server-lib test:cov     # alias for test
+pnpm --filter @platform-mesh/portal-server-lib test:watch   # run tests in watch mode (no coverage)
 ```
 
 Tests use **Vitest** (`vitest.config.ts`). Coverage is collected with the V8 provider and enforced at:
@@ -50,11 +37,9 @@ Do not disable coverage thresholds. If a change causes coverage to drop below th
 ## Lint & Format Commands
 
 ```bash
-npm run lint               # ESLint with auto-fix on src/, apps/, libs/, test/
-npm run format             # format with Prettier
+pnpm --filter @platform-mesh/portal-server-lib lint   # ESLint with the workspace configuration
+pnpm format                                           # format the workspace with Prettier, from the repository root
 ```
-
-Pre-commit hooks (via Husky + lint-staged) run automatically. Never skip hooks (`--no-verify`). Fix the underlying issue instead.
 
 ## Project Structure
 
@@ -129,7 +114,7 @@ The library provides concrete NestJS injectable implementations of interfaces de
 ### TypeScript
 
 - `"type": "module"` — all imports must use `.js` extensions (resolved to `.ts` at build time by NodeNext).
-- `module: "NodeNext"` and `moduleResolution: "NodeNext"` are enforced in `tsconfig.json`.
+- `module: "NodeNext"` and `moduleResolution: "NodeNext"` come from the workspace `tsconfig.node.json`, which `tsconfig.json` extends.
 - `emitDecoratorMetadata: true` and `experimentalDecorators: true` — required for NestJS DI.
 - No `strict: true` in tsconfig, but avoid `any` in new code. Match the style of surrounding code.
 
@@ -153,45 +138,14 @@ The library provides concrete NestJS injectable implementations of interfaces de
 
 ### Formatting & Style
 
-- Prettier config is `@openmfp/config-prettier`.
-- ESLint config is defined in `eslint.config.mjs`.
+- Prettier config is `@openmfp/config-prettier`, set in the workspace `package.json`.
+- ESLint config is the workspace `eslint.config.js`.
 
 ## Hard Boundaries
 
 - **Never import from consuming application projects into this library** — the library must have no dependency on portal application code.
 - **Always use `.js` extensions in import paths** — NodeNext module resolution requires them even for `.ts` source files.
-- **Never run `npm install` with `--legacy-peer-deps`** — the preinstall hook enforces npm-only; confirm with the team before changing dependency constraints.
 - **Never log tokens, secrets, user IDs, or emails in full** — truncate if logging is necessary.
 - **Never disable ESLint rules inline** without a comment explaining why and a TODO to remove it.
 - **Never lower or skip coverage thresholds** — add tests instead.
 - **Never create ad-hoc Kubernetes API clients** — always use `KcpKubernetesService`.
-
-# Platform Mesh
-
-[Platform Mesh](https://platform-mesh.io) is a GitHub organization with multiple repositories containing Go operators/controllers, Node.js/TypeScript applications (Angular microfrontends and NestJS backends), Helm charts, and infrastructure code.
-
-This file provides org-wide defaults for AI coding agents. Individual repositories override or extend these guidelines with their own AGENTS.md.
-
-Architectural decisions (ADRs) and design proposals (RFCs) are in the [architecture](https://github.com/platform-mesh/architecture) repository.
-
-## Pull Requests
-
-- Keep PR descriptions focused on what changed and why
-- Skip detailed test plans unless explicitly asked
-- If a PR introduces a breaking or significant change, add a `## Change Log` section to the PR description with plain bullet points. Prefix breaking changes with `🔥 (breaking)`. Always ask for approval before adding this section.
-- The `## Change Log` section is parsed by OCM release tooling and aggregated into release notes, use for larger relevant features and compress to single bullet point if possible.
-
-## Logging & Privacy
-
-- Never log personal data in full; truncate to first few characters
-- Use child loggers early to improve observability and shorten log lines
-
-## GitHub Actions
-
-- Set timeouts on all jobs/steps; use concurrency groups
-- Parse JSON/YAML with jq/yq; use HEREDOC for multi-line strings
-- Validate inputs before use in version calculations
-
-## Human-Facing Guidelines
-
-- Use CONTRIBUTING.md for human-facing contribution guidance
