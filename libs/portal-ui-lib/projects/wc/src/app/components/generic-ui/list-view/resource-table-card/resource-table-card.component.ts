@@ -1,14 +1,21 @@
-import { executeButtonAction } from '../../../../utils/field-definition.utils';
 import {
+  executeButtonAction,
+  resolveAllPlaceholders,
+  withRouteNamespace,
+} from '../../../../utils';
+import {
+  DependentFieldUpdate,
+  DynamicValuesResult,
+  FormDependencyController,
+  FormValidationController,
+  buildInitialValues,
+  buildResourceFormFields,
   expandCollectionEntries,
-  toFormFields,
-} from '../../../../utils/to-form-fields';
-import { addSearchParams } from '../../../../utils/url-params';
-import {
-  K8S_NAME_ERROR,
-  K8S_NAME_RE,
-  ResourceFieldNames,
-} from '../../create-resource-modal/create-resource-modal.consts';
+  omitEmptyWriteOnlyFields,
+  resolveFieldDynamicValuesResult,
+  validateFormField,
+} from '../../../../utils/forms';
+import { ResourceFieldNames } from '../../create-resource-modal/create-resource-modal.consts';
 import { InstancePermissionsStore } from '../../store/instance-permissions-store.service';
 import {
   ChangeDetectionStrategy,
@@ -29,13 +36,12 @@ import {
   DeclarativeTableCard,
   DeleteResourceConfirmationConfig,
   FormFieldChangeEvent,
-  FormFieldErrors,
+  FormFieldDefinition,
   ResourceFieldButtonClickEvent,
   TableCardConfig,
   TableCardFormState,
   TableErrorConfig,
 } from '@openmfp/ngx';
-import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   PlatformMeshFieldDefinition,
   Resource,
@@ -50,14 +56,18 @@ import {
 import {
   buildResourcePath,
   generateGraphQLFields,
-  getValueByPath,
   isNamespacedResource,
   mergeListWithSubscriptionResult,
   permissionKey,
   resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
+
+export interface ResourceTableReadFailure {
+  code: number;
+  retry: () => void;
+}
 
 @Component({
   selector: 'pm-resource-table-card',
@@ -82,6 +92,8 @@ export class ResourceTableCard {
 
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
+  readFailureChange =
+    input<(failure: ResourceTableReadFailure | null) => void>();
 
   tableCard =
     viewChild.required<DeclarativeTableCard<Resource>>(DeclarativeTableCard);
@@ -102,10 +114,10 @@ export class ResourceTableCard {
       columns = [
         {
           ...readyCondition,
+          columnSettings: { ...readyCondition.columnSettings, width: '30px' },
           uiSettings: {
             ...readyCondition.uiSettings,
             displayAs: 'alert',
-            columnWidth: '30px',
           },
         },
         ...columns,
@@ -125,26 +137,48 @@ export class ResourceTableCard {
   protected listError = signal<TableErrorConfig | null>(null);
   protected watchError = signal<TableErrorConfig | null>(null);
 
-  private createFieldErrors = signal<FormFieldErrors>({});
+  private readonly createValidation = this.createValidationController(false);
+  private createFieldErrors = this.createValidation.errors;
+  private createPending = signal(false);
   createFormState = computed<TableCardFormState>(() => ({
     fieldErrors: this.createFieldErrors(),
+    pending: this.createPending() || this.createValidation.hasDeferredErrors(),
   }));
+
+  private readonly editValidation = this.createValidationController(true);
+  private editFieldErrors = this.editValidation.errors;
+  private editPending = signal(false);
+  editFormState = computed<TableCardFormState>(() => ({
+    fieldErrors: this.editFieldErrors(),
+    pending: this.editPending() || this.editValidation.hasDeferredErrors(),
+  }));
+  private readonly createDependencies = new FormDependencyController(
+    (field, values) => this.resolveDynamicValuesResult(field, values),
+    (update) => this.applyDependentUpdate(update, false),
+  );
+  private readonly editDependencies = new FormDependencyController(
+    (field, values) => this.resolveDynamicValuesResult(field, values),
+    (update) => this.applyDependentUpdate(update, true),
+  );
 
   createFormFields = computed(() => {
     let fields = this.resourceDefinition()?.ui?.createView?.fields || [];
     if (
       this.hasUiCreateViewFields() &&
       this.isNamespaced() &&
-      !this.resourceService.getNamespace(this.context())
+      !this.resourceService.getNamespace(this.createContext()) &&
+      !fields.some(
+        (field) => field.property === ResourceFieldNames.MetadataNamespace,
+      )
     ) {
       fields = [
-        ...fields,
         {
           property: ResourceFieldNames.MetadataNamespace,
           required: true,
           label: 'Namespace',
           values: this.context().namespaces,
         },
+        ...fields,
       ];
     }
 
@@ -156,6 +190,8 @@ export class ResourceTableCard {
       header: this.resourceDefinition()?.entityCollection,
       tableConfig: {
         fields: this.columns(),
+        overflowMode:
+          this.resourceDefinition()?.ui?.listView?.overflowMode ?? 'Scroll',
         totalItemsCount: this.totalItemsCount(),
         paginationLimit: this.paginationLimit(),
         hasMore: this.hasMore(),
@@ -163,24 +199,40 @@ export class ResourceTableCard {
       ...(this.hasUiCreateViewFields() &&
         this.canDo('create') && {
           createResourceFormConfig: {
-            fields: () =>
-              toFormFields(this.createFormFields(), {
-                disabled: (field) => false,
-                resolveDynamicValues: (field) =>
-                  this.resolveDynamicValues(field),
-              }),
+            fields: () => this.buildFormFields(false),
           },
+        }),
+      ...(this.hasUiCreateViewFields() &&
+        this.canDo('update') && {
+          editResourceFormConfig: (resource: Resource) => ({
+            fields: () => this.buildFormFields(true, resource),
+          }),
         }),
       deleteResourceConfirmationConfig: (r) => this.getDeleteConfig(r),
     };
   });
 
   private isNamespaced = computed(() => isNamespacedResource(this.context()));
+  // The list follows the namespace selection, so '-all-' lists every
+  // namespace. Create needs one namespace: on a namespace route with '-all-'
+  // selected it uses the route's namespace instead of none.
+  private createContext = computed(() => {
+    const context = this.context();
+    return withRouteNamespace(
+      context,
+      this.resourceService.getNamespace(context),
+      this.LuigiClient().getPathParams?.(),
+    );
+  });
   private currentContinueToken: string | undefined = undefined;
   private listSubscription?: Subscription;
   private lastListWasInitialLoad = true;
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.createDependencies.end();
+      this.editDependencies.end();
+    });
     effect((onCleanup) => {
       this.currentContinueToken = undefined;
       this.resources.set([]);
@@ -191,6 +243,15 @@ export class ResourceTableCard {
       this.watchError.set(null);
       this.list(true);
       onCleanup(() => this.listSubscription?.unsubscribe());
+    });
+
+    effect(() => {
+      const readError = this.listError() || this.watchError();
+      this.readFailureChange()?.(
+        readError
+          ? { code: readError.status!, retry: () => this.retryList() }
+          : null,
+      );
     });
 
     effect((onCleanup) => {
@@ -223,17 +284,143 @@ export class ResourceTableCard {
     });
   }
 
-  private async resolveDynamicValues(
-    field: PlatformMeshFieldDefinition,
-  ): Promise<string[] | undefined> {
-    const def = field.dynamicValuesDefinition;
-    if (!def) return undefined;
-    const resources = await firstValueFrom(
-      this.resourceService.list(def.operation, def.gqlQuery, this.context()),
+  private createValidationController(
+    editMode: boolean,
+  ): FormValidationController {
+    return new FormValidationController((name, value) =>
+      validateFormField({
+        name,
+        value,
+        fields: this.createFormFields(),
+        editMode,
+      }),
     );
-    return (resources as Resource[])
-      .map((r) => getValueByPath(r, def.value) as string)
-      .filter(Boolean);
+  }
+
+  private async buildFormFields(
+    editMode: boolean,
+    resource?: Resource,
+  ): Promise<FormFieldDefinition[]> {
+    this.resetFormState(editMode);
+    const dependencies = editMode
+      ? this.editDependencies
+      : this.createDependencies;
+    const fields = this.createFormFields();
+    const values = buildInitialValues(fields, resource);
+    let generation: number | undefined;
+    try {
+      generation = dependencies.begin(fields, values);
+      const formFields = await buildResourceFormFields(fields, values, {
+        editMode,
+        resolveResult: (field, formValues) =>
+          this.resolveDynamicValuesResult(field, formValues),
+      });
+      return dependencies.isCurrent(generation) ? formFields : [];
+    } catch (error) {
+      if (generation !== undefined && !dependencies.isCurrent(generation))
+        return [];
+      this.resetFormState(editMode);
+      if (editMode) this.tableCard().closeEditDialog();
+      else this.tableCard().closeCreateDialog();
+      this.errorHandlerService.handleError(error);
+      return [];
+    }
+  }
+
+  private resolveDynamicValuesResult(
+    field: PlatformMeshFieldDefinition,
+    values: Record<string, unknown>,
+  ): Promise<DynamicValuesResult> {
+    return resolveFieldDynamicValuesResult(
+      field,
+      this.createContext(),
+      this.isNamespaced(),
+      values,
+      {
+        list: (operation, gqlQuery, currentContext, options) =>
+          this.resourceService.list(
+            operation,
+            gqlQuery,
+            currentContext,
+            options,
+          ),
+        getNamespace: (currentContext) =>
+          this.resourceService.getNamespace(currentContext),
+        handleError: (error) => this.errorHandlerService.handleError(error),
+      },
+    );
+  }
+
+  private applyDependentUpdate(
+    update: DependentFieldUpdate,
+    editMode: boolean,
+  ): void {
+    const validation = editMode ? this.editValidation : this.createValidation;
+    const pending = editMode ? this.editPending : this.createPending;
+    const patch = {
+      ...(update.clear && { values: { [update.name]: '' } }),
+      fieldUpdates: {
+        [update.name]: { values: update.values },
+      },
+    };
+    if (editMode) this.tableCard().applyEditFormPatch(patch);
+    else this.tableCard().applyCreateFormPatch(patch);
+    if (update.clear) {
+      validation.resetField(update.name, '');
+    }
+    pending.set(update.pending);
+  }
+
+  onCreateDialogClosed(): void {
+    this.resetFormState(false);
+  }
+
+  onEditDialogClosed(): void {
+    this.resetFormState(true);
+  }
+
+  private resetFormState(editMode: boolean): void {
+    const dependencies = editMode
+      ? this.editDependencies
+      : this.createDependencies;
+    const validation = editMode ? this.editValidation : this.createValidation;
+    const pending = editMode ? this.editPending : this.createPending;
+    dependencies.end();
+    validation.reset();
+    pending.set(false);
+  }
+
+  onEditFieldChange({
+    formChangeEvent,
+  }: {
+    resource: Resource;
+    formChangeEvent: FormFieldChangeEvent;
+  }): void {
+    this.editValidation.handleChange(formChangeEvent);
+    this.editDependencies.handleChange(formChangeEvent);
+  }
+
+  onEditSubmit({
+    value,
+  }: {
+    resource: Resource;
+    value: Record<string, unknown>;
+  }): void {
+    const resourceDefinition = this.getResourceDefinition();
+    const expanded = expandCollectionEntries(
+      omitEmptyWriteOnlyFields(value, this.createFormFields()),
+      this.createFormFields(),
+    ) as Resource;
+    this.resourceService
+      .update(expanded, resourceDefinition, this.context())
+      .subscribe({
+        next: (result) => {
+          this.editValidation.reset();
+          this.tableCard().closeEditDialog();
+          console.debug('Resource updated', result);
+        },
+        error: (error) => this.errorHandlerService.handleError(error),
+      });
   }
 
   private subscribeToResourceChange(version: string) {
@@ -261,11 +448,7 @@ export class ResourceTableCard {
         },
         error: (error) => {
           if (context !== this.context()) return;
-          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
-            this.errorHandlerService.handleError(error);
-          } else {
-            this.watchError.set(this.mapError(error));
-          }
+          this.watchError.set(this.mapError(error));
         },
       });
   }
@@ -334,11 +517,7 @@ export class ResourceTableCard {
         },
         error: (error) => {
           if (context !== this.context()) return;
-          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
-            this.errorHandlerService.handleError(error);
-          } else {
-            this.listError.set(this.mapError(error));
-          }
+          this.listError.set(this.mapError(error));
         },
       });
   }
@@ -372,6 +551,7 @@ export class ResourceTableCard {
 
   private mapError(error: any): TableErrorConfig {
     return {
+      status: this.errorHandlerService.errorCode(error),
       message: error.message,
       withRetryButton: true,
     };
@@ -379,7 +559,8 @@ export class ResourceTableCard {
 
   navigateToResource(resource: Resource) {
     const resourceDefinition = this.context().resourceDefinition;
-    if (!resourceDefinition?.ui?.detailView) return;
+    const resourceURL = resourceDefinition?.ui?.listView?.resourceURL;
+    if (!resourceURL && !resourceDefinition?.ui?.detailView) return;
 
     if (!resource.metadata.name) {
       this.LuigiClient().uxManager().showAlert({
@@ -397,38 +578,37 @@ export class ResourceTableCard {
       throw new Error('Resource namespace is not defined');
     }
 
-    addSearchParams({
-      namespace: this.isNamespaced() ? resource.metadata.namespace : undefined,
-    });
+    this.LuigiClient().addCoreSearchParams(
+      {
+        namespace: this.isNamespaced()
+          ? resource.metadata.namespace
+          : undefined,
+      },
+      false,
+      true,
+    );
 
-    this.LuigiClient().linkManager().navigate(resource.metadata.name);
+    this.LuigiClient()
+      .linkManager()
+      .navigate(
+        resourceURL
+          ? resolveAllPlaceholders(resourceURL, resource, this.context())
+          : resource.metadata.name,
+      );
   }
 
   executeAction(event: ResourceFieldButtonClickEvent<Resource>) {
-    executeButtonAction(this.LuigiClient(), event.field, event.resource);
+    executeButtonAction(
+      this.LuigiClient(),
+      event.field,
+      event.resource,
+      this.context(),
+    );
   }
 
-  async onCreateFieldChange(event: FormFieldChangeEvent) {
-    const name = event.fieldProperty;
-    const value = String(event.value ?? '').trim();
-    let error: string | null = null;
-
-    if (name === ResourceFieldNames.MetadataName) {
-      if (!value) {
-        error = 'This field is required';
-      } else if (!K8S_NAME_RE.test(value)) {
-        error = K8S_NAME_ERROR;
-      }
-    } else {
-      const field = (await toFormFields(this.createFormFields())).find(
-        (f) => f.name === name,
-      );
-      if (field?.required && !value) {
-        error = 'This field is required';
-      }
-    }
-
-    this.createFieldErrors.update((errors) => ({ ...errors, [name]: error }));
+  onCreateFieldChange(event: FormFieldChangeEvent): void {
+    this.createValidation.handleChange(event);
+    this.createDependencies.handleChange(event);
   }
 
   onCreateSubmit(value: Resource): void {
@@ -438,13 +618,14 @@ export class ResourceTableCard {
       this.createFormFields(),
     ) as Resource;
     this.resourceService
-      .create(expanded, resourceDefinition, this.context())
+      .create(expanded, resourceDefinition, this.createContext())
       .subscribe({
         next: (result) => {
-          this.createFieldErrors.set({});
+          this.createValidation.reset();
           this.tableCard().closeCreateDialog();
           console.debug('Resource created', result);
         },
+        error: (error) => this.errorHandlerService.handleError(error),
       });
   }
 
@@ -456,9 +637,7 @@ export class ResourceTableCard {
         next: () => {
           this.tableCard().closeDeleteDialog();
         },
-        error: (error) => {
-          this.errorHandlerService.handleError(error);
-        },
+        error: (error) => this.errorHandlerService.handleError(error),
       });
   }
 

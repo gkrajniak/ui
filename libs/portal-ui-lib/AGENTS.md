@@ -40,7 +40,10 @@ The final published artifact in `dist/` contains both the ng-packagr output (`fe
 npm run test               # run all projects with coverage (lib + wc)
 npm run test:lib           # run lib tests only
 npm run test:wc            # run wc tests only
+npm run test:integration   # Playwright tests against a mocked-backend portal (see integration/AGENTS.md)
 ```
+
+Before working on the Playwright integration tests, read `integration/AGENTS.md`.
 
 Tests use **Vitest** (via `@angular/build:unit-test` with `runnerConfig: vitest.config.ts`). Coverage is collected via v8 and enforced at:
 
@@ -84,6 +87,7 @@ portal-ui-lib/
 │   │   │   ├── services/
 │   │   │   │   ├── crd-gateway-kcp-patch-resolver.service.ts   # CrdGatewayKcpPatchResolver
 │   │   │   │   ├── custom-global-nodes.service.ts              # CustomGlobalNodesServiceImpl
+│   │   │   │   ├── custom-node-processing.service.ts           # CustomNodeProcessingServiceImpl
 │   │   │   │   ├── header-bar-config.service.ts                # HeaderBarConfigServiceImpl
 │   │   │   │   ├── header-bar-renderers/                       # breadcrumb + namespace-selection renderers
 │   │   │   │   ├── luigi-extended-global-context-config.service.ts  # LuigiExtendedGlobalContextConfigServiceImpl
@@ -92,7 +96,8 @@ portal-ui-lib/
 │   │   │   │   ├── router-config.service.ts                    # CustomRoutingConfigServiceImpl
 │   │   │   │   └── user-profile-config.service.ts              # UserProfileConfigServiceImpl
 │   │   │   └── utils/
-│   │   │       └── account-hierarchy.util.ts                   # calculateAccountHierarchy, getInitialAccountId
+│   │   │       ├── account-hierarchy.util.ts                   # calculateAccountHierarchy, getInitialAccountId
+│   │   │       └── entity-error-node.util.ts                   # error view nodes, errorComponentConfig
 │   │   ├── services/                  # secondary entry point: @platform-mesh/portal-ui-lib/services
 │   │   │   ├── error-handler.service.ts
 │   │   │   ├── org-ready.service.ts   # OrganizationReadyService (polls LogicalCluster readiness)
@@ -105,13 +110,13 @@ portal-ui-lib/
 │   │                                  # mergeListWithSubscriptionResult, resource-sanitizer, etc.
 │   └── wc/src/app/
 │       ├── components/
-│       │   ├── error/                 # error-component web component
+│       │   ├── error/                 # error-component web component, shared pm-error-state (renders mfp-error-view from @openmfp/ngx)
 │       │   ├── generic-ui/
 │       │   │   ├── detail-view/       # DetailView component
 │       │   │   ├── generic-form/      # GenericForm, GenericDynamicSelect
 │       │   │   ├── generic-table/     # GenericTable
 │       │   │   ├── generic-view/      # GenericView
-│       │   │   ├── list-view/         # ListView (with CreateResourceModal, DeleteResourceModal)
+│       │   │   ├── list-view/         # ListView
 │       │   │   ├── resource-logo/     # ResourceLogo
 │       │   │   └── value-cell/        # ValueCell (boolean, link, secret variants)
 │       │   ├── organization-management/   # OrganizationManagement component
@@ -128,25 +133,40 @@ New shared logic (services, models, utils) belongs in `lib`. New custom elements
 
 The library provides concrete Angular injectable implementations of interfaces defined in `@openmfp/portal-ui-lib`:
 
-| Class                                         | Implements                                | Purpose                                                                                |
-| --------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| `HeaderBarConfigServiceImpl`                  | `HeaderBarConfigService`                  | Configures breadcrumb + namespace-selection header bar renderers                       |
-| `NavigationRedirectStrategyServiceImpl`       | `NavigationRedirectStrategy`              | Persists/restores last navigation URL in `localStorage`                                |
-| `NodeContextProcessingServiceImpl`            | `NodeContextProcessingService`            | Resolves KCP path, account path, and AccountInfo for each Luigi node                   |
-| `CustomGlobalNodesServiceImpl`                | `CustomGlobalNodesService`                | Injects global `/error/:id` and `/users/:userId` nodes                                 |
-| `NodeChangeHookConfigServiceImpl`             | `NodeChangeHookConfigService`             | Handles `initialRoute`/`virtualTree` navigation and KCP path resolution on node change |
-| `CustomRoutingConfigServiceImpl`              | `RoutingConfigService`                    | Preserves query params; redirects unknown routes to `/error/404` or `/welcome`         |
-| `UserProfileConfigServiceImpl`                | `UserProfileConfigService`                | Builds user profile menu with link to `/users/<email>/overview`                        |
-| `LuigiExtendedGlobalContextConfigServiceImpl` | `LuigiExtendedGlobalContextConfigService` | Adds `organization`, `kcpPath`, and `entityName` to Luigi global context               |
+| Class                                         | Implements                                | Purpose                                                                                                                            |
+| --------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `HeaderBarConfigServiceImpl`                  | `HeaderBarConfigService`                  | Configures breadcrumb + namespace-selection header bar renderers                                                                   |
+| `NavigationRedirectStrategyServiceImpl`       | `NavigationRedirectStrategy`              | Persists/restores last navigation URL in `localStorage`                                                                            |
+| `NodeContextProcessingServiceImpl`            | `NodeContextProcessingService`            | Resolves KCP path, account path, and AccountInfo for each Luigi node                                                               |
+| `CustomGlobalNodesServiceImpl`                | `CustomGlobalNodesService`                | Injects global `/error/:id` (unknown URLs and forbidden resources) and `/users/:userId` nodes                                      |
+| `CustomNodeProcessingServiceImpl`             | `CustomNodeProcessingService`             | Replaces the view of the child nodes of a failed entity with `error-component`                                                     |
+| `NodeChangeHookConfigServiceImpl`             | `NodeChangeHookConfigService`             | Handles `initialRoute`/`virtualTree` navigation and KCP path resolution on node change; leaves a forbidden entity for `/error/403` |
+| `CustomRoutingConfigServiceImpl`              | `RoutingConfigService`                    | Drops query params on navigation; redirects unknown routes to `/error/404` or `/welcome`                                           |
+| `UserProfileConfigServiceImpl`                | `UserProfileConfigService`                | Builds user profile menu with link to `/users/<email>/overview`                                                                    |
+| `LuigiExtendedGlobalContextConfigServiceImpl` | `LuigiExtendedGlobalContextConfigService` | Adds `organization`, `kcpPath`, and `entityName` to Luigi global context                                                           |
 
 Key internal services:
 
-| Class                        | Purpose                                                                                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `CrdGatewayKcpPatchResolver` | Calculates the KCP workspace path (`root:orgs:<org>[:<account>...]`) and patches the live `crdGatewayApiUrl` in the Luigi global context |
-| `GatewayService`             | Extracts and replaces the KCP path segment within a `crdGatewayApiUrl`                                                                   |
-| `AccountInfoService`         | Reads `AccountInfo` CR via Apollo/GraphQL; caches per KCP path                                                                           |
-| `OrganizationReadyService`   | Polls `LogicalCluster` readiness; navigates to `/error/503` if not ready                                                                 |
+| Class                                | Purpose                                                                                                                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CrdGatewayKcpPatchResolver`         | Calculates the KCP workspace path (`root:orgs:<org>[:<account>...]`) and patches the live `crdGatewayApiUrl` in the Luigi global context                                                  |
+| `GatewayService`                     | Extracts and replaces the KCP path segment within a `crdGatewayApiUrl`                                                                                                                    |
+| `AccountInfoService`                 | Reads `AccountInfo` CR via Apollo/GraphQL; caches per KCP path                                                                                                                            |
+| `OrganizationReadyService`           | Reads `LogicalCluster` readiness until the organization is ready                                                                                                                          |
+| `ErrorHandlerService`                | `handleError` alerts and stays on the page; `errorCode` maps an error to the code shown by `pm-error-state`; `navigateToErrorPageIfForbidden` replaces the current page with `/error/403` |
+| `NamespacedResourceSelectionService` | Remembers the namespace of the opened namespaced resource and restores `?namespace` on its nodes without a Luigi config update                                                            |
+
+## Error handling
+
+A failed read does not navigate, except a forbidden read of a resource. The user stays on the URL and in the navigation context, and the content area shows the error.
+
+- **A resource is forbidden** (HTTP 403 or a GraphQL "forbidden" error, mapped to 403 by `ErrorHandlerService.errorCode`) when its entity node fails to load or its `DetailView` read fails: `ErrorHandlerService.navigateToErrorPageIfForbidden` navigates to the global `/error/403` node, without side navigation and without Retry. The entity node failure still points the nodes at `error-component`, so the view never loads, and `NodeChangeHookConfigServiceImpl` navigates once Luigi has finished the route change, so the two navigations never race. The navigation replaces the history entry of the forbidden URL (`navigation().withOptions({ preventHistoryEntry: true })`, available since Luigi 2.33.0, hence the `@luigi-project/core` peer dependency `^2.33.0`), so Back returns to the page before it instead of redirecting again. `ListView` and `SearchListDynamicPage` keep showing a 403 in place.
+- **A view fails to read** (`DetailView` other than 403, `ListView`, `SearchListDynamicPage`): the view renders the shared `pm-error-state` in place. `pm-error-state` maps the status code to the illustration, texts and buttons and renders them with `mfp-error-view` from `@openmfp/ngx`. It owns the action: Retry, which the view can disable or leave out, or for an expired session (401) a login button that reloads the page, which re-runs the token refresh and otherwise the login. Views only add extras such as the namespace selection. There is no Back button: the breadcrumbs lead to the parent. `DetailView` and `ListView` show only the error below the breadcrumbs: `ListView` hides its dashboard, including title and description, and `ResourceTableCard` holds the read logic and reports the failure and its retry through the `readFailureChange` input. `SearchListDynamicPage` replaces only the table and keeps its title, search input and tabs, because a search term that causes the error can only be corrected there.
+- **A node fails to load** other than 403 (`AccountInfo` read, organization not ready, `/rest/config/<entity>`): `NodeContextProcessingServiceImpl` records the code as `ctx.entityErrorCode`, and `CustomNodeProcessingServiceImpl` points the child nodes of the entity at `error-component`, so the selected MFE never loads, iframes included. Without child nodes the entity node itself renders the error and the side navigation falls back to the parent. `errorComponentConfig` turns a failed `/rest/config/<entity>` into the same error.
+- **A write fails** (create, update, delete): `ErrorHandlerService.handleError` alerts and the page stays as it is.
+- **A URL matches no node**: `pageNotFoundHandler` renders the global `/error/404` node with `keepURL`, without a side navigation, because there is no node to stay on.
+
+A portal enables node failures by passing `customNodeProcessingService: CustomNodeProcessingServiceImpl` and `errorComponentConfig` to `providePortal`.
 
 ## Code Conventions
 

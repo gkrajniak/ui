@@ -66,8 +66,19 @@ export interface UIDefinition {
 }
 
 export interface ListView extends UiView {
+  /** Horizontal overflow behavior for list and search tables. Defaults to Scroll. */
+  overflowMode?: 'Scroll' | 'Popin';
   filters?: FieldFilterDefinition[];
   baselineFilters?: FieldFilterDefinition[];
+  /**
+   * Absolute path a row click navigates to, with `{resource.<dot.path>}` and
+   * `{context.<dot.path>}` placeholders resolved against the clicked row and the
+   * current Luigi context respectively — e.g.
+   * `"/workspaces/{context.org}/components/{resource.metadata.name}"`.
+   * When set, overrides the default relative navigation to the row's detail
+   * view, so a flat list can link into an entity-scoped path.
+   */
+  resourceURL?: string;
 }
 
 export interface DetailView extends UiView {

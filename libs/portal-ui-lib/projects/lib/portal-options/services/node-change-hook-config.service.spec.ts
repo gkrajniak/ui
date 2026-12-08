@@ -1,8 +1,10 @@
 import { PersistentPanelService } from '../persistent-panel/persistent-panel.service';
 import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.service';
+import { NamespacedResourceSelectionService } from './namespaced-resource-selection.service';
 import { NodeChangeHookConfigServiceImpl } from './node-change-hook-config.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { ErrorHandlerService } from '@platform-mesh/portal-ui-lib/services';
 import { MockedObject } from 'vitest';
 
 describe('NodeChangeHookConfigServiceImpl', () => {
@@ -48,7 +50,7 @@ describe('NodeChangeHookConfigServiceImpl', () => {
     service = TestBed.inject(NodeChangeHookConfigServiceImpl);
   });
 
-  it('should navigate when initialRoute and virtualTree exist and _virtualTree does not exist', async () => {
+  it('should navigate to initialRoute for a virtual tree root', async () => {
     const prevNode = {} as any;
     const nextNode = {
       initialRoute: '/some/path',
@@ -64,6 +66,78 @@ describe('NodeChangeHookConfigServiceImpl', () => {
     expect(
       mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
     ).toHaveBeenCalledWith(nextNode);
+  });
+
+  describe('a node of a failed entity', () => {
+    let navigateToErrorPageIfForbidden: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      navigateToErrorPageIfForbidden = vi.spyOn(
+        TestBed.inject(ErrorHandlerService),
+        'navigateToErrorPageIfForbidden',
+      );
+    });
+
+    it('leaves a forbidden entity for the error page without processing the node', async () => {
+      navigateToErrorPageIfForbidden.mockReturnValue(true);
+      const nextNode = {
+        initialRoute: '/some/path',
+        virtualTree: true,
+        context: { entityErrorCode: 403 },
+      } as any;
+
+      await service.nodeChangeHook({} as any, nextNode, {} as any);
+
+      expect(navigateToErrorPageIfForbidden).toHaveBeenCalledExactlyOnceWith(
+        403,
+      );
+      expect(mockLuigiCoreService.navigation().navigate).not.toHaveBeenCalled();
+      expect(
+        mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPersistentPanelService.beginTargetUpdate,
+      ).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another error', { entityErrorCode: 404 }, 404],
+      ['no error', {}, undefined],
+      ['no context', undefined, undefined],
+    ])('processes the node with %s', async (_description, context, code) => {
+      const nextNode = { context } as any;
+
+      await service.nodeChangeHook({} as any, nextNode, {} as any);
+
+      expect(navigateToErrorPageIfForbidden).toHaveBeenCalledExactlyOnceWith(
+        code,
+      );
+      expect(
+        mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).toHaveBeenCalledWith(nextNode);
+    });
+  });
+
+  it('restores the namespace of the selected resource before resolving the KCP path', async () => {
+    const restoreNamespaceSearchParam = vi.spyOn(
+      TestBed.inject(NamespacedResourceSelectionService),
+      'restoreNamespaceSearchParam',
+    );
+    mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath.mockImplementation(
+      async () => {
+        expect(restoreNamespaceSearchParam).toHaveBeenCalled();
+        return {} as any;
+      },
+    );
+    const nextNode = { context: {} } as any;
+    const currentContext = { httpbinId: 'bin-1' } as any;
+
+    await service.nodeChangeHook({} as any, nextNode, currentContext);
+
+    expect(restoreNamespaceSearchParam).toHaveBeenCalledWith(
+      nextNode,
+      currentContext,
+    );
   });
 
   describe('persistent provider panel context', () => {
@@ -146,6 +220,26 @@ describe('NodeChangeHookConfigServiceImpl', () => {
       expect(completeFirstTargetUpdate).toHaveBeenCalledWith({
         organization: 'showroom',
         accountId: 'account-a',
+        portalPermissions: {},
+      });
+    });
+
+    it('keeps the resolved path parameters of the current context', async () => {
+      await service.nodeChangeHook(
+        {} as any,
+        {
+          context: {
+            accountId: ':core_platform-mesh_io_accountId',
+            navigationContext: 'account',
+          },
+        } as any,
+        { organization: 'showroom', accountId: 'ig-1' } as any,
+      );
+
+      expect(completeTargetUpdate).toHaveBeenCalledWith({
+        organization: 'showroom',
+        accountId: 'ig-1',
+        navigationContext: 'account',
         portalPermissions: {},
       });
     });

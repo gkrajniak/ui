@@ -12,6 +12,15 @@ describe('CustomRoutingConfigServiceImpl', () => {
     idpName: 'test-idp',
   } as ClientEnvironment;
 
+  const originalLocation = window.location;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', {
+      value: originalLocation,
+      writable: true,
+    });
+  });
+
   beforeEach(() => {
     const envConfigServiceMock = {
       getEnvConfig: vi.fn(),
@@ -75,7 +84,7 @@ describe('CustomRoutingConfigServiceImpl', () => {
       const config = service.getRoutingConfig();
 
       expect(config).toBeDefined();
-      expect(config.preserveQueryParams).toBe(true);
+      expect(config).not.toHaveProperty('preserveQueryParams');
       expect(config.pageNotFoundHandler).toBeDefined();
       expect(typeof config.pageNotFoundHandler).toBe('function');
     });

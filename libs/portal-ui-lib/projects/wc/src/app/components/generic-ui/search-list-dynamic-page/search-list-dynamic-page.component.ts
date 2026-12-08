@@ -1,19 +1,18 @@
-import { executeButtonAction } from '../../../utils/field-definition.utils';
-import { resolveContextPlaceholders } from '../../../utils/resolve-context-placeholders';
 import {
-  addSearchParams,
-  readUrlSearchParam,
-  snapshotUrl,
-} from '../../../utils/url-params';
-import { CreateResourceModal } from '../create-resource-modal/create-resource-modal.component';
-import { OpenSearchService } from '../opensearch-list-view/services/open-search.service';
+  executeButtonAction,
+  resolveAllPlaceholders,
+  resolveContextPlaceholders,
+} from '../../../utils';
+import { ErrorState } from '../../error/error-state.component';
+import { ResourceFormModal } from '../resource-form-modal/resource-form-modal.component';
 import { ResourceLogo } from '../resource-logo/resource-logo.component';
 import { InstancePermissionsStore } from '../store/instance-permissions-store.service';
+import { OpenSearchService } from './services/open-search.service';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   ViewEncapsulation,
   computed,
   effect,
@@ -21,6 +20,7 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -81,8 +81,9 @@ import { catchError, finalize, map } from 'rxjs/operators';
     ToolbarButton,
     ResourceLogo,
     ResourceField,
-    CreateResourceModal,
+    ResourceFormModal,
     DeclarativeTable,
+    ErrorState,
     TabContainer,
     Tab,
     Input,
@@ -90,7 +91,7 @@ import { catchError, finalize, map } from 'rxjs/operators';
     FormField,
   ],
 })
-export class SearchListDynamicPage implements OnInit {
+export class SearchListDynamicPage {
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
 
@@ -169,8 +170,6 @@ export class SearchListDynamicPage implements OnInit {
     });
   });
 
-  private readonly urlSnapshot: Record<string, string> = snapshotUrl();
-
   selectedSearchFilter = linkedSignal<
     FieldFilterDefinition[] | undefined,
     FieldFilterDefinition | undefined
@@ -182,13 +181,7 @@ export class SearchListDynamicPage implements OnInit {
         return previous;
       }
 
-      if (!prev && filters) {
-        const match = this.matchUrlFilter(filters);
-        if (match) return match;
-      }
-      const def = filters?.find((f) => f.default);
-      if (def?.property && def?.value !== undefined) return def;
-      return filters?.[0];
+      return this.defaultSearchFilter(filters);
     },
   });
 
@@ -204,10 +197,10 @@ export class SearchListDynamicPage implements OnInit {
       columns = [
         {
           ...readyCondition,
+          columnSettings: { ...readyCondition.columnSettings, width: '30px' },
           uiSettings: {
             ...readyCondition.uiSettings,
             displayAs: 'alert',
-            columnWidth: '30px',
           },
         } as any,
         ...columns,
@@ -217,15 +210,15 @@ export class SearchListDynamicPage implements OnInit {
     return columns;
   });
 
-  paginationLimit = signal<number>(this.limitFromUrl());
-  currentPage = signal<number>(this.pageFromUrl());
+  paginationLimit = signal<number>(20);
+  currentPage = signal<number>(1);
   totalItemsCount = signal<number | undefined>(undefined);
   hasMore = signal<boolean>(false);
   loading = signal<boolean>(false);
 
-  private readonly searchModel = signal(readUrlSearchParam('q') ?? '');
+  private readonly searchModel = signal('');
   readonly searchControl = form(this.searchModel);
-  searchKey = signal<string>(this.searchModel());
+  searchKey = signal<string>('');
 
   private filterCounts = signal<Record<string, number | undefined>>({});
 
@@ -234,13 +227,33 @@ export class SearchListDynamicPage implements OnInit {
   private errorHandlerService = inject(ErrorHandlerService);
   protected instancePermissionsStore = inject(InstancePermissionsStore);
   private destroyRef = inject(DestroyRef);
-  private createModal = viewChild<CreateResourceModal>('createModal');
+  private createModal = viewChild<ResourceFormModal>('createModal');
 
   private listSubscription?: Subscription;
   private countsSubscription?: Subscription;
   private isNamespaced = computed(() => isNamespacedResource(this.context()));
 
   constructor() {
+    effect((onCleanup) => {
+      this.context();
+      this.LuigiClient();
+
+      untracked(() => {
+        this.resources.set([]);
+        this.totalItemsCount.set(undefined);
+        this.hasMore.set(false);
+        this.filterCounts.set({});
+        this.restoreStateFromNodeParams();
+        this.list();
+        this.loadFilterCounts();
+      });
+
+      onCleanup(() => {
+        this.listSubscription?.unsubscribe();
+        this.countsSubscription?.unsubscribe();
+      });
+    });
+
     effect(() => {
       const rows = this.resources();
       const rd = this.resourceDefinition();
@@ -260,11 +273,6 @@ export class SearchListDynamicPage implements OnInit {
         instances,
       );
     });
-  }
-
-  ngOnInit(): void {
-    this.list();
-    this.loadFilterCounts();
   }
 
   submitSearch(): void {
@@ -294,6 +302,7 @@ export class SearchListDynamicPage implements OnInit {
           this.list();
           console.debug('Resource created', result);
         },
+        error: (error) => this.errorHandlerService.handleError(error),
       });
   }
 
@@ -304,6 +313,7 @@ export class SearchListDynamicPage implements OnInit {
       this.LuigiClient(),
       event.field,
       event.resource,
+      this.context(),
       (result?: ModalResult) => this.handleModalResult(result),
     );
   }
@@ -329,7 +339,10 @@ export class SearchListDynamicPage implements OnInit {
   }
 
   list(): void {
+    this.listSubscription?.unsubscribe();
+
     if (!this.canDo('list')) {
+      this.loading.set(false);
       this.error.set({
         status: 403,
         title: 'Permission denied',
@@ -338,19 +351,22 @@ export class SearchListDynamicPage implements OnInit {
       return;
     }
 
-    this.listSubscription?.unsubscribe();
+    this.error.set(null);
 
     const page = this.currentPage();
     const limit = this.paginationLimit();
     const filter = this.selectedSearchFilter();
     const q = this.searchKey().trim();
 
-    addSearchParams({
+    const nodeParams = {
       q: q || undefined,
       page: page > 1 ? String(page) : undefined,
       limit: limit !== 20 ? String(limit) : undefined,
       tab: filter ? this.tabSlug(filter) : undefined,
-    });
+    };
+    if (this.shouldUpdateNodeParams(nodeParams)) {
+      this.LuigiClient().addNodeParams(nodeParams, false);
+    }
 
     const context = this.context();
     const resource = this.resourceDefinition()?.entityCollection;
@@ -369,11 +385,14 @@ export class SearchListDynamicPage implements OnInit {
         filters: Object.keys(merged).length ? merged : undefined,
       })
       .pipe(
-        finalize(() => this.loading.set(false)),
+        finalize(() => {
+          if (context === this.context()) this.loading.set(false);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (result) => {
+          if (context !== this.context()) return;
           const total = result.totalCount;
           this.totalItemsCount.set(total);
 
@@ -392,15 +411,22 @@ export class SearchListDynamicPage implements OnInit {
           this.hasMore.set(!!result.nextCursor);
         },
         error: (error: any) => {
+          if (context !== this.context()) return;
           this.error.set({
             status: error.status ?? 400,
-            message: error?.detail ?? error?.message,
+            message: this.readErrorDetail(error),
             title: error.title,
             withRetryButton: true,
           });
-          this.errorHandlerService.handleError(error);
+          console.error(error);
         },
       });
+  }
+
+  private readErrorDetail(error: any): string | undefined {
+    return error instanceof HttpErrorResponse
+      ? error.error?.detail
+      : (error?.detail ?? error?.message);
   }
 
   private loadFilterCounts(): void {
@@ -438,6 +464,7 @@ export class SearchListDynamicPage implements OnInit {
     this.countsSubscription = forkJoin(observables)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((results) => {
+        if (context !== this.context()) return;
         const counts: Record<string, number | undefined> = {};
         for (const r of results) {
           if (r.count !== undefined) {
@@ -477,7 +504,8 @@ export class SearchListDynamicPage implements OnInit {
       throw new Error('Resource definition is not defined');
     }
 
-    if (!resourceDefinition.ui?.detailView) {
+    const resourceURL = resourceDefinition.ui?.listView?.resourceURL;
+    if (!resourceURL && !resourceDefinition.ui?.detailView) {
       return;
     }
 
@@ -491,7 +519,11 @@ export class SearchListDynamicPage implements OnInit {
 
     this.LuigiClient()
       .linkManager()
-      .navigate((resource as any).metadata.name);
+      .navigate(
+        resourceURL
+          ? resolveAllPlaceholders(resourceURL, resource, this.context())
+          : (resource as any).metadata.name,
+      );
   }
 
   canDo(action: string | undefined): boolean {
@@ -506,15 +538,53 @@ export class SearchListDynamicPage implements OnInit {
     );
   }
 
-  private pageFromUrl(): number {
-    const raw = Number(readUrlSearchParam('page'));
-    return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+  private restoreStateFromNodeParams(): void {
+    const params = this.getNodeParams();
+    this.currentPage.set(this.pageFromNodeParams(params.page));
+    this.paginationLimit.set(this.limitFromNodeParams(params.limit));
+    this.searchModel.set(params.q ?? '');
+    this.searchKey.set(params.q ?? '');
+
+    const filters = this.searchFilters();
+    const filter = filters?.find(
+      (candidate) => this.tabSlug(candidate) === params.tab,
+    );
+    this.selectedSearchFilter.set(filter ?? this.defaultSearchFilter(filters));
   }
 
-  private limitFromUrl(): number {
-    const valid = [5, 10, 20, 50, 100];
-    const raw = Number(readUrlSearchParam('limit'));
-    return valid.includes(raw) ? raw : 20;
+  private defaultSearchFilter(
+    filters: FieldFilterDefinition[] | undefined,
+  ): FieldFilterDefinition | undefined {
+    const filter = filters?.find((candidate) => candidate.default);
+    return filter?.property && filter.value !== undefined
+      ? filter
+      : filters?.[0];
+  }
+
+  private shouldUpdateNodeParams(
+    nodeParams: Record<string, string | undefined>,
+  ): boolean {
+    const currentNodeParams = this.getNodeParams();
+    return Object.entries(nodeParams).some(
+      ([key, value]) => currentNodeParams[key] !== value,
+    );
+  }
+
+  private getNodeParams(): Record<string, string | undefined> {
+    return this.LuigiClient().getNodeParams(true) as Record<
+      string,
+      string | undefined
+    >;
+  }
+
+  private pageFromNodeParams(page: string | undefined): number {
+    const value = Number(page);
+    return Number.isInteger(value) && value >= 1 ? value : 1;
+  }
+
+  private limitFromNodeParams(limit: string | undefined): number {
+    const value = Number(limit);
+    return [5, 10, 20, 50, 100].includes(value) ? value : 20;
   }
 
   private generateResourceId(resource: any): string {
@@ -547,13 +617,5 @@ export class SearchListDynamicPage implements OnInit {
     return (
       a.property === b.property && a.value === b.value && a.label === b.label
     );
-  }
-
-  private matchUrlFilter(
-    filters: FieldFilterDefinition[],
-  ): FieldFilterDefinition | undefined {
-    const tab = this.urlSnapshot['tab'];
-    if (!tab) return undefined;
-    return filters.find((f) => this.tabSlug(f) === tab);
   }
 }

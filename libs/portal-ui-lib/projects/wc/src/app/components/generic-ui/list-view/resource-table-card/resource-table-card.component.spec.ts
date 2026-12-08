@@ -40,11 +40,12 @@ describe('ResourceTableCard', () => {
       },
     }) as any;
 
-  const makeLuigiClient = (navSpy = vi.fn()) =>
+  const makeLuigiClient = (navSpy = vi.fn(), addCoreSearchParams = vi.fn()) =>
     (() => ({
       linkManager: () => ({ navigate: navSpy }),
       uxManager: () => ({ showAlert: vi.fn() }),
       getNodeParams: vi.fn(),
+      addCoreSearchParams,
     })) as any;
 
   beforeEach(() => {
@@ -99,6 +100,71 @@ describe('ResourceTableCard', () => {
 
   it('should create component', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each([false, true])(
+    'reports invalid form configuration without an unhandled rejection (edit=%s)',
+    async (editMode) => {
+      (component.context as any).set(
+        makeContext({
+          ui: {
+            listView: { fields: [] },
+            createView: {
+              fields: [
+                { property: 'metadata.name' },
+                { property: 'metadata.name' },
+              ],
+            },
+          },
+        })(),
+      );
+      const closeCreateDialog = vi.fn();
+      const closeEditDialog = vi.fn();
+      (component as any).tableCard = () => ({
+        closeCreateDialog,
+        closeEditDialog,
+      });
+      const config = editMode
+        ? component.config().editResourceFormConfig!({
+            metadata: { name: 'resource' },
+          })
+        : component.config().createResourceFormConfig!;
+      await expect(
+        (config.fields as () => Promise<unknown[]>)(),
+      ).resolves.toEqual([]);
+      expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Duplicate form field: metadata.name',
+        }),
+      );
+      expect(
+        editMode ? closeEditDialog : closeCreateDialog,
+      ).toHaveBeenCalledOnce();
+      expect(component.createFormState().pending).toBe(false);
+      expect(component.editFormState().pending).toBe(false);
+    },
+  );
+
+  it('preserves initial validation in both forms on seed events', () => {
+    component.onCreateFieldChange({
+      fieldProperty: 'metadata.name',
+      value: '',
+      source: 'seed',
+    });
+    component.onEditFieldChange({
+      resource: { metadata: { name: 'resource' } },
+      formChangeEvent: {
+        fieldProperty: 'metadata.name',
+        value: '',
+        source: 'seed',
+      },
+    });
+    expect(component.createFormState().fieldErrors?.['metadata.name']).toBe(
+      'This field is required',
+    );
+    expect(component.editFormState().fieldErrors?.['metadata.name']).toBe(
+      'This field is required',
+    );
   });
 
   it('should fetch resources on init', () => {
@@ -175,35 +241,83 @@ describe('ResourceTableCard', () => {
   describe('Navigation', () => {
     it('should navigate to resource for namespaced resource', () => {
       const navSpy = vi.fn();
-      history.replaceState(null, '', '/?namespace=old&view=list');
+      const addCoreSearchParams = vi.fn();
 
       const newFixture = TestBed.createComponent(ResourceTableCard);
       const newComponent = newFixture.componentInstance;
       newComponent.context = makeContext({ scope: 'Namespaced' });
-      newComponent.LuigiClient = makeLuigiClient(navSpy);
+      newComponent.LuigiClient = makeLuigiClient(navSpy, addCoreSearchParams);
       newFixture.detectChanges();
 
       newComponent.navigateToResource({
         metadata: { name: 'res1', namespace: 'test-namespace' },
       } as any);
 
-      expect(window.location.search).toContain('namespace=test-namespace');
-      expect(window.location.search).toContain('view=list');
+      expect(addCoreSearchParams).toHaveBeenCalledWith(
+        { namespace: 'test-namespace' },
+        false,
+        true,
+      );
+      expect(addCoreSearchParams.mock.invocationCallOrder[0]).toBeLessThan(
+        navSpy.mock.invocationCallOrder[0],
+      );
       expect(navSpy).toHaveBeenCalledWith('res1');
     });
 
     it('should clear namespace param for cluster-scoped resource', () => {
       const navSpy = vi.fn();
-      history.replaceState(null, '', '/?namespace=old&view=list');
-      component.LuigiClient = makeLuigiClient(navSpy);
+      const addCoreSearchParams = vi.fn();
+      component.LuigiClient = makeLuigiClient(navSpy, addCoreSearchParams);
 
       component.navigateToResource({
         metadata: { name: 'res1', namespace: 'test-namespace' },
       } as any);
 
-      expect(window.location.search).not.toContain('namespace=');
-      expect(window.location.search).toContain('view=list');
+      expect(addCoreSearchParams).toHaveBeenCalledWith(
+        { namespace: undefined },
+        false,
+        true,
+      );
+      expect(addCoreSearchParams.mock.invocationCallOrder[0]).toBeLessThan(
+        navSpy.mock.invocationCallOrder[0],
+      );
       expect(navSpy).toHaveBeenCalledWith('res1');
+    });
+
+    it('should navigate using listView.resourceURL with resolved resource placeholders', () => {
+      const navSpy = vi.fn();
+      component.context = makeContext({
+        ui: {
+          listView: {
+            resourceURL:
+              '/workspaces/{resource.accountName}/components/{resource.metadata.name}',
+          },
+        },
+      });
+      component.LuigiClient = makeLuigiClient(navSpy);
+
+      component.navigateToResource({
+        accountName: 'alert-notification-service',
+        metadata: { name: 'alert-notification-service' },
+      } as any);
+
+      expect(navSpy).toHaveBeenCalledWith(
+        '/workspaces/alert-notification-service/components/alert-notification-service',
+      );
+    });
+
+    it('should navigate via resourceURL even when detailView is not defined', () => {
+      const navSpy = vi.fn();
+      component.context = makeContext({
+        ui: {
+          listView: { resourceURL: '/workspaces/{resource.metadata.name}' },
+        },
+      });
+      component.LuigiClient = makeLuigiClient(navSpy);
+
+      component.navigateToResource({ metadata: { name: 'res1' } } as any);
+
+      expect(navSpy).toHaveBeenCalledWith('/workspaces/res1');
     });
 
     it('should not navigate when detailView is not defined', () => {
@@ -453,6 +567,37 @@ describe('ResourceTableCard', () => {
       expect(mockResourceService.create).toHaveBeenCalled();
     });
 
+    it('should pass a create error to the error handler', () => {
+      const error = new Error('create failed');
+      mockResourceService.create = vi
+        .fn()
+        .mockReturnValue(throwError(() => error));
+
+      component.onCreateSubmit({ metadata: { name: 'new' } });
+
+      expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+    });
+
+    it('should pass a dynamic values read error to the error handler', async () => {
+      const error = new Error('list failed');
+      mockResourceService.list.mockReturnValue(throwError(() => error));
+
+      const result = await (component as any).resolveDynamicValuesResult(
+        {
+          dynamicValuesDefinition: {
+            operation: 'v1.Namespaces.items',
+            gqlQuery:
+              'query { v1 { Namespaces { items { metadata { name } } } } }',
+            value: 'metadata.name',
+          },
+        },
+        {},
+      );
+
+      expect(result).toEqual({ kind: 'error', error });
+      expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+    });
+
     it('should reset createFieldErrors after successful create', () => {
       mockResourceService.create = vi
         .fn()
@@ -529,6 +674,139 @@ describe('ResourceTableCard', () => {
       expect(properties).toContain('metadata.namespace');
     });
 
+    describe('namespace for Create on a namespace route', () => {
+      const secretQuery =
+        'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
+
+      const makeCreateComponent = (
+        pathParams?: Record<string, string>,
+        contextOverrides: object = {},
+      ) => {
+        mockResourceService.getNamespace.mockImplementation(
+          (context: any) => context.namespaceId,
+        );
+        mockResourceService.list.mockImplementation(
+          (_operation: string, fieldsOrQuery: any) =>
+            typeof fieldsOrQuery === 'string'
+              ? of([{ metadata: { name: 'llm-credentials' } }])
+              : of({ items: [], resourceVersion: '1' }),
+        );
+        mockResourceService.create = vi.fn().mockReturnValue(of({}));
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          resourceDefinition: {
+            entityCollection: 'ChatUIInstances',
+            entity: 'ChatUIInstance',
+            apiGroup: 'ui_privatellms_msp',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: {
+                fields: [
+                  { property: 'metadata.name', required: true },
+                  {
+                    property: 'spec.credentialsSecretRef.name',
+                    required: true,
+                    dynamicValuesDefinition: {
+                      operation: 'v1.Secrets.items',
+                      gqlQuery: secretQuery,
+                      value: 'metadata.name',
+                      key: 'metadata.name',
+                    },
+                  },
+                ],
+              },
+              listView: { fields: [] },
+            },
+          },
+          ...contextOverrides,
+        }) as any;
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({ navigate: vi.fn() }),
+          uxManager: () => ({ showAlert: vi.fn() }),
+          getNodeParams: vi.fn(),
+          getPathParams: vi.fn(() => pathParams),
+        })) as any;
+        vi.spyOn(newComponent as any, 'tableCard', 'get').mockReturnValue(
+          () => ({ closeCreateDialog: vi.fn() }),
+        );
+        newFixture.detectChanges();
+        return { newComponent };
+      };
+
+      const openCreate = (component: ResourceTableCard) =>
+        (
+          component.config().createResourceFormConfig!.fields as () => Promise<
+            any[]
+          >
+        )();
+
+      const secretQueryCalls = () =>
+        mockResourceService.list.mock.calls.filter(
+          (call) => call[1] === secretQuery,
+        );
+
+      it('keeps the route namespace when the selection is -all-', async () => {
+        const { newComponent } = makeCreateComponent({
+          accountId: 'demo',
+          namespaceId: 'default',
+        });
+
+        const fields = await openCreate(newComponent);
+        newComponent.onCreateSubmit({ metadata: { name: 'chat' } });
+
+        expect(fields.map((f) => f.name)).not.toContain('metadata.namespace');
+        expect(
+          fields.find((f) => f.name === 'spec.credentialsSecretRef.name')
+            ?.values,
+        ).toEqual(['llm-credentials']);
+        expect(secretQueryCalls()).toHaveLength(1);
+        expect(secretQueryCalls()[0][2].namespaceId).toBe('default');
+        expect(
+          (mockResourceService.create as any).mock.calls[0][2].namespaceId,
+        ).toBe('default');
+      });
+
+      it('lets a concrete namespace selection win over the route', async () => {
+        const { newComponent } = makeCreateComponent(
+          { namespaceId: 'default' },
+          { namespaceId: 'team-b' },
+        );
+
+        await openCreate(newComponent);
+        newComponent.onCreateSubmit({ metadata: { name: 'chat' } });
+
+        expect(secretQueryCalls()[0][2].namespaceId).toBe('team-b');
+        expect(
+          (mockResourceService.create as any).mock.calls[0][2].namespaceId,
+        ).toBe('team-b');
+      });
+
+      it('skips a query that requires $namespace when no namespace resolves', async () => {
+        const { newComponent } = makeCreateComponent({ accountId: 'demo' });
+
+        const fields = await openCreate(newComponent);
+
+        expect(secretQueryCalls()).toHaveLength(0);
+        expect(fields.map((f) => f.name)).toContain('metadata.namespace');
+        expect(
+          fields.find((f) => f.name === 'spec.credentialsSecretRef.name')
+            ?.values,
+        ).toBeUndefined();
+      });
+
+      it('keeps the list query on the unresolved selection', () => {
+        makeCreateComponent({ namespaceId: 'default' });
+
+        const listCall = mockResourceService.list.mock.calls.find(
+          (call) => typeof call[1] !== 'string',
+        )!;
+        expect(listCall[2].namespaceId).toBeUndefined();
+      });
+    });
+
     it('should set required error for empty required field', async () => {
       const newFixture = TestBed.createComponent(ResourceTableCard);
       const newComponent = newFixture.componentInstance;
@@ -553,6 +831,737 @@ describe('ResourceTableCard', () => {
       expect(newComponent.createFormState().fieldErrors?.['spec.type']).toBe(
         'This field is required',
       );
+    });
+
+    describe('B5: onFieldChange hook and resolveDynamicValues (formValues-aware)', () => {
+      const depQuery =
+        'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
+
+      const makeDepComponent = (pathParams?: Record<string, string>) => {
+        mockResourceService.getNamespace.mockImplementation(
+          (context: any) => context.namespaceId,
+        );
+        // dynamic-values calls return resources; list calls return ResourceListResult
+        mockResourceService.list.mockImplementation(
+          (_op: string, fieldsOrQuery: any) =>
+            typeof fieldsOrQuery === 'string'
+              ? of([{ metadata: { name: 'secret-a' } }])
+              : of({ items: [], resourceVersion: '1' }),
+        );
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          namespaceId: 'ns-from-context',
+          resourceDefinition: {
+            entityCollection: 'ChatUIInstances',
+            entity: 'ChatUIInstance',
+            apiGroup: 'ui_privatellms_msp',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: {
+                fields: [
+                  { property: 'metadata.name', required: true },
+                  {
+                    property: 'spec.secretRef',
+                    required: true,
+                    dynamicValuesDefinition: {
+                      operation: 'v1.Secrets.items',
+                      gqlQuery: depQuery,
+                      value: 'metadata.name',
+                      key: 'metadata.name',
+                      gqlQueryVariables: {
+                        namespace: '{form.metadata.namespace}',
+                      },
+                    },
+                  },
+                ],
+              },
+              listView: { fields: [] },
+            },
+          },
+        }) as any;
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({ navigate: vi.fn() }),
+          uxManager: () => ({ showAlert: vi.fn() }),
+          getNodeParams: vi.fn(),
+          getPathParams: vi.fn(() => pathParams),
+        })) as any;
+        vi.spyOn(newComponent as any, 'tableCard', 'get').mockReturnValue(
+          () => ({ closeCreateDialog: vi.fn() }),
+        );
+        newFixture.detectChanges();
+        return newComponent;
+      };
+
+      it('namespace field is FIRST in the createFormFields array', () => {
+        mockResourceService.getNamespace.mockReturnValue(undefined);
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          resourceDefinition: {
+            entityCollection: 'clusters',
+            entity: 'Cluster',
+            apiGroup: 'core_k8s_io',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: {
+                fields: [{ property: 'metadata.name' }],
+              },
+              listView: { fields: [] },
+            },
+          },
+        }) as any;
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        const fields = newComponent.createFormFields();
+        expect(fields[0].property).toBe('metadata.namespace');
+      });
+
+      it('resolveDynamicValuesResult injects {form.namespace} into list call variables', async () => {
+        mockResourceService.list.mockClear();
+        mockResourceService.list.mockImplementation((_op: string, q: any) =>
+          typeof q === 'string'
+            ? of([{ metadata: { name: 'secret-a' } }])
+            : of({ items: [], resourceVersion: '1' }),
+        );
+        mockResourceService.getNamespace.mockReturnValue('ns-test');
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          namespaceId: 'ns-test',
+          resourceDefinition: {
+            entityCollection: 'ChatUIInstances',
+            entity: 'ChatUIInstance',
+            apiGroup: 'ui_privatellms_msp',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: { fields: [{ property: 'metadata.name' }] },
+              listView: { fields: [] },
+            },
+          },
+        }) as any;
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({ navigate: vi.fn() }),
+          uxManager: () => ({ showAlert: vi.fn() }),
+          getNodeParams: vi.fn(),
+          getPathParams: vi.fn(() => undefined),
+        })) as any;
+        newFixture.detectChanges();
+
+        const result = await (newComponent as any).resolveDynamicValuesResult(
+          {
+            dynamicValuesDefinition: {
+              operation: 'v1.Secrets.items',
+              gqlQuery: depQuery,
+              value: 'metadata.name',
+              gqlQueryVariables: { namespace: '{form.metadata.namespace}' },
+            },
+          },
+          { 'metadata.namespace': 'injected-ns' },
+        );
+
+        expect(result).toEqual({ kind: 'ready', values: ['secret-a'] });
+        const depQueryCalls = mockResourceService.list.mock.calls.filter(
+          (c) => c[1] === depQuery,
+        );
+        expect(depQueryCalls).toHaveLength(1);
+        expect(depQueryCalls[0][3]).toEqual({
+          variables: {
+            namespace: { type: 'String!', value: 'injected-ns' },
+          },
+        });
+      });
+
+      it('resolveDynamicValuesResult returns blocked for a query with unresolved {form.*} namespace placeholder', async () => {
+        mockResourceService.list.mockClear();
+        mockResourceService.getNamespace.mockReturnValue(undefined);
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          resourceDefinition: {
+            entityCollection: 'ChatUIInstances',
+            entity: 'ChatUIInstance',
+            apiGroup: 'ui_privatellms_msp',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: { fields: [{ property: 'metadata.name' }] },
+              listView: { fields: [] },
+            },
+          },
+        }) as any;
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({ navigate: vi.fn() }),
+          uxManager: () => ({ showAlert: vi.fn() }),
+          getNodeParams: vi.fn(),
+          getPathParams: vi.fn(() => undefined),
+        })) as any;
+        newFixture.detectChanges();
+
+        const result = await (newComponent as any).resolveDynamicValuesResult(
+          {
+            dynamicValuesDefinition: {
+              operation: 'v1.Secrets.items',
+              gqlQuery: depQuery,
+              value: 'metadata.name',
+              gqlQueryVariables: { namespace: '{form.metadata.namespace}' },
+            },
+          },
+          {},
+        );
+
+        expect(result).toEqual({ kind: 'blocked' });
+        expect(
+          mockResourceService.list.mock.calls.filter((c) => c[1] === depQuery),
+        ).toHaveLength(0);
+      });
+
+      it('parent trigger field gets validation:onChange set in the fields thunk', async () => {
+        // Use a namespaced context with NO resolved namespace so the synthetic
+        // namespace field is added to createFormFields and becomes a trigger.
+        mockResourceService.getNamespace.mockReturnValue(undefined);
+        mockResourceService.list.mockImplementation((_op: string, q: any) =>
+          typeof q === 'string'
+            ? of([{ metadata: { name: 'secret-a' } }])
+            : of({ items: [], resourceVersion: '1' }),
+        );
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = signal({
+          resourceDefinition: {
+            entityCollection: 'ChatUIInstances',
+            entity: 'ChatUIInstance',
+            apiGroup: 'ui_privatellms_msp',
+            version: 'v1alpha1',
+            scope: 'Namespaced',
+            ui: {
+              createView: {
+                fields: [
+                  { property: 'metadata.name', required: true },
+                  {
+                    property: 'spec.secretRef',
+                    required: true,
+                    dynamicValuesDefinition: {
+                      operation: 'v1.Secrets.items',
+                      gqlQuery: depQuery,
+                      value: 'metadata.name',
+                      key: 'metadata.name',
+                      gqlQueryVariables: {
+                        namespace: '{form.metadata.namespace}',
+                      },
+                    },
+                  },
+                ],
+              },
+              listView: { fields: [] },
+            },
+          },
+        }) as any;
+        newComponent.LuigiClient = (() => ({
+          linkManager: () => ({ navigate: vi.fn() }),
+          uxManager: () => ({ showAlert: vi.fn() }),
+          getNodeParams: vi.fn(),
+          getPathParams: vi.fn(() => undefined),
+        })) as any;
+        newFixture.detectChanges();
+
+        const formConfig = newComponent.config().createResourceFormConfig!;
+        const fields = await (formConfig.fields as () => Promise<any[]>)();
+
+        // metadata.namespace is a parent trigger (spec.secretRef references it)
+        const nsField = fields.find((f) => f.name === 'metadata.namespace');
+        expect(nsField?.validation).toBe('onChange');
+      });
+    });
+  });
+
+  describe('Edit resource', () => {
+    it.each(['', null, undefined, 'replacement'])(
+      'omits empty write-only values before updating (%s)',
+      (password) => {
+        (component.context as any).set(
+          makeContext({
+            ui: {
+              listView: { fields: [] },
+              createView: {
+                fields: [
+                  {
+                    property: 'spec.password',
+                    inputType: 'Password',
+                    writeOnly: true,
+                  },
+                  { property: 'spec.description' },
+                ],
+              },
+            },
+          })(),
+        );
+        const closeEditDialog = vi.fn();
+        (component as any).tableCard = () => ({ closeEditDialog });
+        mockResourceService.update.mockReturnValue(
+          of({ metadata: { name: 'resource' } }),
+        );
+        const value = {
+          metadata: { name: 'resource' },
+          spec: { password, description: '' },
+        };
+        component.onEditSubmit({
+          resource: { metadata: { name: 'resource' } },
+          value,
+        });
+        expect(mockResourceService.update).toHaveBeenCalledWith(
+          {
+            metadata: { name: 'resource' },
+            spec: { description: '', ...(password && { password }) },
+          },
+          expect.anything(),
+          component.context(),
+        );
+        expect(value.spec.password).toBe(password);
+        expect(closeEditDialog).toHaveBeenCalledOnce();
+      },
+    );
+
+    const makeEditContext = (overrides: object = {}) =>
+      signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          ui: {
+            createView: {
+              fields: [
+                { property: 'metadata.name', label: 'Name', required: true },
+              ],
+            },
+            listView: { fields: [] },
+          },
+          ...overrides,
+        },
+      }) as any;
+
+    it('should include editResourceFormConfig when createView fields exist and canDo("update") is true', () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = makeEditContext();
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+
+      expect(newComponent.config().editResourceFormConfig).toBeDefined();
+    });
+
+    it('editResourceFormConfig returns a config when called with a resource', async () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = makeEditContext();
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+
+      const resource = { metadata: { name: 'test' } } as any;
+      const editConfig =
+        newComponent.config().editResourceFormConfig!(resource);
+      expect(editConfig).toBeDefined();
+      expect(typeof editConfig.fields).toBe('function');
+
+      const resolved = await (editConfig.fields as () => Promise<any[]>)();
+      expect(resolved[0].name).toBe('metadata.name');
+      expect(resolved[0].label).toBe('Name');
+      expect(resolved[0].required).toBe(true);
+    });
+
+    it('should NOT include editResourceFormConfig when canDo("update") is denied', () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        portalPermissions: { clusters: ['get', 'create'] }, // no 'update'
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          permissionsDefinition: {
+            group: 'core.k8s.io',
+            resource: 'clusters',
+            entityActions: ['get'],
+            resourceActions: ['create'],
+            entityContextKey: 'entityName',
+          },
+          ui: {
+            createView: { fields: [{ property: 'metadata.name' }] },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+
+      expect(newComponent.config().editResourceFormConfig).toBeUndefined();
+    });
+
+    it('should NOT include editResourceFormConfig when no createView fields', () => {
+      // context from beforeEach has no createView fields
+      expect(component.config().editResourceFormConfig).toBeUndefined();
+    });
+
+    it('editResourceFormConfig fields thunk sets validation:onChange on parent trigger fields', async () => {
+      const depQuery =
+        'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
+      mockResourceService.getNamespace.mockReturnValue(undefined);
+      mockResourceService.list.mockImplementation((_op: string, q: any) =>
+        typeof q === 'string'
+          ? of([{ metadata: { name: 'secret-a' } }])
+          : of({ items: [], resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'ChatUIInstances',
+          entity: 'ChatUIInstance',
+          apiGroup: 'ui_privatellms_msp',
+          version: 'v1alpha1',
+          scope: 'Namespaced',
+          ui: {
+            createView: {
+              fields: [
+                { property: 'metadata.name', required: true },
+                {
+                  property: 'spec.secretRef',
+                  required: true,
+                  dynamicValuesDefinition: {
+                    operation: 'v1.Secrets.items',
+                    gqlQuery: depQuery,
+                    value: 'metadata.name',
+                    key: 'metadata.name',
+                    gqlQueryVariables: {
+                      namespace: '{form.metadata.namespace}',
+                    },
+                  },
+                },
+              ],
+            },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({ navigate: vi.fn() }),
+        uxManager: () => ({ showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getPathParams: vi.fn(() => undefined),
+      })) as any;
+      newFixture.detectChanges();
+
+      const resource = { metadata: { name: 'test' } } as any;
+      const editConfig =
+        newComponent.config().editResourceFormConfig!(resource);
+      const fields = await (editConfig.fields as () => Promise<any[]>)();
+
+      // metadata.namespace is a parent trigger (spec.secretRef references it)
+      const nsField = fields.find((f: any) => f.name === 'metadata.namespace');
+      expect(nsField?.validation).toBe('onChange');
+    });
+
+    it('editResourceFormConfig fields thunk resolves dependent values against the prefilled parent (initial edit-open resolve)', async () => {
+      // Regression test for the edit-open empty-options bug: BEFORE this fix,
+      // the edit thunk passed `{}` as formValues to resolveDynamicValues, so
+      // dependent fields saw an unresolved `{form.metadata.namespace}` and
+      // their resolver returned [] (or no call at all). AFTER this fix, the
+      // thunk uses `buildInitialValues(createFormFields(), resource)` as the
+      // parent-value map — so the dependent's values are resolved against the
+      // prefilled parent before the dialog ever mounts.
+      const depQuery =
+        'query ($namespace: String!) { v1 { Secrets(namespace: $namespace) { items { metadata { name } } } } }';
+      mockResourceService.getNamespace.mockReturnValue(undefined);
+      mockResourceService.list.mockImplementation((_op: string, q: any) =>
+        typeof q === 'string'
+          ? of([{ metadata: { name: 'secret-for-ns-a' } }])
+          : of({ items: [], resourceVersion: '1' }),
+      );
+
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'ChatUIInstances',
+          entity: 'ChatUIInstance',
+          apiGroup: 'ui_privatellms_msp',
+          version: 'v1alpha1',
+          scope: 'Namespaced',
+          ui: {
+            createView: {
+              fields: [
+                { property: 'metadata.name', required: true },
+                {
+                  property: 'spec.secretRef',
+                  required: true,
+                  dynamicValuesDefinition: {
+                    operation: 'v1.Secrets.items',
+                    gqlQuery: depQuery,
+                    value: 'metadata.name',
+                    key: 'metadata.name',
+                    gqlQueryVariables: {
+                      namespace: '{form.metadata.namespace}',
+                    },
+                  },
+                },
+              ],
+            },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+      newComponent.LuigiClient = (() => ({
+        linkManager: () => ({ navigate: vi.fn() }),
+        uxManager: () => ({ showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getPathParams: vi.fn(() => undefined),
+      })) as any;
+      newFixture.detectChanges();
+
+      // Resource with a prefilled namespace. The edit thunk MUST pass this
+      // namespace to resolveDynamicValues so the dependent's options list is
+      // populated before the user interacts.
+      const resource = {
+        metadata: { name: 'edited', namespace: 'ns-a' },
+        spec: { secretRef: 'secret-for-ns-a' },
+      } as any;
+      const editConfig =
+        newComponent.config().editResourceFormConfig!(resource);
+      const fields = await (editConfig.fields as () => Promise<any[]>)();
+
+      const dep = fields.find((f: any) => f.name === 'spec.secretRef');
+      expect(dep?.values).toEqual(['secret-for-ns-a']);
+
+      // And the resolver was actually called with the resolved namespace,
+      // confirming parentValues flowed through.
+      const secretCalls = mockResourceService.list.mock.calls.filter(
+        (c) => c[0] === 'v1.Secrets.items',
+      );
+      expect(secretCalls.length).toBeGreaterThan(0);
+      expect(secretCalls[0][3]).toEqual({
+        variables: { namespace: { type: 'String!', value: 'ns-a' } },
+      });
+    });
+
+    it('keeps metadata.namespace immutable while an editable parent refreshes its dependent', async () => {
+      const query =
+        'query ($namespace: String!) { Secrets(namespace: $namespace) { items { metadata { name } } } }';
+      mockResourceService.getNamespace.mockReturnValue('prod');
+      mockResourceService.list.mockImplementation(
+        (_op: string, fieldsOrQuery: unknown) =>
+          typeof fieldsOrQuery === 'string'
+            ? of([{ metadata: { name: 'db-password' } }])
+            : of({ items: [], resourceVersion: '1' }),
+      );
+
+      const localFixture = TestBed.createComponent(ResourceTableCard);
+      const local = localFixture.componentInstance;
+      local.context = signal({
+        resourceDefinition: {
+          entityCollection: 'Resources',
+          entity: 'Resource',
+          apiGroup: 'example.io',
+          version: 'v1',
+          scope: 'Namespaced',
+          ui: {
+            listView: { fields: [] },
+            createView: {
+              fields: [
+                { property: 'metadata.namespace' },
+                { property: 'spec.targetNamespace' },
+                {
+                  property: 'spec.secretRef.name',
+                  required: true,
+                  dynamicValuesDefinition: {
+                    operation: 'Secrets.items',
+                    gqlQuery: query,
+                    key: 'metadata.name',
+                    value: 'metadata.name',
+                    gqlQueryVariables: {
+                      namespace: '{form.spec.targetNamespace}',
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }) as any;
+      local.LuigiClient = makeLuigiClient();
+      const applyPatch = vi.fn();
+      (local as any).tableCard = () => ({ applyEditFormPatch: applyPatch });
+      localFixture.detectChanges();
+
+      const resource = {
+        metadata: { namespace: 'prod' },
+        spec: { targetNamespace: 'prod', secretRef: { name: 'db-password' } },
+      } as any;
+      const config = local.config().editResourceFormConfig!(resource);
+      const fields = await (config.fields as () => Promise<any[]>)();
+      expect(
+        fields.find((field) => field.name === 'metadata.namespace')?.disabled,
+      ).toBe(true);
+      expect(
+        fields.find((field) => field.name === 'spec.targetNamespace')?.disabled,
+      ).toBe(false);
+      expect(
+        fields.find((field) => field.name === 'spec.secretRef.name')?.values,
+      ).toEqual(['db-password']);
+
+      mockResourceService.list.mockClear();
+      local.onEditFieldChange({
+        resource,
+        formChangeEvent: {
+          fieldProperty: 'spec.targetNamespace',
+          value: 'staging',
+          source: 'user',
+          formValues: {
+            'metadata.namespace': 'prod',
+            'spec.targetNamespace': 'staging',
+            'spec.secretRef.name': 'db-password',
+          },
+        },
+      });
+      expect(applyPatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          values: { 'spec.secretRef.name': '' },
+        }),
+      );
+      expect(local.editFormState().pending).toBe(true);
+      expect(
+        local.editFormState().fieldErrors?.['spec.secretRef.name'],
+      ).toBeNull();
+
+      await vi.waitFor(() =>
+        expect(applyPatch).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            fieldUpdates: {
+              'spec.secretRef.name': { values: ['db-password'] },
+            },
+          }),
+        ),
+      );
+      expect(local.editFormState().pending).toBe(true);
+      local.onEditFieldChange({
+        resource,
+        formChangeEvent: {
+          fieldProperty: 'spec.secretRef.name',
+          value: '',
+          source: 'seed',
+        },
+      });
+      expect(
+        local.editFormState().fieldErrors?.['spec.secretRef.name'],
+      ).toBeNull();
+      expect(local.editFormState().pending).toBe(true);
+      local.onEditFieldChange({
+        resource,
+        formChangeEvent: {
+          fieldProperty: 'spec.secretRef.name',
+          value: 'new-secret',
+          source: 'user',
+        },
+      });
+      expect(local.editFormState().pending).toBe(false);
+      expect(mockResourceService.list).toHaveBeenCalledWith(
+        'Secrets.items',
+        query,
+        expect.anything(),
+        { variables: { namespace: { type: 'String!', value: 'staging' } } },
+      );
+    });
+
+    it('onEditSubmit calls resourceService.update and closes the edit dialog', () => {
+      const closeEditDialog = vi.fn();
+      mockResourceService.update = vi
+        .fn()
+        .mockReturnValue(of({ metadata: { name: 'updated' } }));
+      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+        closeEditDialog,
+      }));
+
+      component.onEditSubmit({
+        resource: { metadata: { name: 'existing' } } as any,
+        value: { metadata: { name: 'updated' } } as any,
+      });
+
+      expect(mockResourceService.update).toHaveBeenCalled();
+      expect(closeEditDialog).toHaveBeenCalled();
+    });
+
+    it('onEditSubmit clears editFieldErrors on success', () => {
+      mockResourceService.update = vi
+        .fn()
+        .mockReturnValue(of({ metadata: { name: 'updated' } }));
+      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+        closeEditDialog: vi.fn(),
+      }));
+
+      (component as any).editFieldErrors.set({ 'metadata.name': 'Some error' });
+
+      component.onEditSubmit({
+        resource: { metadata: { name: 'existing' } } as any,
+        value: { metadata: { name: 'updated' } } as any,
+      });
+
+      expect(component.editFormState().fieldErrors).toEqual({});
+    });
+
+    it('onEditSubmit passes an update error to the error handler', () => {
+      const error = new Error('update failed');
+      mockResourceService.update = vi
+        .fn()
+        .mockReturnValue(throwError(() => error));
+
+      component.onEditSubmit({
+        resource: { metadata: { name: 'existing' } } as any,
+        value: { metadata: { name: 'bad' } } as any,
+      });
+
+      expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+    });
+
+    it('onEditFieldChange validates metadata.name with k8s name regex via wrapper shape', async () => {
+      await component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } } as any,
+        formChangeEvent: {
+          fieldProperty: 'metadata.name',
+          value: 'Invalid Name!!',
+        },
+      });
+      expect(
+        component.editFormState().fieldErrors?.['metadata.name'],
+      ).toBeTruthy();
+    });
+
+    it('onEditFieldChange clears error for valid metadata.name', async () => {
+      await component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } } as any,
+        formChangeEvent: {
+          fieldProperty: 'metadata.name',
+          value: 'Invalid Name!!',
+        },
+      });
+      await component.onEditFieldChange({
+        resource: { metadata: { name: 'existing' } } as any,
+        formChangeEvent: {
+          fieldProperty: 'metadata.name',
+          value: 'valid-name',
+        },
+      });
+      expect(
+        component.editFormState().fieldErrors?.['metadata.name'],
+      ).toBeFalsy();
     });
   });
 
@@ -801,10 +1810,10 @@ describe('ResourceTableCard', () => {
         expect(res1?.spec?.version).toBe('v2');
       });
 
-      it('should handle error and call error handler service', () => {
+      it('should keep the code of a failed list as the read error', () => {
         const error = new Error('Forbidden');
         mockResourceService.list.mockReturnValue(throwError(() => error));
-        mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
+        mockErrorHandlerService.errorCode.mockReturnValue(403);
 
         const newFixture = TestBed.createComponent(ResourceTableCard);
         const newComponent = newFixture.componentInstance;
@@ -812,8 +1821,12 @@ describe('ResourceTableCard', () => {
         newComponent.LuigiClient = makeLuigiClient();
         newFixture.detectChanges();
 
-        expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
-        expect((newComponent as any).listError()).toBeNull();
+        expect(mockErrorHandlerService.errorCode).toHaveBeenCalledWith(error);
+        expect((newComponent as any).listError()).toEqual({
+          status: 403,
+          message: 'Forbidden',
+          withRetryButton: true,
+        });
       });
 
       it('should set remainingItemCount to 0 when not provided in response', () => {
@@ -875,6 +1888,60 @@ describe('ResourceTableCard', () => {
         table.detectChanges();
         return { table, context, card: table.componentInstance };
       }
+
+      describe('reporting read failures to the list view', () => {
+        it('reports a failed list with its code and clears it after a successful retry', () => {
+          mockResourceService.list.mockClear();
+          const initial = new Subject<ResourceListResult>();
+          mockResourceService.list
+            .mockReturnValueOnce(initial)
+            .mockReturnValueOnce(of({ items: [], resourceVersion: '2' }));
+          mockErrorHandlerService.errorCode.mockReturnValue(404);
+          const readFailureChange = vi.fn();
+          const table = TestBed.createComponent(ResourceTableCard);
+          table.componentRef.setInput('context', makeContext()());
+          table.componentRef.setInput('LuigiClient', makeLuigiClient()());
+          table.componentRef.setInput('readFailureChange', readFailureChange);
+          table.detectChanges();
+          expect(readFailureChange).toHaveBeenLastCalledWith(null);
+
+          initial.error(new Error('Not found'));
+          table.detectChanges();
+
+          const failure = readFailureChange.mock.lastCall?.[0];
+          expect(failure.code).toBe(404);
+
+          failure.retry();
+          table.detectChanges();
+
+          expect(mockResourceService.list).toHaveBeenCalledTimes(2);
+          expect(readFailureChange).toHaveBeenLastCalledWith(null);
+        });
+
+        it('reports a failed watch with its code', () => {
+          mockResourceService.list.mockClear();
+          mockResourceService.resourceChangeSubscription.mockClear();
+          const watch = new Subject<ResourceSubscriptionResult | undefined>();
+          mockResourceService.list.mockReturnValueOnce(
+            of({ items: [], resourceVersion: '1' }),
+          );
+          mockResourceService.resourceChangeSubscription.mockReturnValueOnce(
+            watch,
+          );
+          mockErrorHandlerService.errorCode.mockReturnValue(403);
+          const readFailureChange = vi.fn();
+          const table = TestBed.createComponent(ResourceTableCard);
+          table.componentRef.setInput('context', makeContext()());
+          table.componentRef.setInput('LuigiClient', makeLuigiClient()());
+          table.componentRef.setInput('readFailureChange', readFailureChange);
+          table.detectChanges();
+
+          watch.error(new Error('Forbidden'));
+          table.detectChanges();
+
+          expect(readFailureChange.mock.lastCall?.[0].code).toBe(403);
+        });
+      });
 
       it('shows a retryable initial failure and replaces rows with the successful retry', () => {
         const initial = new Subject<ResourceListResult>();
@@ -971,7 +2038,7 @@ describe('ResourceTableCard', () => {
           { pagination: { continue: undefined, limit: 5 } },
         ]);
         oldRead.error(new Error('Forbidden'));
-        expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+        expect(mockErrorHandlerService.errorCode).not.toHaveBeenCalled();
         expect(card.loading()).toBe(true);
         expect((card as any).listError()).toBeNull();
         currentRead.next({
@@ -1043,7 +2110,6 @@ describe('ResourceTableCard', () => {
           mockResourceService.resourceChangeSubscription.mockReturnValue(
             oldRequest,
           );
-          mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
           const showAlert = vi.fn();
           const { table, card, context } = createReactiveTable(showAlert);
 
@@ -1052,7 +2118,7 @@ describe('ResourceTableCard', () => {
             kcpPath: 'root:orgs:example:second',
           });
           oldRequest.error(new Error('Forbidden'));
-          expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+          expect(mockErrorHandlerService.errorCode).not.toHaveBeenCalled();
           expect(showAlert).not.toHaveBeenCalled();
           expect((card as any).listError()).toBeNull();
 
@@ -1132,16 +2198,16 @@ describe('ResourceTableCard', () => {
         mockResourceService.resourceChangeSubscription.mockReturnValueOnce(
           watch,
         );
-        mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
+        mockErrorHandlerService.errorCode.mockReturnValue(403);
         const { card } = createReactiveTable();
         const error = new Error('Forbidden');
         watch.error(error);
 
-        expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
-        expect((card as any).watchError()).toBeNull();
+        expect(mockErrorHandlerService.errorCode).toHaveBeenCalledWith(error);
+        expect((card as any).watchError().status).toBe(403);
         expect((card as any).listError()).toBeNull();
         card.retryList();
-        expect(mockResourceService.list).toHaveBeenCalledTimes(1);
+        expect(mockResourceService.list).toHaveBeenCalledTimes(2);
       });
 
       it('cancels the active retry when the component is destroyed', () => {
@@ -1180,6 +2246,31 @@ describe('ResourceTableCard', () => {
         expect(newComponent.columns().length).toBe(2);
       });
     });
+  });
+
+  it('passes listView responsive settings into the table card and defaults to Scroll', () => {
+    expect(component.config().tableConfig.overflowMode).toBe('Scroll');
+    const newFixture = TestBed.createComponent(ResourceTableCard);
+    const newComponent = newFixture.componentInstance;
+    const fields = [
+      {
+        property: 'metadata.name',
+        columnSettings: {
+          width: '30%',
+          minWidth: '12rem',
+          importance: 10,
+          popinText: 'Name',
+          popinHidden: false,
+        },
+      },
+    ];
+    newComponent.context = makeContext({
+      ui: { listView: { overflowMode: 'Popin', fields } },
+    });
+    newComponent.LuigiClient = makeLuigiClient();
+    newFixture.detectChanges();
+    expect(newComponent.config().tableConfig.overflowMode).toBe('Popin');
+    expect(newComponent.config().tableConfig.fields).toEqual(fields);
   });
 
   describe('Permissions', () => {

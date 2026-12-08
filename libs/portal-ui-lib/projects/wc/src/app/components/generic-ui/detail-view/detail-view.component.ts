@@ -1,8 +1,11 @@
-import { downloadFile } from '../../../utils/download-file';
-import { executeButtonAction } from '../../../utils/field-definition.utils';
-import { processGroupFields } from '../../../utils/proccess-fields';
-import { CreateResourceModal } from '../create-resource-modal/create-resource-modal.component';
-import { DeleteResourceModal } from '../delete-resource-confirmation-modal/delete-resource-modal.component';
+import {
+  downloadFile,
+  executeButtonAction,
+  processGroupFields,
+  withRouteNamespace,
+} from '../../../utils';
+import { ErrorState } from '../../error/error-state.component';
+import { ResourceFormModal } from '../resource-form-modal/resource-form-modal.component';
 import { ResourceLogo } from '../resource-logo/resource-logo.component';
 import { AVAILABLE_CARDS, CARDS, SECTIONS } from './cards';
 import { DashboardConfigService } from './dashboard-config.service';
@@ -20,24 +23,28 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { IllustratedMessage } from '@fundamental-ngx/ui5-webcomponents-fiori/illustrated-message';
 import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
 import { Label } from '@fundamental-ngx/ui5-webcomponents/label';
+import { Option } from '@fundamental-ngx/ui5-webcomponents/option';
+import { Select } from '@fundamental-ngx/ui5-webcomponents/select';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
   ButtonSettings,
   CardConfig,
   Dashboard,
+  DeleteConfirmationDialog,
+  DeleteResourceConfirmationConfig,
   EN_DEFAULTS,
   ResourceField,
   SectionConfig,
 } from '@openmfp/ngx';
+import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
-  ALL_NAMESPACE,
   DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION,
   PlatformMeshFieldDefinition,
   Resource,
@@ -47,37 +54,42 @@ import {
   ErrorHandlerService,
   GatewayService,
   KubeconfigSecretService,
+  NamespaceService,
   ResourceNodeContext,
   ResourceRequestParams,
   ResourceService,
   isDownloadKubeconfigButtonSettings,
 } from '@platform-mesh/portal-ui-lib/services';
 import {
-  generateGraphQLFields,
   generateGraphQLReadFields,
   getResourceValueByJsonPath,
   isNamespacedResource,
   permissionKey,
 } from '@platform-mesh/portal-ui-lib/utils';
-import '@ui5/webcomponents-fiori/dist/illustrations/NoEntries.js';
-import '@ui5/webcomponents-fiori/dist/illustrations/UnableToLoad.js';
+import { UI5CustomEvent } from '@ui5/webcomponents-base';
+import _Select from '@ui5/webcomponents/dist/Select.js';
 import { Subject, Subscription, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 
-type ResourceReadState =
-  'loading' | 'ready' | 'error' | 'not-found' | 'redirecting';
+type ResourceReadState = 'loading' | 'ready' | 'error';
+
+const SESSION_EXPIRED_ERROR_CODE = 401;
+const RESOURCE_NOT_FOUND_ERROR_CODE = 404;
+const RESOURCE_PENDING_DELETION_ERROR_CODE = 422;
 
 @Component({
   selector: 'pm-detail-view',
   standalone: true,
   imports: [
     NgTemplateOutlet,
-    IllustratedMessage,
+    ErrorState,
     Button,
     Label,
+    Option,
+    Select,
     ResourceField,
-    CreateResourceModal,
-    DeleteResourceModal,
+    ResourceFormModal,
+    DeleteConfirmationDialog,
     ResourceLogo,
     Dashboard,
   ],
@@ -93,6 +105,8 @@ export class DetailView {
   private kubeconfigSecretService = inject(KubeconfigSecretService);
   private errorHandlerService = inject(ErrorHandlerService);
   private dashboardConfigService = inject(DashboardConfigService);
+  private luigiCoreService = inject(LuigiCoreService);
+  private namespaceService = inject(NamespaceService);
   private destroyRef = inject(DestroyRef);
   private resourceReadGeneration = 0;
   private resourceReadSubscription?: Subscription;
@@ -100,10 +114,37 @@ export class DetailView {
     undefined,
   );
   private readonly readState = signal<ResourceReadState>('loading');
+  protected readonly readErrorCode = signal(0);
+  protected readonly canRetryRead = computed(
+    () => this.readErrorCode() !== RESOURCE_PENDING_DELETION_ERROR_CODE,
+  );
+  protected readonly namespaceRequired = signal(false);
+  protected readonly showNamespaceSelection = computed(
+    () =>
+      this.namespaceRequired() &&
+      this.readErrorCode() !== SESSION_EXPIRED_ERROR_CODE,
+  );
+  protected readonly selectedNamespace = signal<string | undefined>(undefined);
+  protected readonly namespaces = linkedSignal(
+    () => this.context().namespaces ?? [],
+  );
   private readonly cancelKubeconfigRead = new Subject<void>();
   protected readonly getResourceValueByJsonPath = getResourceValueByJsonPath;
-  private createModal = viewChild<CreateResourceModal>('createModal');
-  private deleteModal = viewChild<DeleteResourceModal>('deleteModal');
+  private createModal = viewChild<ResourceFormModal>('createModal');
+  protected deleteDialogOpen = signal(false);
+  protected deleteConfig = computed<DeleteResourceConfirmationConfig>(() => {
+    const name = this.resourceId()?.toLowerCase() ?? '';
+    return {
+      title: `Delete ${name}`,
+      message: `<p>Are you sure you want to delete ${this.resourceDefinition()?.entity} <b>${name}</b>?</p>
+        <p class="dialog__message--critical">This action <b>cannot</b> be undone.</p>
+        <p>Please type <b>${name}</b> to confirm:</p>`,
+      confirmationText: name,
+      confirmationPlaceholder: 'Type name',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+    };
+  });
 
   LuigiClient = input.required<LuigiClient>();
   context = input.required<ResourceNodeContext>();
@@ -120,18 +161,11 @@ export class DetailView {
   // from the route's namespaceId path param.
   protected effectiveContext = computed<ResourceNodeContext>(() => {
     const context = this.context();
-    if (
-      !isNamespacedResource(context) ||
-      this.resourceService.getNamespace(context)
-    ) {
-      return context;
-    }
-    const routeNamespace = (
-      this.LuigiClient().getPathParams?.() as Record<string, string> | undefined
-    )?.namespaceId;
-    return routeNamespace && routeNamespace !== ALL_NAMESPACE
-      ? { ...context, namespaceId: routeNamespace }
-      : context;
+    return withRouteNamespace(
+      context,
+      this.resourceService.getNamespace(context),
+      this.LuigiClient().getPathParams?.(),
+    );
   });
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
@@ -318,7 +352,7 @@ export class DetailView {
         if (resource) this.openEditResourceModal(event);
         break;
       case 'delete':
-        if (resource) this.openDeleteResourceModal(event, resource);
+        if (resource) this.openDeleteResourceModal(event);
         break;
       default:
         this.executeConfiguredAction(action, resource);
@@ -349,20 +383,9 @@ export class DetailView {
    * changes (sidebar/breadcrumb navigation, top nav, etc.) trigger Luigi's
    * own "unsaved changes" prompt. Bound from the template via
    * `(unsavedChangesChange)`.
-   *
-   * TODO: replace the postMessage hack with
-   *   this.LuigiClient().uxManager().setDirtyStatus(dirty)
-   * once the bundled Luigi client exposes setDirtyStatus. The hack matches
-   * the message contract Luigi already listens for internally.
    */
   protected setLuigiPageDirty(dirty: boolean): void {
-    window.postMessage(
-      {
-        msg: 'luigi.set-page-dirty',
-        dirty,
-      },
-      '*',
-    );
+    this.LuigiClient().uxManager().setDirtyStatus(dirty);
   }
 
   private readResource() {
@@ -381,6 +404,10 @@ export class DetailView {
     this.resource.set(undefined);
     this.readContext.set(context);
     this.readState.set('loading');
+    this.namespaceRequired.set(
+      this.isNamespaced() && !this.resourceService.getNamespace(context),
+    );
+    this.selectedNamespace.set(undefined);
     const resourceDefinition = this.getResourceDefinition();
     const fields = this.getDetailViewQueryFields();
 
@@ -408,36 +435,67 @@ export class DetailView {
         next: (result) => {
           if (!isCurrentRead()) return;
           if (result?.metadata?.deletionTimestamp) {
-            this.readState.set('redirecting');
-            this.errorHandlerService.handleResourcePendingDeletion(result);
+            this.showReadError(RESOURCE_PENDING_DELETION_ERROR_CODE);
             return;
           }
           this.resource.set(result ?? undefined);
-          this.readState.set(result ? 'ready' : 'not-found');
+          if (result) {
+            this.readState.set('ready');
+          } else {
+            this.showReadError(RESOURCE_NOT_FOUND_ERROR_CODE);
+          }
         },
         error: (error) => {
           if (!isCurrentRead()) return;
-          if (this.errorHandlerService.isUnauthorizedAccess(error)) {
-            this.readState.set('redirecting');
-            this.errorHandlerService.handleError(error);
-          } else {
-            this.readState.set('error');
+          const code = this.errorHandlerService.errorCode(error);
+          if (!this.errorHandlerService.navigateToErrorPageIfForbidden(code)) {
+            this.showReadError(code);
           }
         },
         complete: () => {
           if (isCurrentRead() && untracked(this.readState) === 'loading') {
-            this.readState.set('not-found');
+            this.showReadError(RESOURCE_NOT_FOUND_ERROR_CODE);
           }
         },
       });
     return this.resourceReadSubscription;
   }
 
+  private showReadError(code: number) {
+    this.readErrorCode.set(code);
+    this.readState.set('error');
+  }
+
   retryRead() {
-    const state = untracked(this.viewState);
-    if (state === 'error' || state === 'not-found') {
-      this.readResource();
+    if (untracked(this.viewState) !== 'error') {
+      return;
     }
+
+    if (!untracked(this.namespaceRequired)) {
+      this.readResource();
+      return;
+    }
+
+    if (untracked(this.selectedNamespace)) {
+      this.luigiCoreService.configChanged();
+    }
+  }
+
+  protected refreshNamespaces() {
+    this.namespaceService.list(this.effectiveContext()).subscribe({
+      next: (namespaces) => this.namespaces.set(namespaces),
+      error: (error) =>
+        this.errorHandlerService.handleError(
+          error,
+          'Failed to read namespaces.',
+        ),
+    });
+  }
+
+  protected selectNamespace(event: UI5CustomEvent<_Select, 'change'>) {
+    const namespace = event.detail.selectedOption.value || undefined;
+    this.selectedNamespace.set(namespace);
+    this.LuigiClient().addCoreSearchParams({ namespace }, false, true);
   }
 
   navigateToParent() {
@@ -459,13 +517,9 @@ export class DetailView {
       .navigate('/');
   }
 
-  openDeleteResourceModal(event: MouseEvent, resource: Resource) {
+  openDeleteResourceModal(event: MouseEvent) {
     event.stopPropagation?.();
-    const resourceToDelete: Resource = {
-      ...resource,
-      metadata: { name: this.getResourceId() },
-    };
-    this.deleteModal()?.open(resourceToDelete);
+    this.deleteDialogOpen.set(true);
   }
 
   openEditResourceModal(event: MouseEvent) {
@@ -509,25 +563,23 @@ export class DetailView {
       )
       .subscribe({
         next: async (_result) => {
-          this.deleteModal()?.close();
+          this.deleteDialogOpen.set(false);
           console.debug('Resource deleted.');
           this.navigateToParent();
         },
-        error: (_error) => {
-          this.LuigiClient()
-            .uxManager()
-            .showAlert({
-              text: `Failure! Could not delete resource: ${resource.metadata.name}.`,
-              type: 'error',
-            });
-        },
+        error: (error) =>
+          this.errorHandlerService.handleError(
+            error,
+            `Failure! Could not delete resource: ${resource.metadata.name}.`,
+          ),
       });
   }
 
   update(resource: Resource) {
     const resourceDefinition = this.getResourceDefinition();
     const resourceId = this.getResourceId();
-    const fields = generateGraphQLReadFields(this.resourceCreateEditFields());
+    const fields = this.getDetailViewQueryFields();
+    const context = this.effectiveContext();
     const resourceToUpdate: Resource = {
       ...resource,
       metadata: { name: resourceId },
@@ -537,24 +589,25 @@ export class DetailView {
       .update(
         resourceToUpdate,
         resourceDefinition,
-        this.effectiveContext(),
+        context,
         resourceDefinition.entity.toLowerCase() === 'account',
         fields,
       )
       .subscribe({
         next: (result: any) => {
+          if (context !== this.effectiveContext()) {
+            return;
+          }
+
           this.resource.set(result);
           this.createModal()?.close();
           console.debug('Resource updated', result);
         },
-        error: (_error) => {
-          this.LuigiClient()
-            .uxManager()
-            .showAlert({
-              text: `Failure! Could not update resource: ${resource.metadata.name}.`,
-              type: 'error',
-            });
-        },
+        error: (error) =>
+          this.errorHandlerService.handleError(
+            error,
+            `Failure! Could not update resource: ${resource.metadata.name}.`,
+          ),
       });
   }
 
@@ -569,13 +622,16 @@ export class DetailView {
       const accountInfo = await firstValueFrom(
         this.accountInfoService.read(this.context()),
       );
+      const oidc = accountInfo?.spec.oidc;
       const kubeconfigProps: KubeConfigTemplateProps = {
         clusterName: accountId ?? '',
         serverUrl: `${portalContext.kcpWorkspaceUrl}:${accountPath}`,
         kcpCA: kcpCA ?? '',
-        oidcIssuerUrl: accountInfo?.spec.oidc.issuerUrl ?? '',
-        oidcKubectlClientId:
-          accountInfo?.spec.oidc.clients.kubectl.clientId ?? '',
+        oidcIssuerUrl: oidc?.issuerUrl ?? '',
+        oidcKubectlClientId: oidc?.clients.kubectl?.clientId ?? '',
+        oidcKubectlClientSecret: oidc?.clients.kubectl?.clientSecret ?? '',
+        oidcScopes: oidc?.scopes ?? [],
+        oidcCA: oidc?.ca ?? '',
       };
 
       const kubeConfig = kubeConfigTemplate(kubeconfigProps);
@@ -691,7 +747,7 @@ export class DetailView {
     // The query covers exactly what the detail view renders
     // (ui.detailView.fields); createView is a separate field set and is not
     // part of the detail read.
-    return generateGraphQLFields(
+    return generateGraphQLReadFields(
       this.resourceDetailFields().concat(additionalFields),
     );
   }
@@ -748,7 +804,7 @@ export class DetailView {
     }
 
     try {
-      executeButtonAction(this.LuigiClient(), action, resource);
+      executeButtonAction(this.LuigiClient(), action, resource, this.context());
     } catch {
       this.showConfiguredActionError();
     }

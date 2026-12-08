@@ -1,35 +1,53 @@
 import { Injectable, inject } from '@angular/core';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
-import { Resource } from '@platform-mesh/portal-ui-lib/models';
-import { luigiNavigateTo } from '@platform-mesh/portal-ui-lib/utils';
+
+const FORBIDDEN_ERROR_CODE = 403;
 
 @Injectable({ providedIn: 'root' })
 export class ErrorHandlerService {
   private luigiCoreService = inject(LuigiCoreService);
 
-  handleError(error: any) {
+  handleError(error: any, msg?: string) {
+    const message =
+      error?.message || error?.errors?.map((e: any) => e.message).join('\n');
+    this.luigiCoreService.showAlert({
+      text:
+        [msg, message].filter(Boolean).join('\n') ||
+        'An unknown error occurred',
+      type: 'error',
+    });
+    console.error(error);
+  }
+
+  errorCode(error: any): number {
     if (this.isUnauthorizedAccess(error)) {
-      this.navigateToErorPage(403);
-    } else {
-      const message =
-        error?.message || error?.errors?.map((e: any) => e.message).join('\n');
-      this.luigiCoreService.showAlert({
-        text: message || 'An unknown error occurred',
-        type: 'error',
-      });
-      console.error(error);
+      return FORBIDDEN_ERROR_CODE;
     }
+
+    return (
+      [
+        error?.statusCode,
+        error?.status,
+        error?.networkError?.statusCode,
+        error?.networkError?.status,
+        error?.response?.status,
+      ].find(Boolean) ?? 500
+    );
   }
 
-  private navigateToErorPage(error: string | number) {
-    luigiNavigateTo(`/error/${error}`, true);
+  navigateToErrorPageIfForbidden(code: number | undefined): boolean {
+    if (code !== FORBIDDEN_ERROR_CODE) {
+      return false;
+    }
+
+    this.luigiCoreService
+      .navigation()
+      .withOptions({ preventHistoryEntry: true })
+      .navigate(`/error/${code}`);
+    return true;
   }
 
-  handleResourcePendingDeletion(_resource: Resource) {
-    this.navigateToErorPage(422);
-  }
-
-  isUnauthorizedAccess(error: any): boolean {
+  private isUnauthorizedAccess(error: any): boolean {
     return (
       !!error?.message?.toLowerCase().includes('forbidden') ||
       !!error?.message?.toLowerCase()?.includes('access denied')
