@@ -21,7 +21,7 @@ Each repository moves into this workspace with its full history and its release 
 1. Clones the repository from GitHub into a temporary folder. Your checkouts of the old repository are not touched.
 1. Keeps only `main` and the tags on it.
 1. Turns the release tags into one tag per version, named `<name>/v<version>` after the folder name, for example `iam-ui/v0.12.38`. Most versions have both an `X.Y.Z` and a `vX.Y.Z` tag. When both point at different commits, the `vX.Y.Z` tag wins, because the GitHub Releases are attached to it.
-1. Moves every file of every commit into the target folder with `git filter-repo`.
+1. Moves every file of every commit into the target folder with `git filter-repo`. It writes the rewritten history with SHA-256 object IDs like this repository, because git cannot fetch between a SHA-1 and a SHA-256 repository.
 1. Rewrites pull request references in commit messages, such as `(#123)`, to `(platform-mesh/iam-ui#123)`, so that they keep pointing at the pull requests in the old repository.
 1. Fetches the rewritten history and the tags, and stages a merge of it into your branch.
 
