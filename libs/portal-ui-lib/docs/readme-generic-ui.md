@@ -9,6 +9,7 @@ The generic ui consists of the following components:
 
 - `generic-list-view`: Component for displaying and managing lists of resources, as well as creation, and deletion of the resources.
 - `generic-detail-view`: Component for displaying individual resource.
+- `search-list-dynamic-page`: Full-page list view with a Fiori Dynamic Page layout, paged table (via `mfp-declarative-table`), and optional create modal.
 
 ## Configuration
 
@@ -18,7 +19,7 @@ In order to use the generic list view, you need to adjust the node’s `content-
 
 - node properties
   - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view"`: pointing to the web component.
-  - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent.
+  - `"webcomponent": {"selfRegistered": true, "type": "module"}`: indicating Luigi framework to register as a webcomponent.
   - `"navigationContext": "accounts"`: providing the navigation context for easy navigation between the entity and list views.
 
 - context resource definition `"context"`
@@ -35,6 +36,30 @@ In order to use the generic list view, you need to adjust the node’s `content-
       }
     }
     ```
+  - `"availableWhenNotReady"`: Optional boolean (default: `false`). When set to
+    `true`, a resource remains available for navigation and actions while its
+    `readyCondition` evaluates to false. A resource with
+    `metadata.deletionTimestamp` remains unavailable regardless of this setting.
+  - `"resourceDefinition"` also accepts an optional `permissionsDefinition` object that enables instance and resource levels permission checks and gating:
+    - `group`: API group of the resource (e.g. `"core.platform-mesh.io"`)
+    - `resource`: plural resource name used as the permission key (e.g. `"HttpBins"`)
+    - `entityActions`: array of actions checked per instance (e.g. `["get", "update", "delete"]`). Controls whether edit/delete buttons are shown on the detail view. When empty, no per-instance checks are performed.
+    - `resourceActions`: array of resource-level actions (e.g. `["create", "list", "watch"]`).
+    - `entityContextKey`: the context key used to resolve the current entity name for the permission lookup.
+
+    ```json
+    {
+      "permissionsDefinition": {
+        "group": "core.platform-mesh.io",
+        "resource": "HttpBins",
+        "entityActions": ["get", "update", "delete"],
+        "resourceActions": ["create", "list", "watch"],
+        "entityContextKey": "httpbindId"
+      }
+    }
+    ```
+
+    When permissions are known for a resource, the list view hides the create button when `create` is missing, skips list requests when `list` is missing, and does not open the live-update subscription when `watch` is missing. If permissions for the resource are unknown, everything is shown (fail-open).
 
     - in the `"ui"` part of the `"resourceDefinition"` we can specify:
       - `"logoUrl"`: resource type logo shown in the view header
@@ -44,15 +69,67 @@ In order to use the generic list view, you need to adjust the node’s `content-
 
 - `"listView"`: Defines how resources are displayed in table format
   - `"fields"`: Array of `FieldDefinition` objects defining table columns. Each field's `"label"` becomes the column header, and `"property"` is a JSON path to the resource property. Fields can be grouped using the `"group"` property to display related information in a single column. The `"uiSettings"` property allows customization of rendering (format, actions, styling).
-  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as action buttons in the table toolbar or row actions. These buttons can trigger navigation or open modals based on their `buttonSettings.action` configuration.
+  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as row actions. In addition to navigation and modal actions, set `buttonSettings.action` to `"delete-resource"` to open the resource deletion confirmation dialog. For example:
+    ```json
+    {
+      "label": "Delete",
+      "uiSettings": {
+        "displayAs": "button",
+        "buttonSettings": {
+          "action": "delete-resource",
+          "icon": "delete",
+          "design": "Negative"
+        }
+      }
+    }
+    ```
   - `"resourceTitle"`: A `FieldDefinition` object for rendering the view title. Supports all field definition features like `uiSettings`, `value`, etc. If not provided, defaults to the plural form of the resource.
   - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition features. If not provided, a default description is generated.
+  - `"filters"`: Optional array of `FieldFilterDefinition` objects rendered as filter tabs above the table. Each entry defines a tab that scopes the list to rows whose `"property"` equals the given `"value"` (sent to the OpenSearch backend as `<property>=<value>`). The strip renders exactly what you author — if you want an "All / no filter" affordance, add it as a regular entry (for example `{ "label": "All", "property": "<some-field>", "value": "*" }`). Properties per entry:
+    - `"label"`: Tab text shown to the user.
+    - `"property"`: Name of the resource property the filter applies to.
+    - `"value"`: Value compared against `"property"` when the filter is active.
+      - Supports **runtime interpolation from the Luigi context**: any occurrence of `{context.<dot.path>}` is replaced with the corresponding value from the current Luigi node context before the filter is applied. Examples:
+        - `"value": "{context.userId}"` → resolves to the current user's ID (e.g. `"u1"`).
+        - `"value": "/users/{context.userId}/orgs/{context.orgId}"` → multiple placeholders in one string are all resolved.
+        - `"value": "{context.user.email}"` → nested paths are supported.
+      - If a placeholder resolves to `undefined` or `null`, it is left literal in the output (so the user sees the placeholder rather than the string `"undefined"`) — a signal that the expected context key is missing.
+    - `"default"`: Optional boolean; when `true`, this tab is selected on initial render. If omitted on every entry, the first entry in the array is selected. On page load, a `?<property>=<value>` URL query param takes precedence over `default:` when it matches one of the entries — refreshing the page restores whichever tab the user last picked (for example, `?metadata.namespace=default` selects the tab with `property: "metadata.namespace"` and `value: "default"`).
+  - `"baselineFilter"`: Optional array of `FieldFilterDefinition` objects that are **always** merged into every OpenSearch request, regardless of which filter tab is selected. Unlike `filters`, baseline entries are **not** rendered as tabs and are **not** written to the URL. They are invisible to the user and act as a persistent query scope.
+    - Each entry has the same `"property"` and `"value"` fields as a `filters` entry.
+    - `"value"` supports the same `{context.<dot.path>}` runtime interpolation as `filters`. If a placeholder cannot be resolved (the context key is missing), that baseline entry is **silently skipped** (a `console.debug` message is logged) and the request proceeds without it. No error is thrown.
+    - When a baseline filter and the selected tab filter set the **same property**, the **tab value wins** — the baseline value is overwritten by the tab.
+    - Example — scope every list and count query to the current KCP workspace path:
+      ```json
+      "baselineFilter": [
+        { "property": "workspace_path", "value": "{context.kcpPath}" }
+      ]
+      ```
+      When the Luigi context provides `kcpPath: "/ws/my-workspace"`, every `listResources` call (both the main list and the per-tab count queries) will include `filters: { workspace_path: "/ws/my-workspace" }`. If `kcpPath` is absent from the context the entry is skipped and the request is sent without that filter.
 
 #### Detail View Configuration
 
 - `"detailView"`: Defines how a page view for individual resource is displayed
   - `"fields"`: Array of `FieldDefinition` objects defining which properties to display. Supports field grouping for a compact display of related data.
-  - `"actions"`: Array of `FieldDefinition` objects with `displayAs: "button"` that render as action buttons in the detail view header. These buttons can trigger navigation or open modals based on their `buttonSettings.action` configuration.
+  - `"actions"`: Array of `FieldDefinition` objects whose `uiSettings.buttonSettings` render as action buttons in the detail view header, exactly as configured. Supported actions are `navigate`, `openInModal`, and `download-kubeconfig-from-secret-ref`; an action that cannot be executed shows an error alert when clicked. An action with `requirePermission` is hidden when the user lacks that permission. The existing `navigate` and `openInModal` actions use the URL from the field's `property` or static `value`; dynamic properties must also be present in `detailView.fields`, because ordinary actions do not add fields to the detail query. The `download-kubeconfig-from-secret-ref` action reads a core Kubernetes Secret and downloads one base64-encoded data key as YAML. Its `buttonSettings.resourceProperty` must resolve to the Secret name. For cross-namespace references, `buttonSettings.namespaceProperty` must resolve to the Secret namespace; when omitted, the resource namespace and then the current navigation namespace are used.
+    ```json
+    {
+      "uiSettings": {
+        "buttonSettings": {
+          "action": "download-kubeconfig-from-secret-ref",
+          "resourceProperty": "status.kubeconfig.secretRef.name",
+          "text": "Download cluster kubeconfig",
+          "icon": "download-from-cloud",
+          "design": "Default",
+          "tooltip": "Download cluster kubeconfig",
+          "namespaceProperty": "status.kubeconfig.secretRef.namespace",
+          "dataKey": "kubeconfig",
+          "filename": "kubeconfig.yaml"
+        }
+      }
+    }
+    ```
+    `buttonSettings.action: "download-kubeconfig-from-secret-ref"` is reserved for this operation. `resourceProperty` is required and resolves the Secret name. `namespaceProperty` is optional; for example, a namespace-local SimpleCluster reference uses `"resourceProperty": "status.kubeconfigSecretRef.name"` and omits `namespaceProperty`. `dataKey` defaults to `kubeconfig` and `filename` defaults to `kubeconfig.yaml`. The configured reference fields are included in the detail query automatically, and the action stays hidden until the Secret name and effective namespace resolve. The gateway and workspace RBAC must authorize reading the referenced Secret; use a dedicated kubeconfig Secret and least-privilege Secret-read RBAC.
   - `"showDownloadKubeconfig"`: Boolean to enable/disable download kubeconfig button (default: `false`).
   - `"resourceTitle"`: A `FieldDefinition` object for rendering the resource title. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, defaults to the resource ID or display name.
   - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition properties. If not provided, a default description is generated.
@@ -60,8 +137,10 @@ In order to use the generic list view, you need to adjust the node’s `content-
 #### Create View Configuration
 
 - `"createView"`: Defines the form for creating/updating resources
-  - `"fields"`: Array of `FieldDefinition` objects defining form fields. Supports `"required"` flag to indicate mandatory fields. Use `"values"` to provide a static list of options, or `"dynamicValuesDefinition"` to fetch options via GraphQL query (requires `"gqlQuery"`, `"operation"`, `"key"` for display value, and `"value"` for actual value).
-  - for namespaced resources, when URL search param `namespace` is `-all-` (or missing), the create form automatically adds a required `metadata.namespace` field with dynamic namespace options.
+  - `"fields"`: Array of `FieldDefinition` objects defining form fields. Supports `"required"` flag to indicate mandatory fields. Use `"values"` to provide a static list of options, or `"dynamicValuesDefinition"` to fetch options via GraphQL query (requires `"gqlQuery"`, `"operation"`, `"key"` for display value, and `"value"` for actual value). Fields that represent **arrays of objects** (e.g. `status.conditions`) are declared with a `"property"` pointing at the array + a nested `"propertyCollection"` of sub-`FieldDefinition`s — see the [`propertyCollection` reference](#field-definition-properties).
+  - for namespaced resources, the create form automatically adds a required `metadata.namespace` field with dynamic namespace options **only when no namespace is already resolved** — i.e. no namespace is selected in the navigation context (`namespaceId`) and the URL search param `namespace` is `-all-` (or missing). When a namespace is already resolved it is reused on create, so the field is omitted.
+
+On edit, `metadata.name`, `spec.alias`, `spec.type`, and `metadata.namespace` are shown but disabled.
 
 #### Field Definition Properties
 
@@ -79,8 +158,14 @@ Each field definition supports the following properties:
     | 'encode'
 - `"jsonPathExpression"`: Alternative JSONPath expression for complex data access (takes precedence over `property`)
 - `"required"`: Boolean flag indicating if the field is mandatory (for create views)
+- `"requirePermission"`: Optional verb (e.g. `"update"`, `"delete"`) that gates rendering of this field per row. The field is shown when the verb is granted for the row, or while the row's permissions are still unknown; it is hidden once the row's permissions are known and the verb is absent. Fields without `requirePermission` always render. Commonly used on `displayAs: "button"` action fields to hide edit/delete buttons the user is not allowed to use.
 - `"values"`: Array of predefined values for selection
 - `"value"`: Static value for field
+- `"inputType"`: Create/edit form control type (`"Text"`, `"Password"`, `"Switch"`). Use `"Switch"` for boolean toggles; table views use `uiSettings.displayAs: "boolIcon"` for read-only boolean icons instead.
+- `"hint"`: Persistent help text below the create/edit form control; never submitted with the form.
+- `"writeOnly"`: When `true`, the field is omitted from GraphQL read queries (including nested `propertyCollection` trees) and empty values are omitted on edit submit (e.g. secrets). Pair with `"inputType": "Password"` for masked secret inputs.
+- `"placeholder"`: Functional placeholder on create/edit form inputs (not example help text — use `hint` for that).
+- `"showPasswordToggle"`: When `inputType` is `"Password"`, show a show/hide toggle inside the input (defaults to ngx behaviour when omitted).
 - `"group"`: Object for grouping related fields together:
   - `"name"`: Unique identifier for the group
   - `"label"`: Display name for the group
@@ -101,7 +186,7 @@ Each field definition supports the following properties:
     - `"endIcon"`: UI5 icon name to display at the end of the button
     - `"design"`: Button design variant (options: `"Default"`, `"Positive"`, `"Negative"`, `"Transparent"`, `"Emphasized"`, `"Attention"`)
     - `"tooltip"`: Tooltip text shown on hover
-    - `"action"`: Action to perform when button is clicked (options: `"openInModal"`, `"navigate"`), the url used is taken from the field specified `property` or static `value`
+    - `"action"`: Action to perform when button is clicked. `"openInModal"` and `"navigate"` use the URL from the field's `property` or static `value`; `"delete-resource"` is supported for `listView.actions` and opens the resource deletion confirmation dialog.
     - `"modalSettings"`: Configuration for modal when `action: "openInModal"`:
       - `"title"`: Modal title
       - `"size"`: Predefined modal size (options: `"fullscreen"`, `"l"`, `"m"`, `"s"`)
@@ -115,8 +200,94 @@ Each field definition supports the following properties:
 - `"dynamicValuesDefinition"`: Configuration for dynamic value loading:
   - `"operation"`: GraphQL operation name
   - `"gqlQuery"`: GraphQL query string
+  - `"gqlQueryVariables"` (optional): map of GraphQL query variables keyed by the `$var` name declared in `"gqlQuery"`. Each value may contain `{context.<dot.path>}` placeholders resolved against the current Luigi node context at runtime (e.g. `{context.namespaceId}`); values without a placeholder are sent verbatim. The variable's GraphQL type comes from the query string's own declaration, so it is not repeated here. Omitted entirely, no variables are sent and any `$vars` in the query stay `undefined`.
   - `"value"`: JSON path to the actual value in the response
   - `"key"`: JSON path to the display value in the response
+- `"propertyCollection"`: Array of `FieldDefinition` objects describing **one entry** of an array-of-objects field. Set it alongside `"property"` (which points at the array itself, e.g. `"status.conditions"`) to declare that this field represents a repeatable object entry rather than a scalar. Each sub-field is a full `FieldDefinition` (label, property, values, required, uiSettings, and even nested `propertyCollection`s if you need array-of-array-of-object).
+  - **Sub-field `"property"` paths**: authored the same way as top-level properties. Two authoring styles are equivalent and produce the same on-wire payload:
+    - **Absolute** — the full JSON path (`"status.conditions.type"`). The generic UI strips the parent collection's `property` prefix internally so entries land as `{"type": "...", "status": "...", ...}` on the payload, not as flat dotted keys.
+    - **Relative** — just the leaf name (`"type"`). Nothing to strip; same outcome.
+  - Sub-fields inherit the same UI features as top-level fields: `"required"` (with `"validation": "onChange"` auto-enabled for required sub-fields), `"values"` for static selects, `"dynamicValuesDefinition"` for async selects, `"uiSettings"` for display customisation, `"disabled"` behaviour in edit mode, etc.
+  - Nested `"propertyCollection"` is supported (array-of-objects-with-array-of-objects). The prefix-strip rule applies recursively — each nesting layer strips its own collection `property`.
+
+#### Passing data back from a modal (`openInModal`)
+
+When the micro-frontend opened inside the modal needs to signal a result back (e.g. after a form submit), close the modal using Luigi's `goBack` with a payload:
+
+```ts
+LuigiClient.linkManager().goBack({
+  status: 'submit',
+  action: 'create',
+  resource: createdResource,
+});
+```
+
+Luigi wraps the argument in a `{ data }` envelope which the parent view receives as the modal result. If the user dismisses the modal (e.g. close button or ESC) without calling `goBack`, no result data is available.
+
+Supported values for the payload fields:
+
+- `status`: `"submit"` | `"cancelled"`
+- `action`: `"create"` | `"navigate"` | `"loadTableData"`
+- `resource`: the affected resource object (optional, any type)
+
+> **This is the only supported way to pass data back from the modal.** Any other mechanism (postMessage, shared state, etc.) is not handled by the library.
+
+##### Example — an array of Kubernetes conditions
+
+Declaring a `status.conditions` collection in `createView` (or in any other view that renders a `FieldDefinition`):
+
+```json
+{
+  "label": "Conditions",
+  "property": "status.conditions",
+  "propertyCollection": [
+    { "label": "Type", "property": "status.conditions.type" },
+    { "label": "Status", "property": "status.conditions.status" },
+    { "label": "Reason", "property": "status.conditions.reason" },
+    { "label": "Message", "property": "status.conditions.message" }
+  ]
+}
+```
+
+At runtime this produces, in the edit form, a stack of cards — one per element of `status.conditions[]`. On submit, the payload is nested exactly as Kubernetes expects:
+
+```json
+{
+  "status": {
+    "conditions": [
+      { "type": "Ready", "status": "True", "reason": "OK", "message": "…" },
+      {
+        "type": "Progressing",
+        "status": "False",
+        "reason": "Retry",
+        "message": "…"
+      }
+    ]
+  }
+}
+```
+
+##### Example — dynamic values with query variables
+
+Populating a select from a GraphQL query that takes variables. `userId` is resolved from the Luigi context at runtime via a `{context.<dot.path>}` placeholder, while `provider` is a fixed literal:
+
+```json
+{
+  "label": "Region",
+  "property": "spec.region",
+  "required": true,
+  "dynamicValuesDefinition": {
+    "operation": "inventory.v1alpha1.Regions.items",
+    "gqlQuery": "query ($userId: String, $provider: String) { inventory { v1alpha1 { Regions(userId: $userId, provider: $provider) { items { metadata { name } } } } } }",
+    "gqlQueryVariables": {
+      "userId": "{context.userId}",
+      "provider": "aws"
+    },
+    "value": "metadata.name",
+    "key": "metadata.name"
+  }
+}
+```
 
 #### Example Content Configuration for an Accounts Node
 
@@ -148,7 +319,8 @@ This example demonstrates various features including:
           "keepSelectedForChildren": true,
           "url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view",
           "webcomponent": {
-            "selfRegistered": true
+            "selfRegistered": true,
+            "type": "module"
           },
           "context": {
             "resourceDefinition": {
@@ -395,6 +567,20 @@ This example demonstrates various features including:
                       "property": "spec.displayName"
                     },
                     {
+                      "label": "Conditions",
+                      "property": "status.conditions",
+                      "propertyCollection": [
+                        {
+                          "label": "Type",
+                          "property": "status.conditions.type"
+                        },
+                        {
+                          "label": "Message",
+                          "property": "status.conditions.message"
+                        }
+                      ]
+                    },
+                    {
                       "label": "Description",
                       "property": "spec.description"
                     },
@@ -459,7 +645,8 @@ This example demonstrates various features including:
           "keepSelectedForChildren": true,
           "url": "/assets/platform-mesh-portal-ui-wc.js#generic-list-view",
           "webcomponent": {
-            "selfRegistered": true
+            "selfRegistered": true,
+            "type": "module"
           },
           "context": {
             "resourceDefinition": {
@@ -533,7 +720,8 @@ This example demonstrates various features including:
           "label": "Dashboard",
           "url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view",
           "webcomponent": {
-            "selfRegistered": true
+            "selfRegistered": true,
+            "type": "module"
           },
           "defineEntity": {
             "id": "dashboard"
@@ -548,13 +736,79 @@ This example demonstrates various features including:
 }
 ```
 
+### Search List Dynamic Page
+
+A full-page list view using the SAP Fiori `ui5-dynamic-page` layout. Use it when you want a DynamicPage header (collapsible, with branding and action toolbar) combined with a paginated Fiori table.
+
+**Web component selector:** `search-list-dynamic-page`
+
+**URL:** `/assets/platform-mesh-portal-ui-wc.js#search-list-dynamic-page`
+
+**Key behaviour:**
+
+- Table is rendered via `mfp-declarative-table`, columns driven by `resourceDefinition.ui.listView.fields`.
+- Pagination is page-based (`loadMode: pager`). Current page and limit are persisted as `?page=` / `?limit=` URL query params (default values `page=1` and `limit=20` are omitted to keep URLs clean).
+- Data is fetched directly via `OpenSearchService` against the OpenSearch API configured in `portalContext.openSearchApiUrl`.
+- If `resourceDefinition.ui.listView.filters` is set, a tab strip is rendered above the table — one tab per filter entry. Each tab shows the item count in parentheses. The active tab is persisted as `?tab=<slug>` in the URL. See [List View Configuration](#list-view-configuration) for the full `filters` schema.
+- If `resourceDefinition.ui.createView.fields` is set and the user has `create` permission, a **Create** button appears in the toolbar, which opens a modal form.
+- If `resourceDefinition.readyCondition` is set, a status-alert column is prepended to the table.
+- A **search input** is rendered in the page header. The search fires only when the user presses **Enter** or clicks the search icon — it does not filter as-you-type. The current query is persisted as `?q=` in the URL; clearing the input and re-submitting removes the param. On reload, `?q=` is read and pre-populates the input. An empty or whitespace-only query is sent to OpenSearch as `q: "*"` (match all).
+- **Error handling**: the table shows an inline error state when a request fails. A retry button is rendered; clicking it re-triggers the current list request. If the user lacks `list` permission, a 403 error is shown without making a network call.
+
+**Test IDs:**
+
+| `data-testid` | Element | Notes |
+|---|---|---|
+| `search-list-dynamic-page` | Root `<ui5-dynamic-page>` | |
+| `search-list-title` | Page title (expanded heading) | |
+| `search-list-description` | Page description paragraph (expanded heading) | |
+| `search-list-snapped-title` | Page title (snapped/collapsed heading) | |
+| `search-list-snapped-description` | Page description paragraph (snapped/collapsed heading) | |
+| `search-list-actions-toolbar` | Toolbar in the title area | |
+| `search-list-create-button` | Create toolbar button | Only rendered when `createView.fields` is set and user has `create` permission |
+| `search-list-action-{action.property}` | Each action rendered via `mfp-resource-field` | Dynamic — one per entry in `listView.actions`; the button inside gets `{action.property}-button` from the library |
+| `search-list-search-input` | Search input field | |
+| `search-list-search-icon` | Search submit icon (click or Enter) | |
+| `search-list-clear-icon` | Clear search icon | Hidden when input is empty |
+| `search-list-tab-container` | Filter tab strip | Only rendered when `listView.filters` is set |
+| `search-list-tab-{i}` | Individual filter tab at index `i` | Dynamic — `i` is 0-based |
+| `search-list-table` | `mfp-declarative-table` | Internal table elements use `generic-table-*` test IDs from `@openmfp/ngx` |
+| `search-list-create-modal` | `pm-create-resource-modal` | Internal modal elements use `create-resource-*` test IDs |
+
+**Minimal node configuration:**
+
+```json
+{
+  "url": "/assets/platform-mesh-portal-ui-wc.js#search-list-dynamic-page",
+  "webcomponent": { "selfRegistered": true, "type": "module" },
+  "context": {
+    "resourceDefinition": {
+      "apiGroup": "example.io",
+      "version": "v1alpha1",
+      "entityCollection": "widgets",
+      "entity": "Widget",
+      "scope": "Namespaced",
+      "ui": {
+        "listView": {
+          "fields": [
+            { "property": "metadata.name", "label": "Name" },
+            { "property": "spec.description", "label": "Description" }
+          ]
+        },
+        "detailView": { "fields": [] }
+      }
+    }
+  }
+}
+```
+
 ### Generic Detail View
 
 To use the generic detail view, update the node’s `content-configuration` to include the following:
 
 - node properties
   - `"url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view"`: pointing to the web component
-  - `"webcomponent": {"selfRegistered": true}`: indicating Luigi framework to register as a webcomponent
+  - `"webcomponent": {"selfRegistered": true, "type": "module"}`: indicating Luigi framework to register as a webcomponent
 
 - context resource definition
   - because below provided example is a child of the list view node's child indicated by `"entityType": "main.account"`, the context data is
@@ -576,7 +830,8 @@ Below is a sample content-configuration for displaying an account resource using
           "label": "Dashboard",
           "url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view",
           "webcomponent": {
-            "selfRegistered": true
+            "selfRegistered": true,
+            "type": "module"
           },
           "defineEntity": {
             "id": "dashboard"

@@ -1,3 +1,9 @@
+import { isImmutableOnEdit } from '../../../utils/field-definition.utils';
+import { resolveContextPlaceholders } from '../../../utils/resolve-context-placeholders';
+import {
+  buildInitialValues,
+  toFormFields,
+} from '../../../utils/to-form-fields';
 import {
   K8S_NAME_ERROR,
   K8S_NAME_RE,
@@ -26,15 +32,18 @@ import {
   FormFieldDefinition,
   FormFieldErrors,
 } from '@openmfp/ngx';
-import { FieldDefinition, Resource } from '@platform-mesh/portal-ui-lib/models';
+import {
+  PlatformMeshFieldDefinition,
+  Resource,
+} from '@platform-mesh/portal-ui-lib/models';
 import {
   ResourceNodeContext,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import {
-  getResourceValueByJsonPath,
   getValueByPath,
   isNamespacedResource,
+  omitEmptyWriteOnlyFields,
 } from '@platform-mesh/portal-ui-lib/utils';
 import { firstValueFrom } from 'rxjs';
 
@@ -49,7 +58,7 @@ import { firstValueFrom } from 'rxjs';
 })
 export class CreateResourceModal {
   context = input.required<ResourceNodeContext>();
-  fields = input<FieldDefinition[]>([]);
+  fields = input<PlatformMeshFieldDefinition[]>([]);
 
   resource = output<Resource>();
   updateResource = output<Resource>();
@@ -69,7 +78,7 @@ export class CreateResourceModal {
     const fields = this.calculateFields();
     this.originalResource.set(resource ?? null);
     const formFields = await this.buildFormFieldsAsync(fields);
-    const initialValues = this.buildInitialValues(fields, resource);
+    const initialValues = buildInitialValues(fields, resource);
 
     this.formFields.set(formFields);
     this.isFormValid.set(this.checkFormValidity());
@@ -95,10 +104,12 @@ export class CreateResourceModal {
 
   onFormSubmit(value: Record<string, unknown>): void {
     if (this.isEditMode()) {
-      this.updateResource.emit(value as Resource);
-    } else {
-      this.resource.emit(value as Resource);
+      const sanitized = omitEmptyWriteOnlyFields(value, this.calculateFields());
+      this.updateResource.emit(sanitized as Resource);
+      return;
     }
+
+    this.resource.emit(value as Resource);
   }
 
   protected submitForm(): void {
@@ -118,7 +129,9 @@ export class CreateResourceModal {
         break;
       default: {
         const field = this.formFields().find((f) => f.name === name);
-        if (field?.required && !value) {
+        if (field?.writeOnly && !value && this.isEditMode()) {
+          error = null;
+        } else if (field?.required && !value) {
           error = 'This field is required';
         }
       }
@@ -131,73 +144,42 @@ export class CreateResourceModal {
     });
   }
 
-  private async buildFormFieldsAsync(
-    fields: FieldDefinition[],
+  private buildFormFieldsAsync(
+    fields: PlatformMeshFieldDefinition[],
   ): Promise<FormFieldDefinition[]> {
-    return Promise.all(fields.map((field) => this.toFormFieldAsync(field)));
+    const editMode = this.isEditMode();
+    return toFormFields(fields, {
+      disabled: (field) => editMode && isImmutableOnEdit(field),
+      resolveDynamicValues: (field) => this.resolveDynamicValues(field),
+      editMode,
+    });
   }
 
-  private async toFormFieldAsync(
-    field: FieldDefinition,
-  ): Promise<FormFieldDefinition> {
-    const formField = this.toFormField(field);
+  private async resolveDynamicValues(
+    field: PlatformMeshFieldDefinition,
+  ): Promise<string[] | undefined> {
+    const def = field.dynamicValuesDefinition;
+    if (!def) return undefined;
 
-    if (field.dynamicValuesDefinition) {
-      const def = field.dynamicValuesDefinition;
-      const resources = await firstValueFrom(
-        this.resourceService.list(def.operation, def.gqlQuery, this.context()),
-      );
-      formField.values = (resources as Resource[])
-        .map((r) => getValueByPath(r, def.value) as string)
-        .filter(Boolean);
-    }
-
-    return formField;
-  }
-
-  private toFormField(field: FieldDefinition): FormFieldDefinition {
-    if (typeof field.property !== 'string') {
-      throw new Error(
-        `Form field property must be a string, got: ${JSON.stringify(field.property)}`,
-      );
-    }
-
-    const formField: FormFieldDefinition = {
-      name: field.property,
-      label: field.label,
-      required: field.required,
-      disabled: this.isCreateFieldOnly(field) && this.isEditMode(),
-    };
-
-    if (field.values?.length) {
-      formField.values = field.values as string[];
-    }
-
-    if (field.required || field.property === ResourceFieldNames.MetadataName) {
-      formField.validation = 'onChange';
-    }
-
-    return formField;
-  }
-
-  private buildInitialValues(
-    fields: FieldDefinition[],
-    resource?: Resource,
-  ): Record<string, unknown> {
-    if (!resource) return {};
-    return fields.reduce(
-      (acc, field) => {
-        if (typeof field.property === 'string') {
-          acc[field.property as string] =
-            getResourceValueByJsonPath(resource, field) ?? '';
-        }
-        return acc;
-      },
-      {} as Record<string, unknown>,
+    const ctx = this.context();
+    const variables = Object.fromEntries(
+      Object.entries(def.gqlQueryVariables ?? {}).map(([name, value]) => [
+        name,
+        { type: 'String', value: resolveContextPlaceholders(value, ctx) },
+      ]),
     );
+
+    const resources = await firstValueFrom(
+      this.resourceService.list(def.operation, def.gqlQuery, ctx, {
+        variables,
+      }),
+    );
+    return (resources as Resource[])
+      .map((r) => getValueByPath(r, def.value) as string)
+      .filter(Boolean);
   }
 
-  private calculateFields(): FieldDefinition[] {
+  private calculateFields(): PlatformMeshFieldDefinition[] {
     const fields = this.fields().slice();
 
     if (this.shouldAddNamespaceControl()) {
@@ -219,18 +201,13 @@ export class CreateResourceModal {
   }
 
   private shouldAddNamespaceControl() {
-    return this.isNamespacedResource();
+    return (
+      this.isNamespacedResource() &&
+      !this.resourceService.getNamespace(this.context())
+    );
   }
 
   private checkFormValidity(): boolean {
     return Object.values(this.fieldErrors()).filter(Boolean).length === 0;
-  }
-
-  private isCreateFieldOnly(field: FieldDefinition): boolean {
-    return (
-      field.property === ResourceFieldNames.MetadataName ||
-      field.property === ResourceFieldNames.SpecType ||
-      field.property === ResourceFieldNames.MetadataNamespace
-    );
   }
 }

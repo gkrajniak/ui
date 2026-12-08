@@ -1,12 +1,15 @@
+import { InstancePermissionsStore } from '../../store/instance-permissions-store.service';
 import { ResourceTableCard } from './resource-table-card.component';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ResourceDefinition,
+  ResourceListResult,
   ResourceSubscriptionResult,
 } from '@platform-mesh/portal-ui-lib/models';
 import {
   ErrorHandlerService,
+  InstancePermissionsService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
 import * as utils from '@platform-mesh/portal-ui-lib/utils';
@@ -19,9 +22,11 @@ describe('ResourceTableCard', () => {
   let fixture: ComponentFixture<ResourceTableCard>;
   let mockResourceService: MockedObject<ResourceService>;
   let mockErrorHandlerService: MockedObject<ErrorHandlerService>;
+  let mockInstancePermissionsService: MockedObject<InstancePermissionsService>;
+  let mockInstancePermissionsLocalStore: MockedObject<InstancePermissionsStore>;
 
   const makeContext = (overrides: object = {}) =>
-    (() => ({
+    signal({
       resourceDefinition: {
         entityCollection: 'clusters',
         entity: 'Cluster',
@@ -33,7 +38,7 @@ describe('ResourceTableCard', () => {
         },
         ...overrides,
       },
-    })) as any;
+    }) as any;
 
   const makeLuigiClient = (navSpy = vi.fn()) =>
     (() => ({
@@ -59,11 +64,25 @@ describe('ResourceTableCard', () => {
       of(undefined),
     );
     mockErrorHandlerService = mock();
+    mockInstancePermissionsService = mock();
+    // Default: checkInstances returns empty array so InstancePermissionsStore doesn't blow up
+    mockInstancePermissionsService.checkInstances.mockReturnValue(of([]));
+    mockInstancePermissionsLocalStore = mock();
+    // Default: all instances are "missing" so checkInstances is called
+    mockInstancePermissionsLocalStore.missing.mockReturnValue([]);
 
     TestBed.configureTestingModule({
       providers: [
         { provide: ResourceService, useValue: mockResourceService },
         { provide: ErrorHandlerService, useValue: mockErrorHandlerService },
+        {
+          provide: InstancePermissionsService,
+          useValue: mockInstancePermissionsService,
+        },
+        {
+          provide: InstancePermissionsStore,
+          useValue: mockInstancePermissionsLocalStore,
+        },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).overrideComponent(ResourceTableCard, {
@@ -98,7 +117,7 @@ describe('ResourceTableCard', () => {
     const newFixture = TestBed.createComponent(ResourceTableCard);
     const newComponent = newFixture.componentInstance;
 
-    newComponent.context = (() => ({
+    newComponent.context = signal({
       resourceDefinition: {
         entityCollection: 'clusters',
         entity: 'Cluster',
@@ -107,7 +126,7 @@ describe('ResourceTableCard', () => {
         readyCondition,
         ui: { listView: { fields: [{ property: 'metadata.name' }] } },
       } as ResourceDefinition,
-    })) as any;
+    }) as any;
     newComponent.LuigiClient = makeLuigiClient();
 
     const expectedContext = newComponent.context();
@@ -123,8 +142,7 @@ describe('ResourceTableCard', () => {
       'core_k8s_io_v1alpha1_clusters',
       expectedFields,
       expectedContext,
-      false,
-      { continue: undefined, limit: 5 },
+      { pagination: { continue: undefined, limit: 5 } },
     );
   });
 
@@ -134,7 +152,7 @@ describe('ResourceTableCard', () => {
     const newFixture = TestBed.createComponent(ResourceTableCard);
     const newComponent = newFixture.componentInstance;
 
-    newComponent.context = (() => ({
+    newComponent.context = signal({
       resourceDefinition: {
         entityCollection: 'clusters',
         entity: 'Cluster',
@@ -143,7 +161,7 @@ describe('ResourceTableCard', () => {
         scope: 'Namespaced',
         ui: { listView: { fields: [{ property: 'metadata.name' }] } },
       } as ResourceDefinition,
-    })) as any;
+    }) as any;
     newComponent.LuigiClient = makeLuigiClient();
 
     newFixture.detectChanges();
@@ -200,13 +218,13 @@ describe('ResourceTableCard', () => {
 
     it('should not navigate when ui is not defined', () => {
       const navSpy = vi.fn();
-      component.context = (() => ({
+      component.context = signal({
         resourceDefinition: {
           entityCollection: 'clusters',
           entity: 'Cluster',
           apiGroup: 'core_k8s_io',
         },
-      })) as any;
+      }) as any;
       component.LuigiClient = makeLuigiClient(navSpy);
 
       component.navigateToResource({ metadata: { name: 'res1' } } as any);
@@ -228,6 +246,88 @@ describe('ResourceTableCard', () => {
         text: 'Resource name is not defined',
         type: 'error',
       });
+    });
+  });
+
+  describe('Delete resource', () => {
+    it('should delegate non-delete button actions to executeButtonAction', () => {
+      // executeAction now always calls executeButtonAction - delete is handled
+      // by DeclarativeTableCard via deleteResourceConfirmationConfig, not here
+      const resource = { metadata: { name: 'test' } } as any;
+      const event = {
+        stopPropagation: vi.fn(),
+      } as unknown as MouseEvent;
+
+      // A non-delete action (e.g. navigate) should not throw
+      expect(() =>
+        component.executeAction({
+          event,
+          resource,
+          field: {
+            property: 'metadata.name',
+            uiSettings: {
+              displayAs: 'button',
+              buttonSettings: { action: 'navigate' },
+            },
+          },
+        }),
+      ).not.toThrow();
+    });
+
+    it('should delete the resource and close the dialog via tableCard', () => {
+      const resource = { metadata: { name: 'test' } } as any;
+      const closeDeleteDialog = vi.fn();
+      mockResourceService.delete.mockReturnValue(of(resource));
+      vi.spyOn(component as any, 'tableCard', 'get').mockReturnValue(() => ({
+        closeDeleteDialog,
+      }));
+
+      component.delete(resource);
+
+      expect(mockResourceService.delete).toHaveBeenCalledWith(
+        resource,
+        component.resourceDefinition(),
+        component.context(),
+      );
+      expect(closeDeleteDialog).toHaveBeenCalled();
+    });
+
+    it('should handle delete errors', () => {
+      const resource = { metadata: { name: 'test' } } as any;
+      const error = new Error('delete failed');
+      mockResourceService.delete.mockReturnValue(throwError(() => error));
+
+      component.delete(resource);
+
+      expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+    });
+
+    it('should build the delete confirmation config from the resource via config()', () => {
+      const deleteConfig = component.config().deleteResourceConfirmationConfig!(
+        {
+          metadata: { name: 'My-Cluster' },
+        } as any,
+      );
+
+      // name is lower-cased and used as the confirmation text
+      expect(deleteConfig.title).toBe('Delete my-cluster');
+      expect(deleteConfig.confirmationText).toBe('my-cluster');
+      expect(deleteConfig.message).toContain('<b>my-cluster</b>');
+      expect(deleteConfig.message).toContain('Cluster');
+      expect(deleteConfig.confirmLabel).toBe('Delete');
+      expect(deleteConfig.cancelLabel).toBe('Cancel');
+      expect(deleteConfig.confirmationPlaceholder).toBe('Type name');
+    });
+
+    it('should fall back to an empty confirmation name when metadata.name is missing', () => {
+      const deleteConfig = component.config().deleteResourceConfirmationConfig!(
+        {
+          metadata: {},
+        } as any,
+      );
+
+      expect(deleteConfig.title).toBe('Delete ');
+      expect(deleteConfig.confirmationText).toBe('');
     });
   });
 
@@ -282,7 +382,7 @@ describe('ResourceTableCard', () => {
     it('should detect hasUiCreateViewFields when createView fields are defined', () => {
       const newFixture = TestBed.createComponent(ResourceTableCard);
       const newComponent = newFixture.componentInstance;
-      newComponent.context = (() => ({
+      newComponent.context = signal({
         resourceDefinition: {
           entityCollection: 'clusters',
           entity: 'Cluster',
@@ -293,7 +393,7 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      })) as any;
+      }) as any;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
       expect(newComponent.hasUiCreateViewFields()).toBe(true);
@@ -303,10 +403,10 @@ describe('ResourceTableCard', () => {
       expect(component.hasUiCreateViewFields()).toBe(false);
     });
 
-    it('should include createResourceFormConfig in config when createView fields exist', () => {
+    it('should include createResourceFormConfig with a lazy fields thunk when createView fields exist', async () => {
       const newFixture = TestBed.createComponent(ResourceTableCard);
       const newComponent = newFixture.componentInstance;
-      newComponent.context = (() => ({
+      newComponent.context = signal({
         resourceDefinition: {
           entityCollection: 'clusters',
           entity: 'Cluster',
@@ -321,14 +421,20 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      })) as any;
+      }) as any;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
+
       const formConfig = newComponent.config().createResourceFormConfig;
       expect(formConfig).toBeDefined();
-      expect(formConfig!.fields[0].name).toBe('metadata.name');
-      expect(formConfig!.fields[0].label).toBe('Name');
-      expect(formConfig!.fields[0].required).toBe(true);
+      // `fields` is a thunk resolved lazily on dialog open (fetches dynamic
+      // options on demand rather than prefetching them on render).
+      expect(typeof formConfig!.fields).toBe('function');
+
+      const resolved = await (formConfig!.fields as () => Promise<any[]>)();
+      expect(resolved[0].name).toBe('metadata.name');
+      expect(resolved[0].label).toBe('Name');
+      expect(resolved[0].required).toBe(true);
     });
 
     it('should not include createResourceFormConfig when no createView fields', () => {
@@ -386,10 +492,47 @@ describe('ResourceTableCard', () => {
       ).toBeFalsy();
     });
 
-    it('should set required error for empty required field', () => {
+    const makeNamespacedCreateContext = () =>
+      signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          scope: 'Namespaced',
+          ui: {
+            createView: { fields: [{ property: 'metadata.name' }] },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+
+    it('should not add a metadata.namespace field when a namespace is already resolved', () => {
+      mockResourceService.getNamespace.mockReturnValue('default');
       const newFixture = TestBed.createComponent(ResourceTableCard);
       const newComponent = newFixture.componentInstance;
-      newComponent.context = (() => ({
+      newComponent.context = makeNamespacedCreateContext();
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      const properties = newComponent.createFormFields().map((f) => f.property);
+      expect(properties).not.toContain('metadata.namespace');
+    });
+
+    it('should add a metadata.namespace field when no namespace is resolved', () => {
+      mockResourceService.getNamespace.mockReturnValue(undefined);
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = makeNamespacedCreateContext();
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      const properties = newComponent.createFormFields().map((f) => f.property);
+      expect(properties).toContain('metadata.namespace');
+    });
+
+    it('should set required error for empty required field', async () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
         resourceDefinition: {
           entityCollection: 'clusters',
           entity: 'Cluster',
@@ -400,10 +543,10 @@ describe('ResourceTableCard', () => {
             listView: { fields: [] },
           },
         },
-      })) as any;
+      }) as any;
       newComponent.LuigiClient = makeLuigiClient();
       newFixture.detectChanges();
-      newComponent.onCreateFieldChange({
+      await newComponent.onCreateFieldChange({
         fieldProperty: 'spec.type',
         value: '',
       });
@@ -429,7 +572,7 @@ describe('ResourceTableCard', () => {
       );
       mockResourceService.list.mockReturnValue(
         of({
-          items: [{ metadata: { name: 'existing' } }],
+          items: [{ id: 'existing', metadata: { name: 'existing' } }],
           resourceVersion: '1',
         }),
       );
@@ -442,7 +585,7 @@ describe('ResourceTableCard', () => {
 
       subscriptionSubject.next({
         type: 'ADDED',
-        object: { id: '', metadata: { name: 'new-resource' } },
+        object: { id: 'new-resource', metadata: { name: 'new-resource' } },
       });
 
       expect(newComponent.resources().length).toBe(2);
@@ -462,7 +605,13 @@ describe('ResourceTableCard', () => {
       );
       mockResourceService.list.mockReturnValue(
         of({
-          items: [{ metadata: { name: 'existing' }, spec: { type: 'v1' } }],
+          items: [
+            {
+              id: 'existing',
+              metadata: { name: 'existing' },
+              spec: { type: 'v1' },
+            },
+          ],
           resourceVersion: '1',
         }),
       );
@@ -476,7 +625,7 @@ describe('ResourceTableCard', () => {
       subscriptionSubject.next({
         type: 'MODIFIED',
         object: {
-          id: '',
+          id: 'existing',
           metadata: { name: 'existing' },
           spec: { type: 'v2' },
         },
@@ -496,8 +645,8 @@ describe('ResourceTableCard', () => {
       mockResourceService.list.mockReturnValue(
         of({
           items: [
-            { metadata: { name: 'to-delete' } },
-            { metadata: { name: 'to-keep' } },
+            { id: 'to-delete', metadata: { name: 'to-delete' } },
+            { id: 'to-keep', metadata: { name: 'to-keep' } },
           ],
           resourceVersion: '1',
         }),
@@ -511,7 +660,7 @@ describe('ResourceTableCard', () => {
 
       subscriptionSubject.next({
         type: 'DELETED',
-        object: { id: '', metadata: { name: 'to-delete' } },
+        object: { id: 'to-delete', metadata: { name: 'to-delete' } },
       });
 
       expect(newComponent.resources().length).toBe(1);
@@ -569,7 +718,7 @@ describe('ResourceTableCard', () => {
           .fn()
           .mockReturnValueOnce(of({ items: [], resourceVersion: '123' }));
         mockResourceService.list = listSpy;
-        (component as any).isLoadingList = true;
+        component.loading.set(true);
         component.list();
         expect(listSpy).not.toHaveBeenCalled();
       });
@@ -615,14 +764,16 @@ describe('ResourceTableCard', () => {
 
       it('should merge existing resources with new ones from list', () => {
         const firstResponse = {
-          items: [{ metadata: { name: 'res1' }, spec: { version: 'v1' } }],
+          items: [
+            { id: 'res1', metadata: { name: 'res1' }, spec: { version: 'v1' } },
+          ],
           resourceVersion: '123',
           continue: 'token1',
         };
         const secondResponse = {
           items: [
-            { metadata: { name: 'res1' }, spec: { version: 'v2' } },
-            { metadata: { name: 'res2' }, spec: { version: 'v1' } },
+            { id: 'res1', metadata: { name: 'res1' }, spec: { version: 'v2' } },
+            { id: 'res2', metadata: { name: 'res2' }, spec: { version: 'v1' } },
           ],
           resourceVersion: '124',
         };
@@ -651,8 +802,9 @@ describe('ResourceTableCard', () => {
       });
 
       it('should handle error and call error handler service', () => {
-        const error = new Error('Unauthorized');
+        const error = new Error('Forbidden');
         mockResourceService.list.mockReturnValue(throwError(() => error));
+        mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
 
         const newFixture = TestBed.createComponent(ResourceTableCard);
         const newComponent = newFixture.componentInstance;
@@ -661,6 +813,7 @@ describe('ResourceTableCard', () => {
         newFixture.detectChanges();
 
         expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+        expect((newComponent as any).listError()).toBeNull();
       });
 
       it('should set remainingItemCount to 0 when not provided in response', () => {
@@ -683,9 +836,9 @@ describe('ResourceTableCard', () => {
       it('should show alert and throw when resourceDefinition is undefined', () => {
         const newFixture = TestBed.createComponent(ResourceTableCard);
         const newComponent = newFixture.componentInstance;
-        newComponent.context = (() => ({
+        newComponent.context = signal({
           resourceDefinition: undefined,
-        })) as any;
+        }) as any;
 
         const showAlertSpy = vi.fn();
         newComponent.LuigiClient = (() => ({
@@ -700,6 +853,311 @@ describe('ResourceTableCard', () => {
           text: 'Resource definition is not defined',
           type: 'error',
         });
+      });
+    });
+
+    describe('Request recovery', () => {
+      const row = (name: string) => ({ id: name, metadata: { name } }) as any;
+
+      function createReactiveTable(showAlert = vi.fn()) {
+        mockResourceService.list.mockClear();
+        mockResourceService.resourceChangeSubscription.mockClear();
+        const table = TestBed.createComponent(ResourceTableCard);
+        const context = {
+          ...makeContext()(),
+          kcpPath: 'root:orgs:example:first',
+        };
+        table.componentRef.setInput('context', context);
+        table.componentRef.setInput('LuigiClient', {
+          ...makeLuigiClient()(),
+          uxManager: () => ({ showAlert }),
+        });
+        table.detectChanges();
+        return { table, context, card: table.componentInstance };
+      }
+
+      it('shows a retryable initial failure and replaces rows with the successful retry', () => {
+        const initial = new Subject<ResourceListResult>();
+        const retry = new Subject<ResourceListResult>();
+        mockResourceService.list
+          .mockReturnValueOnce(initial)
+          .mockReturnValueOnce(retry);
+        const { card } = createReactiveTable();
+
+        expect(card.loading()).toBe(true);
+        expect((card as any).listError()).toBeNull();
+        initial.error(new Error('Gateway unavailable'));
+        expect(card.loading()).toBe(false);
+        expect((card as any).listError()).not.toBeNull();
+        expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+
+        card.resources.set([row('stale')]);
+        card.retryList();
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(2);
+        expect(card.loading()).toBe(true);
+        expect((card as any).listError()).toBeNull();
+        retry.next({
+          items: [row('current')],
+          resourceVersion: '2',
+          continue: undefined,
+        });
+        retry.complete();
+
+        expect(card.resources()).toEqual([row('current')]);
+        expect(card.loading()).toBe(false);
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(2);
+      });
+
+      it('retries a failed load-more request with the same token and keeps existing rows', () => {
+        mockResourceService.list
+          .mockReturnValueOnce(
+            of({
+              items: [row('first')],
+              resourceVersion: '1',
+              continue: 'next-page',
+            }),
+          )
+          .mockReturnValueOnce(
+            throwError(() => new Error('Gateway unavailable')),
+          )
+          .mockReturnValueOnce(
+            of({ items: [row('second')], resourceVersion: '2' }),
+          );
+        const { card } = createReactiveTable();
+
+        card.loadMore();
+        expect((card as any).listError()).not.toBeNull();
+        expect(card.resources()).toEqual([row('first')]);
+        card.retryList();
+
+        expect(mockResourceService.list).toHaveBeenCalledTimes(3);
+        for (const call of mockResourceService.list.mock.calls.slice(1)) {
+          expect(call[3]).toEqual({
+            pagination: { continue: 'next-page', limit: 5 },
+          });
+        }
+        expect(card.resources()).toEqual([row('first'), row('second')]);
+        expect((card as any).listError()).toBeNull();
+        expect(card.hasMore()).toBe(false);
+      });
+
+      it('cancels an initial read when context changes and ignores its late result', () => {
+        const oldRead = new Subject<ResourceListResult>();
+        const currentRead = new Subject<ResourceListResult>();
+        mockResourceService.list
+          .mockReturnValueOnce(oldRead)
+          .mockReturnValueOnce(currentRead);
+        const { table, card, context } = createReactiveTable();
+        const currentContext = {
+          ...context,
+          kcpPath: 'root:orgs:example:second',
+        };
+
+        table.componentRef.setInput('context', currentContext);
+        oldRead.next({
+          items: [row('wrong-workspace')],
+          resourceVersion: 'old',
+          continue: undefined,
+        });
+        expect(card.resources()).toEqual([]);
+        table.detectChanges();
+
+        expect(oldRead.observed).toBe(false);
+        expect(currentRead.observed).toBe(true);
+        expect(mockResourceService.list.mock.calls.at(-1)?.slice(2)).toEqual([
+          currentContext,
+          { pagination: { continue: undefined, limit: 5 } },
+        ]);
+        oldRead.error(new Error('Forbidden'));
+        expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+        expect(card.loading()).toBe(true);
+        expect((card as any).listError()).toBeNull();
+        currentRead.next({
+          items: [row('current')],
+          resourceVersion: '2',
+          continue: undefined,
+        });
+        currentRead.complete();
+        expect(card.resources()).toEqual([row('current')]);
+        expect(card.loading()).toBe(false);
+      });
+
+      it('clears a failed page and its watch when switching contexts before retry', () => {
+        const oldWatch = new Subject<ResourceSubscriptionResult | undefined>();
+        const currentRead = new Subject<ResourceListResult>();
+        mockResourceService.resourceChangeSubscription.mockReturnValue(
+          oldWatch,
+        );
+        mockResourceService.list
+          .mockReturnValueOnce(
+            of({
+              items: [row('old')],
+              resourceVersion: '1',
+              continue: 'old-page',
+              remainingItemCount: 3,
+            }),
+          )
+          .mockReturnValueOnce(
+            throwError(() => new Error('Gateway unavailable')),
+          )
+          .mockReturnValueOnce(currentRead);
+        const { table, card, context } = createReactiveTable();
+        card.loadMore();
+        expect((card as any).listError()).not.toBeNull();
+
+        table.componentRef.setInput('context', {
+          ...context,
+          kcpPath: 'root:orgs:example:second',
+        });
+        oldWatch.next({ type: 'ADDED', object: row('late-old') });
+        expect(card.resources()).toEqual([row('old')]);
+        table.detectChanges();
+
+        expect(oldWatch.observed).toBe(false);
+        expect(card.resources()).toEqual([]);
+        expect(card.resourceVersion()).toBeUndefined();
+        expect(card.remainingItemCount()).toBe(0);
+        expect(card.hasMore()).toBe(false);
+        expect((card as any).listError()).toBeNull();
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(3);
+        expect(mockResourceService.list.mock.calls.at(-1)?.[3]).toEqual({
+          pagination: { continue: undefined, limit: 5 },
+        });
+      });
+
+      it.each(['list', 'watch'])(
+        'ignores a stale %s error before context cleanup runs',
+        (source) => {
+          const oldRequest = new Subject<any>();
+          const currentRead = new Subject<ResourceListResult>();
+          mockResourceService.list
+            .mockReturnValueOnce(
+              source === 'list'
+                ? oldRequest
+                : of({ items: [row('old')], resourceVersion: '1' }),
+            )
+            .mockReturnValueOnce(currentRead);
+          mockResourceService.resourceChangeSubscription.mockReturnValue(
+            oldRequest,
+          );
+          mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
+          const showAlert = vi.fn();
+          const { table, card, context } = createReactiveTable(showAlert);
+
+          table.componentRef.setInput('context', {
+            ...context,
+            kcpPath: 'root:orgs:example:second',
+          });
+          oldRequest.error(new Error('Forbidden'));
+          expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+          expect(showAlert).not.toHaveBeenCalled();
+          expect((card as any).listError()).toBeNull();
+
+          table.detectChanges();
+          expect(currentRead.observed).toBe(true);
+          expect(card.loading()).toBe(true);
+        },
+      );
+
+      it('recovers a failed watch by replacing the first page and restarting the same resource version', () => {
+        const oldWatch = new Subject<ResourceSubscriptionResult | undefined>();
+        const currentWatch = new Subject<
+          ResourceSubscriptionResult | undefined
+        >();
+        const nextPage = new Subject<ResourceListResult>();
+        const refresh = new Subject<ResourceListResult>();
+        mockResourceService.resourceChangeSubscription
+          .mockReturnValueOnce(oldWatch)
+          .mockReturnValueOnce(currentWatch);
+        mockResourceService.list
+          .mockReturnValueOnce(
+            of({
+              items: [row('first')],
+              resourceVersion: '1',
+              continue: 'next-page',
+            }),
+          )
+          .mockReturnValueOnce(nextPage)
+          .mockReturnValueOnce(refresh);
+        const { table, card } = createReactiveTable();
+        card.loadMore();
+        oldWatch.error(new Error('Watch disconnected'));
+        expect((card as any).watchError()).not.toBeNull();
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(2);
+        expect((card as any).watchError()).not.toBeNull();
+
+        nextPage.next({
+          items: [row('second')],
+          resourceVersion: '1',
+          continue: 'third-page',
+        });
+        nextPage.complete();
+        table.detectChanges();
+        expect(card.resources()).toEqual([row('first'), row('second')]);
+        card.retryList();
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(3);
+        expect(mockResourceService.list.mock.calls.at(-1)?.[3]).toEqual({
+          pagination: { continue: undefined, limit: 5 },
+        });
+        expect((card as any).watchError()).toBeNull();
+        expect(card.loading()).toBe(true);
+
+        refresh.next({
+          items: [row('current')],
+          resourceVersion: '1',
+          continue: undefined,
+        });
+        refresh.complete();
+        table.detectChanges();
+        expect(card.resources()).toEqual([row('current')]);
+        expect(currentWatch.observed).toBe(true);
+        expect(
+          mockResourceService.resourceChangeSubscription,
+        ).toHaveBeenCalledTimes(2);
+        expect(card.hasMore()).toBe(false);
+        expect(card.loading()).toBe(false);
+        expect(mockErrorHandlerService.handleError).not.toHaveBeenCalled();
+      });
+
+      it('preserves authorization handling when the watch is forbidden', () => {
+        const watch = new Subject<ResourceSubscriptionResult | undefined>();
+        mockResourceService.list.mockReturnValueOnce(
+          of({ items: [], resourceVersion: '1' }),
+        );
+        mockResourceService.resourceChangeSubscription.mockReturnValueOnce(
+          watch,
+        );
+        mockErrorHandlerService.isUnauthorizedAccess.mockReturnValue(true);
+        const { card } = createReactiveTable();
+        const error = new Error('Forbidden');
+        watch.error(error);
+
+        expect(mockErrorHandlerService.handleError).toHaveBeenCalledWith(error);
+        expect((card as any).watchError()).toBeNull();
+        expect((card as any).listError()).toBeNull();
+        card.retryList();
+        expect(mockResourceService.list).toHaveBeenCalledTimes(1);
+      });
+
+      it('cancels the active retry when the component is destroyed', () => {
+        const retry = new Subject<ResourceListResult>();
+        mockResourceService.list
+          .mockReturnValueOnce(
+            throwError(() => new Error('Gateway unavailable')),
+          )
+          .mockReturnValueOnce(retry);
+        const { table, card } = createReactiveTable();
+        card.retryList();
+        expect(retry.observed).toBe(true);
+
+        table.destroy();
+        expect(retry.observed).toBe(false);
+        expect(card.loading()).toBe(false);
       });
     });
 
@@ -720,6 +1178,412 @@ describe('ResourceTableCard', () => {
         newComponent.LuigiClient = makeLuigiClient();
         newFixture.detectChanges();
         expect(newComponent.columns().length).toBe(2);
+      });
+    });
+  });
+
+  describe('Permissions', () => {
+    it('should include createResourceFormConfig when canCreate=true (no permissionsDefinition)', () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          ui: {
+            createView: { fields: [{ property: 'metadata.name' }] },
+            listView: { fields: [] },
+          },
+          // no permissionsDefinition — canCreate defaults to true
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(newComponent.config().createResourceFormConfig).toBeDefined();
+    });
+
+    it('should omit createResourceFormConfig when portalPermissions does not include create', () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        portalPermissions: { clusters: ['get'] }, // no 'create'
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          permissionsDefinition: {
+            group: 'core.k8s.io',
+            resource: 'clusters',
+            entityActions: ['get', 'delete'],
+            resourceActions: ['create'],
+            entityContextKey: 'entityName',
+          },
+          ui: {
+            createView: { fields: [{ property: 'metadata.name' }] },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(newComponent.config().createResourceFormConfig).toBeUndefined();
+    });
+
+    it('should include createResourceFormConfig when portalPermissions includes create', () => {
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        portalPermissions: { clusters: ['get', 'create'] },
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          permissionsDefinition: {
+            group: 'core.k8s.io',
+            resource: 'clusters',
+            entityActions: ['get', 'delete'],
+            resourceActions: ['create'],
+            entityContextKey: 'entityName',
+          },
+          ui: {
+            createView: { fields: [{ property: 'metadata.name' }] },
+            listView: { fields: [] },
+          },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(newComponent.config().createResourceFormConfig).toBeDefined();
+    });
+
+    it('should generate tableResources id using permissionsDefinition.resource via permissionKey', () => {
+      mockResourceService.list.mockReturnValue(
+        of({
+          items: [{ metadata: { name: 'c1', namespace: 'ns1' } }],
+          resourceVersion: '1',
+        }),
+      );
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          scope: 'Namespaced',
+          permissionsDefinition: {
+            group: 'core.k8s.io',
+            resource: 'clusters',
+            entityActions: ['get'],
+            resourceActions: [],
+            entityContextKey: 'entityName',
+          },
+          ui: { listView: { fields: [] } },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      // permissionKey({ resource: 'clusters', namespace: 'ns1', name: 'c1' }) = 'clusters/ns1/c1'
+      expect(newComponent.tableResources()[0].id).toBe('clusters/ns1/c1');
+    });
+
+    it('should generate tableResources id without resource prefix when no permissionsDefinition', () => {
+      mockResourceService.list.mockReturnValue(
+        of({
+          items: [{ metadata: { name: 'c1' } }],
+          resourceVersion: '1',
+        }),
+      );
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          ui: { listView: { fields: [] } },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      // permissionKey({ resource: undefined, name: 'c1' }) = 'c1'
+      expect(newComponent.tableResources()[0].id).toBe('c1');
+    });
+
+    it('should NOT call instancePermissionsService.checkInstances when permissionsDefinition is absent', () => {
+      mockResourceService.list.mockReturnValue(
+        of({ items: [{ metadata: { name: 'c1' } }], resourceVersion: '1' }),
+      );
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          ui: { listView: { fields: [] } },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(
+        mockInstancePermissionsService.checkInstances,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call instancePermissionsService.checkInstances when entityActions is empty', () => {
+      mockResourceService.list.mockReturnValue(
+        of({ items: [{ metadata: { name: 'c1' } }], resourceVersion: '1' }),
+      );
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          permissionsDefinition: {
+            group: 'core.k8s.io',
+            resource: 'clusters',
+            entityActions: [],
+            resourceActions: [],
+            entityContextKey: 'entityName',
+          },
+          ui: { listView: { fields: [] } },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(
+        mockInstancePermissionsService.checkInstances,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should call instancePermissionsService.checkInstances with correct args when entityActions are set', () => {
+      const pd = {
+        group: 'core.k8s.io',
+        resource: 'clusters',
+        entityActions: ['get', 'delete'],
+        resourceActions: [],
+        entityContextKey: 'entityName',
+      };
+      mockResourceService.list.mockReturnValue(
+        of({ items: [{ metadata: { name: 'c1' } }], resourceVersion: '1' }),
+      );
+      const newFixture = TestBed.createComponent(ResourceTableCard);
+      const newComponent = newFixture.componentInstance;
+      newComponent.context = signal({
+        organization: 'my-org',
+        resourceDefinition: {
+          entityCollection: 'clusters',
+          entity: 'Cluster',
+          apiGroup: 'core_k8s_io',
+          version: 'v1alpha1',
+          permissionsDefinition: pd,
+          ui: { listView: { fields: [] } },
+        },
+      }) as any;
+      newComponent.LuigiClient = makeLuigiClient();
+      newFixture.detectChanges();
+      expect(
+        mockInstancePermissionsService.checkInstances,
+      ).toHaveBeenCalledWith(
+        expect.any(Object),
+        pd,
+        expect.arrayContaining([expect.objectContaining({ name: 'c1' })]),
+      );
+    });
+
+    describe('list() guard (canDo("list"))', () => {
+      const makePermissionedContext = (
+        perms: Record<string, string[]> | undefined,
+      ) =>
+        signal({
+          portalPermissions: perms,
+          resourceDefinition: {
+            entityCollection: 'clusters',
+            entity: 'Cluster',
+            apiGroup: 'core_k8s_io',
+            version: 'v1alpha1',
+            permissionsDefinition: {
+              group: 'core.k8s.io',
+              resource: 'clusters',
+              entityActions: [],
+              resourceActions: ['list'],
+              entityContextKey: 'entityName',
+            },
+            ui: { listView: { fields: [] } },
+          },
+        }) as any;
+
+      it('does NOT call resourceService.list when portalPermissions has the resource entry without "list"', () => {
+        mockResourceService.list.mockClear();
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makePermissionedContext({ clusters: ['get'] });
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        expect(mockResourceService.list).not.toHaveBeenCalled();
+      });
+
+      it('keeps loading false when list() is blocked by missing "list" permission', () => {
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makePermissionedContext({ clusters: ['get'] });
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        // Calling list() directly should still be a no-op
+        newComponent.list();
+        expect(newComponent.loading()).toBe(false);
+      });
+
+      it('calls resourceService.list when "list" verb is present in portalPermissions', () => {
+        mockResourceService.list.mockClear();
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: '1' }),
+        );
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makePermissionedContext({
+          clusters: ['list', 'get'],
+        });
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        expect(mockResourceService.list).toHaveBeenCalled();
+      });
+
+      it('calls resourceService.list when portalPermissions has no entry for the resource (fail-open)', () => {
+        mockResourceService.list.mockClear();
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: '1' }),
+        );
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        // No entry for 'clusters' → fail-open → list proceeds
+        newComponent.context = makePermissionedContext({ other: ['get'] });
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        expect(mockResourceService.list).toHaveBeenCalled();
+      });
+
+      it('calls resourceService.list when portalPermissions is undefined (fail-open)', () => {
+        mockResourceService.list.mockClear();
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: '1' }),
+        );
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makePermissionedContext(undefined);
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+        expect(mockResourceService.list).toHaveBeenCalled();
+      });
+    });
+
+    describe('watch effect guard (canDo("watch"))', () => {
+      const makeWatchContext = (perms: Record<string, string[]> | undefined) =>
+        signal({
+          portalPermissions: perms,
+          resourceDefinition: {
+            entityCollection: 'clusters',
+            entity: 'Cluster',
+            apiGroup: 'core_k8s_io',
+            version: 'v1alpha1',
+            permissionsDefinition: {
+              group: 'core.k8s.io',
+              resource: 'clusters',
+              entityActions: [],
+              resourceActions: ['list', 'watch'],
+              entityContextKey: 'entityName',
+            },
+            ui: { listView: { fields: [] } },
+          },
+        }) as any;
+
+      it('does NOT open a watch subscription when portalPermissions lacks "watch" for the resource', () => {
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: 'v1' }),
+        );
+        mockResourceService.resourceChangeSubscription.mockClear();
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makeWatchContext({ clusters: ['list'] }); // 'watch' absent
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+
+        // resourceVersion is now set ('v1') but the watch effect should have bailed out
+        expect(newComponent.resourceVersion()).toBe('v1');
+        expect(
+          mockResourceService.resourceChangeSubscription,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('opens the watch subscription when "watch" is present in portalPermissions', () => {
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: 'v1' }),
+        );
+        mockResourceService.resourceChangeSubscription.mockReturnValue(
+          of(undefined),
+        );
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makeWatchContext({
+          clusters: ['list', 'watch'],
+        });
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+
+        expect(
+          mockResourceService.resourceChangeSubscription,
+        ).toHaveBeenCalled();
+      });
+
+      it('opens the watch subscription when portalPermissions has no entry for the resource (fail-open)', () => {
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: 'v1' }),
+        );
+        mockResourceService.resourceChangeSubscription.mockReturnValue(
+          of(undefined),
+        );
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makeWatchContext({ other: ['get'] }); // no 'clusters' entry
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+
+        expect(
+          mockResourceService.resourceChangeSubscription,
+        ).toHaveBeenCalled();
+      });
+
+      it('opens the watch subscription when portalPermissions is undefined (fail-open)', () => {
+        mockResourceService.list.mockReturnValue(
+          of({ items: [], resourceVersion: 'v1' }),
+        );
+        mockResourceService.resourceChangeSubscription.mockReturnValue(
+          of(undefined),
+        );
+
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        const newComponent = newFixture.componentInstance;
+        newComponent.context = makeWatchContext(undefined);
+        newComponent.LuigiClient = makeLuigiClient();
+        newFixture.detectChanges();
+
+        expect(
+          mockResourceService.resourceChangeSubscription,
+        ).toHaveBeenCalled();
       });
     });
   });

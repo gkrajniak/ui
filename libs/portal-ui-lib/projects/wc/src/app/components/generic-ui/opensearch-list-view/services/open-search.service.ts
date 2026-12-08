@@ -10,27 +10,30 @@ import {
   ReadResourcesSubscriptionResult,
   ResourceNodeContext,
 } from '@platform-mesh/portal-ui-lib/services';
-import { EMPTY, Observable, of } from 'rxjs';
+import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 export interface OpenSearchRequest {
   q: string; // (required): free-text query
   resource?: string; // (optional): plural resource name; if omitted, searches across all resources
-  filter?: string; // filter.<field> (optional, repeatable): exact-match filters; requires resource
   limit?: number; // (optional): default 20, max 100
   cursor?: string; // (optional): opaque pagination cursor
+  page?: number; // (optional): 1-based page number for page-based pagination
+  filters?: Record<string, string>; // (optional, repeatable): exact-match filters, sent as `filter.<field>=<value>`; requires `resource`
 }
 
 export interface OpenSearchResult {
   results: OpenSearchResource[];
   source: string;
   nextCursor: string;
+  totalCount?: number;
 }
 
 export interface OpenSearchResourceSource extends Record<any, unknown> {
   default_fields: Record<string, unknown>;
   filterable_fields: Record<string, unknown>;
   semantic_fields: Record<string, unknown>;
+  custom_fields?: Record<string, unknown>;
 }
 
 export interface OpenSearchResource extends GenericResource {
@@ -50,22 +53,6 @@ export interface OpenSearchResource extends GenericResource {
   source: OpenSearchResourceSource;
 }
 
-function expandDotNotation(fields: Record<string, unknown>): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(fields)) {
-    const parts = key.split('.');
-    let node = result;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (node[parts[i]] === undefined || typeof node[parts[i]] !== 'object') {
-        node[parts[i]] = {};
-      }
-      node = node[parts[i]] as Record<string, unknown>;
-    }
-    node[parts[parts.length - 1]] = value;
-  }
-  return result;
-}
-
 @Injectable({ providedIn: 'root' })
 export class OpenSearchService {
   private luigiCoreService = inject(LuigiCoreService);
@@ -81,7 +68,8 @@ export class OpenSearchService {
       const message =
         'OPENMFP_PORTAL_CONTEXT_OPEN_SEARCH_API_URL env variable is missing!';
       this.alertErrors(message);
-      throw Error(message);
+
+      return throwError(() => new Error(message));
     }
 
     return this.httpClient
@@ -96,10 +84,11 @@ export class OpenSearchService {
           ...response,
           results: response.results.map((r) => ({
             ...r,
-            ...expandDotNotation({
+            ...this.expandDotNotation({
               ...r.source.default_fields,
               ...r.source.filterable_fields,
               ...r.source.semantic_fields,
+              ...r.source.custom_fields,
             }),
           })),
         })),
@@ -117,12 +106,16 @@ export class OpenSearchService {
       params = params.set('cursor', request.cursor);
     }
 
+    if (request.page !== undefined) {
+      params = params.set('page', request.page.toString());
+    }
+
     if (request.resource !== undefined) {
       params = params.set('resource', request.resource);
     }
 
-    if (request.filter !== undefined) {
-      params = params.set('filter', request.filter);
+    for (const [field, value] of Object.entries(request.filters ?? {})) {
+      params = params.set(`filter.${field}`, value);
     }
 
     return params;
@@ -139,6 +132,13 @@ export class OpenSearchService {
    * Returns a {@link ReadResources}-shaped adapter over this service so it can
    * be swapped for ResourceService behind a feature toggle. OpenSearch has no
    * subscription channel, so `subscribe` returns an EMPTY observable.
+   *
+   * The caller passes `params.filter` in the shape `"<field>=<value>"` (the
+   * shape produced by {@link OpenSearchResourceTableCard.list}). We forward it
+   * as the search API's native `filter.<field>=<value>` query param — for
+   * example, `{ q: 'oprt', filter: 'metadata.namespace=default' }` becomes
+   * `q=oprt&filter.metadata.namespace=default` on the wire. Per the API,
+   * `filter.<field>` requires `resource` to be set.
    */
   asReadResources(): ReadResources {
     return {
@@ -148,12 +148,13 @@ export class OpenSearchService {
         params: ReadResourcesParams,
       ): Observable<ReadResourcesResult> => {
         const request: OpenSearchRequest = {
-          q: params.q ?? '',
+          q: params.q || '*',
           resource:
             params.resource ?? nodeContext.resourceDefinition?.entityCollection,
-          filter: params.filter,
           limit: pagination.limit,
           cursor: pagination.cursor,
+          page: pagination.page,
+          filters: this.parseFilter(params.filter),
         };
 
         return this.listResources(nodeContext, request).pipe(
@@ -166,5 +167,41 @@ export class OpenSearchService {
       subscribe: (): Observable<ReadResourcesSubscriptionResult | undefined> =>
         EMPTY,
     };
+  }
+
+  /**
+   * Parses the `"<field>=<value>"` filter string used across the read-resources
+   * contract into a `{ field: value }` map suitable for `filter.<field>=<value>`
+   * query params. Returns an empty object for absent or malformed input (no `=`,
+   * empty field, or empty value).
+   */
+  private parseFilter(filter: string | undefined): Record<string, string> {
+    if (!filter) return {};
+
+    const eq = filter.indexOf('=');
+    if (eq <= 0 || eq === filter.length - 1) return {};
+
+    return { [filter.slice(0, eq)]: filter.slice(eq + 1) };
+  }
+
+  private expandDotNotation(
+    fields: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(fields)) {
+      const parts = key.split('.');
+      let node = result;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (
+          node[parts[i]] === undefined ||
+          typeof node[parts[i]] !== 'object'
+        ) {
+          node[parts[i]] = {};
+        }
+        node = node[parts[i]] as Record<string, unknown>;
+      }
+      node[parts[parts.length - 1]] = value;
+    }
+    return result;
   }
 }

@@ -1,5 +1,5 @@
-import { UIDefinition } from './ui-definition';
-import { FieldDefinition, GenericResource } from '@openmfp/ngx';
+import { PlatformMeshFieldDefinition, UIDefinition } from './ui-definition';
+import { GenericResource } from '@openmfp/ngx';
 import { Condition, ObjectMeta } from 'kubernetes-types/meta/v1';
 
 export interface ResourceStatus {
@@ -27,6 +27,14 @@ export interface Resource extends GenericResource {
   accessibleName?: string;
 }
 
+export interface PermissionsDefinition {
+  group: string;
+  resource: string;
+  entityActions: string[];
+  resourceActions: string[];
+  entityContextKey: string;
+}
+
 export interface ResourceDefinition {
   apiGroup?: string;
   version: string;
@@ -35,8 +43,14 @@ export interface ResourceDefinition {
   name?: string;
   scope?: KubernetesScope;
   namespace?: string;
-  readyCondition?: FieldDefinition;
+  readyCondition?: PlatformMeshFieldDefinition;
+  /**
+   * Keep resources usable while their ready condition is false. Resources that
+   * are pending deletion remain unavailable.
+   */
+  availableWhenNotReady?: boolean;
   ui?: UIDefinition;
+  permissionsDefinition?: PermissionsDefinition;
 }
 
 export const ResourceOperationTypeMap = {
