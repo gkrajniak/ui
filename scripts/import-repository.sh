@@ -80,7 +80,7 @@ import re
 signoff_name = os.environb[b"IMPORT_SIGNOFF_NAME"]
 signoff_email = os.environb[b"IMPORT_SIGNOFF_EMAIL"]
 author = commit.author_name + b" <" + commit.author_email + b">"
-author_signoff = re.compile(rb"^Signed-off-by:.*<" + re.escape(commit.author_email) + rb">\s*$", re.M | re.I)
+author_signoff = re.compile(rb"^Signed-off-by: " + re.escape(author) + rb"\s*$", re.M)
 
 if not commit.author_name.endswith(b"[bot]") and not author_signoff.search(commit.message):
     trailers = []
