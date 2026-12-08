@@ -1,0 +1,85 @@
+<ui5-dialog #dialog>
+  <ui5-bar slot="header" design="Header">
+    <ui5-title slot="startContent">
+      @if (isEditMode()) {
+        Edit
+      } @else {
+        Create
+      }
+    </ui5-title>
+  </ui5-bar>
+  <section class="form" [formGroup]="form">
+    @for (field of fields(); track field.property) {
+      @let fieldProperty = sanitizePropertyName(field.property);
+      <div class="inputs">
+        <ui5-label for="username" show-colon [required]="field.required">{{
+          field.label
+        }}</ui5-label>
+        @if (field.values?.length) {
+          <ui5-select
+            class="input"
+            [value]="form.controls[fieldProperty].value"
+            (input)="setFormControlValue($event, fieldProperty)"
+            (change)="setFormControlValue($event, fieldProperty)"
+            (blur)="onFieldBlur(fieldProperty)"
+            [required]="field.required"
+            [valueState]="getValueState(fieldProperty)"
+            [disabled]="isEditMode() && isCreateFieldOnly(field)"
+          >
+            @for (value of [''].concat(field.values ?? []); track value) {
+              <ui5-option
+                [value]="value"
+                [selected]="value === form.controls[fieldProperty].value"
+                >{{ value }}</ui5-option
+              >
+            }
+          </ui5-select>
+        } @else if (field.dynamicValuesDefinition) {
+          <dynamic-select
+            [context]="context()"
+            [dynamicValuesDefinition]="field.dynamicValuesDefinition"
+            [value]="form.controls[fieldProperty].value"
+            (input)="setFormControlValue($event, fieldProperty)"
+            (change)="setFormControlValue($event, fieldProperty)"
+            (blur)="onFieldBlur(fieldProperty)"
+            [required]="!!field.required"
+            [valueState]="getValueState(fieldProperty)" />
+        } @else {
+          <ui5-input
+            class="input"
+            [value]="form.controls[fieldProperty].value"
+            (blur)="onFieldBlur(fieldProperty)"
+            (change)="setFormControlValue($event, fieldProperty)"
+            (input)="setFormControlValue($event, fieldProperty)"
+            [required]="field.required"
+            [valueState]="getValueState(fieldProperty)"
+            [disabled]="isEditMode() && isCreateFieldOnly(field)"
+          >
+            @if (form.controls[fieldProperty].errors?.k8sNameInvalid) {
+              <div slot="valueStateMessage">
+                <a href="{{ k8sMessages.RFC_1035.href }}" target="_blank">{{ k8sMessages.RFC_1035.message }}</a>
+              </div>
+            }
+          </ui5-input>
+        }
+      </div>
+    }
+  </section>
+  <ui5-toolbar class="ui5-content-density-compact" slot="footer">
+    <ui5-toolbar-button
+      class="dialogCloser"
+      design="Emphasized"
+      text="Submit"
+      [disabled]="!form.valid"
+      (click)="create()"
+    >
+    </ui5-toolbar-button>
+    <ui5-toolbar-button
+      class="dialogCloser"
+      design="Transparent"
+      text="Cancel"
+      (click)="close()"
+    >
+    </ui5-toolbar-button>
+  </ui5-toolbar>
+</ui5-dialog>
