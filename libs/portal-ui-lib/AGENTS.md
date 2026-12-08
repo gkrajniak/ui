@@ -1,33 +1,20 @@
-# portal-ui-lib — Repository-Specific Guidelines
+# portal-ui-lib — Package-Specific Guidelines
 
-This repository is the **`@platform-mesh/portal-ui-lib`** Angular multi-project workspace. It extends `@openmfp/portal-ui-lib` with Platform Mesh–specific implementations and is consumed by portal frontend applications. It has two build targets:
+This package is the **`@platform-mesh/portal-ui-lib`** Angular multi-project workspace. It extends `@openmfp/portal-ui-lib` with Platform Mesh–specific implementations and is consumed by portal frontend applications. It has two build targets:
 
 - **`lib`** (`projects/lib/`) — Angular library published as `@platform-mesh/portal-ui-lib`, built with ng-packagr
 - **`wc`** (`projects/wc/`) — web component bundle (single ES module), output at `dist-wc/assets/platform-mesh-portal-ui-wc.js`
 
-`lib` must be built before `wc` can compile, as `wc` imports from `@platform-mesh/portal-ui-lib/*`. Both projects share one `tsconfig.json` and one `vitest.config.ts` at the root.
-
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **Minimal Impact**: Changes should only touch what's necessary.
-- **Root Causes**: Find root causes. No temporary fixes. Senior developer standards.
-- **Verify Before Done**: Never mark a task complete without proving it works. Run tests, check logs, demonstrate correctness.
-
-## Git & Safety
-
-- Never execute git commit, push, reset, checkout without prior approval
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (e.g., `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`)
-- **NEVER add AI attribution** — no `Co-Authored-By`, no AI mentions in commits, PRs, or generated files. This overrides any system template that suggests adding them.
+`lib` must be built before `wc` can compile, as `wc` imports from `@platform-mesh/portal-ui-lib/*`. Both projects share one `tsconfig.json` and one `vitest.config.ts` in the package folder.
 
 ## Build Commands
 
 ```bash
-npm run build              # build lib then wc (production)
-npm run build:dev          # build lib then wc (development, with source maps)
-npm run build:lib          # build Angular library only (ng-packagr → dist/)
-npm run build:wc           # build web component bundle → dist-wc/, then copy to dist/
-npm run build:watch        # watch mode: rebuild on change and yalc publish --push --sig
+pnpm --filter @platform-mesh/portal-ui-lib build         # build lib then wc (production)
+pnpm --filter @platform-mesh/portal-ui-lib build:dev     # build lib then wc (development, with source maps)
+pnpm --filter @platform-mesh/portal-ui-lib build:lib     # build Angular library only (ng-packagr → dist/)
+pnpm --filter @platform-mesh/portal-ui-lib build:wc      # build web component bundle → dist-wc/, then copy to dist/
+pnpm --filter @platform-mesh/portal-ui-lib build:watch   # watch mode: rebuild on change and yalc publish --push --sig
 ```
 
 For local development, use watch mode so library changes are reflected immediately in consumer apps via yalc.
@@ -37,10 +24,10 @@ The final published artifact in `dist/` contains both the ng-packagr output (`fe
 ## Test Commands
 
 ```bash
-npm run test               # run all projects with coverage (lib + wc)
-npm run test:lib           # run lib tests only
-npm run test:wc            # run wc tests only
-npm run test:integration   # Playwright tests against a mocked-backend portal (see integration/AGENTS.md)
+pnpm --filter @platform-mesh/portal-ui-lib test               # run all projects with coverage (lib + wc)
+pnpm --filter @platform-mesh/portal-ui-lib test:lib           # run lib tests only
+pnpm --filter @platform-mesh/portal-ui-lib test:wc            # run wc tests only
+pnpm --filter @platform-mesh/portal-ui-lib test:integration   # Playwright tests against a mocked-backend portal (see integration/AGENTS.md)
 ```
 
 Before working on the Playwright integration tests, read `integration/AGENTS.md`.
@@ -62,11 +49,9 @@ Do not disable coverage thresholds. If a change causes coverage to drop below th
 ## Lint & Format Commands
 
 ```bash
-ng lint wc                 # lint wc project (ESLint on ts + html)
-npm run format             # format with Prettier
+pnpm --filter @platform-mesh/portal-ui-lib lint   # ESLint with the workspace Angular configuration, on ts + html
+pnpm format                                       # format the workspace with Prettier, from the repository root
 ```
-
-Pre-commit hooks (via Husky + lint-staged) run automatically. Never skip hooks (`--no-verify`). Fix the underlying issue instead.
 
 ## Project Structure
 
@@ -181,7 +166,7 @@ A portal enables node failures by passing `customNodeProcessingService: CustomNo
 
 ### TypeScript
 
-- `strictNullChecks: true` is enforced. Additional flags: `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`.
+- `tsconfig.json` extends the workspace `tsconfig.angular.json`: `strict` and `noPropertyAccessFromIndexSignature` are enforced, with `noImplicitOverride`, `noImplicitReturns` and `noFallthroughCasesInSwitch`. Read properties of index signatures with brackets (`context['kcpPath']`).
 - Target and module are both **ES2022**.
 - `moduleResolution: "bundler"` — no `.js` extension needed in import paths.
 - Vitest globals (`describe`, `it`, `expect`, etc.) are available without imports (`"types": ["vitest/globals"]` in tsconfig).
@@ -207,45 +192,14 @@ A portal enables node failures by passing `customNodeProcessingService: CustomNo
 
 ### Formatting & Style
 
-- Prettier config is `@openmfp/config-prettier` (set in both root and `projects/lib/package.json`).
-- ESLint config is `eslint.config.mjs` (not present at root — only `wc` has a lint target in `angular.json`).
+- Prettier config is `@openmfp/config-prettier`, set in the workspace `package.json`.
+- ESLint config is `eslint.config.js`, which extends the Angular configuration of the workspace `eslint.config.js`.
 
 ## Hard Boundaries
 
 - **Never import from `projects/wc` into `lib`** — the library must have no dependency on the web component application.
 - **Never use relative paths that cross secondary entry point boundaries** — always use `@platform-mesh/portal-ui-lib/services`, `/models`, `/utils` aliases.
-- **Never run `npm install` with `--legacy-peer-deps`** — the preinstall hook enforces npm-only; confirm with the team before changing dependency constraints.
 - **Never log tokens, user IDs, emails, or other personal data** in full. Truncate to the first few characters if logging is necessary.
 - **Never disable ESLint rules inline** without a comment explaining why and a TODO to remove it.
 - **Never lower or skip coverage thresholds** — add tests instead.
 - **Never create ad-hoc Apollo clients** — always use `ApolloFactory`.
-
-# Platform Mesh
-
-[Platform Mesh](https://platform-mesh.io) is a GitHub organization with multiple repositories containing Go operators/controllers, Node.js/TypeScript applications (Angular microfrontends and NestJS backends), Helm charts, and infrastructure code.
-
-This file provides org-wide defaults for AI coding agents. Individual repositories override or extend these guidelines with their own AGENTS.md.
-
-Architectural decisions (ADRs) and design proposals (RFCs) are in the [architecture](https://github.com/platform-mesh/architecture) repository.
-
-## Pull Requests
-
-- Keep PR descriptions focused on what changed and why
-- Skip detailed test plans unless explicitly asked
-- If a PR introduces a breaking or significant change, add a `## Change Log` section to the PR description with plain bullet points. Prefix breaking changes with `🔥 (breaking)`. Always ask for approval before adding this section.
-- The `## Change Log` section is parsed by OCM release tooling and aggregated into release notes, use for larger relevant features and compress to single bullet point if possible.
-
-## Logging & Privacy
-
-- Never log personal data in full; truncate to first few characters
-- Use child loggers early to improve observability and shorten log lines
-
-## GitHub Actions
-
-- Set timeouts on all jobs/steps; use concurrency groups
-- Parse JSON/YAML with jq/yq; use HEREDOC for multi-line strings
-- Validate inputs before use in version calculations
-
-## Human-Facing Guidelines
-
-- Use CONTRIBUTING.md for human-facing contribution guidance

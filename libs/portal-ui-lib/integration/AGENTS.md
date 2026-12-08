@@ -13,24 +13,24 @@ Playwright tests that start a **real portal frontend** built from this repositor
 - **Tests assert requirements, annotated when they pin current behavior.** If a test documents behavior the user accepted as "current behavior" (not necessarily desired), add a `test.info().annotations` entry of type `current behavior` explaining it.
 - **Prove a test can fail.** After adding a test, temporarily break the code under test (keep a backup copy, do not use git to restore) and check that the test fails for the right reason. Restore the file and confirm `git diff` is clean for it.
 - **Check stability** with `--repeat-each=5` before declaring a test done.
-- **Keep a debug command for every test in `README.md`.** Whenever you add, rename or remove a test, update the "Debug a single test" list in the same change: one entry per test under its spec file, the bullet `<innermost describe> › <test title>` and the command `npx playwright test --config integration/playwright.config.ts integration/tests/<setup>/<spec> -g '<innermost describe> <test title>' --debug`. Take the titles from `npx playwright test --config integration/playwright.config.ts --list`, wrap the pattern in single quotes and escape regex characters. Do not use `file:line`: tests generated in a loop share one line. Run every command with `--list` instead of `--debug` and confirm it prints `Total: 1 test in 1 file` for the intended test.
+- **Keep a debug command for every test in `README.md`.** Whenever you add, rename or remove a test, update the "Debug a single test" list in the same change: one entry per test under its spec file, the bullet `<innermost describe> › <test title>` and the command `pnpm exec playwright test --config integration/playwright.config.ts integration/tests/<setup>/<spec> -g '<innermost describe> <test title>' --debug`. Take the titles from `pnpm exec playwright test --config integration/playwright.config.ts --list`, wrap the pattern in single quotes and escape regex characters. Do not use `file:line`: tests generated in a loop share one line. Run every command with `--list` instead of `--debug` and confirm it prints `Total: 1 test in 1 file` for the intended test.
 - **Keep everything test-related inside `integration/`.** The only files outside it are the `@playwright/test` devDependency and the `test:integration*` scripts in the root `package.json`, and the pointer in the root `AGENTS.md`.
 - Follow the repository conventions from the root `AGENTS.md` (Prettier config, Conventional Commits, no AI attribution, never commit without approval).
 
 ## Running
 
 ```bash
-npm run test:integration       # installs the Chromium headless shell if missing, builds the web component bundle (dist-wc), then runs all tests
-npm run test:integration:ui    # Playwright UI mode (expects dist-wc to be built already)
-npm run test:integration:v     # same as test:integration, records a video per test (PLAYWRIGHT_VIDEO=on)
-npx playwright test --config integration/playwright.config.ts --repeat-each=5   # stability check
+pnpm run test:integration       # installs the Chromium headless shell if missing, builds the web component bundle (dist-wc), then runs all tests
+pnpm run test:integration:ui    # Playwright UI mode (expects dist-wc to be built already)
+pnpm run test:integration:v     # same as test:integration, records a video per test (PLAYWRIGHT_VIDEO=on)
+pnpm exec playwright test --config integration/playwright.config.ts --repeat-each=5   # stability check
 ```
 
 Playwright starts one web server per portal setup (`webServer` in `playwright.config.ts`): it builds the portal shell with the Angular CLI (`integration/angular.json`) and serves it with `server/serve-portal.ts`. Locally an already running server on the setup's port is reused; stop stale servers (`pkill -f serve-portal.ts`) after changing library code, otherwise you test an old build.
 
-The web component bundle is **not** rebuilt by Playwright. After changing anything in `projects/wc`, run `npm run build:wc` (or use `npm run test:integration`).
+The web component bundle is **not** rebuilt by Playwright. After changing anything in `projects/wc`, run `pnpm run build:wc` (or use `pnpm run test:integration`).
 
-Stop `npm run build:watch` before running the tests. It rebuilds on every change under `projects/`, writing the same `dist-wc/assets` the tests are served from (`bundle-wc.mjs` deletes the chunks of a concurrent build, which fails it with `Could not resolve "./chunk-*.js"`), and publishes every state of the sources to the consumers through `yalc publish --push`, including the temporary breakage of a mutation check.
+Stop `pnpm run build:watch` before running the tests. It rebuilds on every change under `projects/`, writing the same `dist-wc/assets` the tests are served from (`bundle-wc.mjs` deletes the chunks of a concurrent build, which fails it with `Could not resolve "./chunk-*.js"`), and publishes every state of the sources to the consumers through `yalc publish --push`, including the temporary breakage of a mutation check.
 
 ## Layout
 
@@ -39,7 +39,7 @@ integration/
 ├── AGENTS.md                     # this file
 ├── README.md                     # running the portal with the mocks, one debug command per test
 ├── package.json                  # only marks the folder as ES modules ("type": "module")
-├── tsconfig.json                 # type-check for tests, mocks, server (npx tsc -p integration/tsconfig.json)
+├── tsconfig.json                 # type-check for tests, mocks, server (pnpm exec tsc -p integration/tsconfig.json)
 ├── angular.json                  # Angular workspace with one project per portal setup
 ├── playwright.config.ts          # one Playwright project + web server per portal setup
 ├── portals/                      # portal setups (the frontend apps under test)
@@ -76,7 +76,7 @@ Generated, git-ignored: `dist/` (portal builds), `test-results/` (also the `vide
 - `customGlobalNodesService` is the library's `CustomGlobalNodesServiceImpl`; `pm/portal` wraps it to add a terminal node that is not part of the libraries.
 - `customNodeProcessingService` and `errorComponentConfig` are registered here to render node failures in place. `pm/portal` must register them as well once it consumes a library version that exports them.
 - The static settings use the `@openmfp/portal-ui-lib` logo instead of the portal's own asset.
-- `@platform-mesh/portal-ui-lib` is compiled **from source** (`tsconfig.portal.json` paths), so library changes are tested without `npm run build:lib`.
+- `@platform-mesh/portal-ui-lib` is compiled **from source** (`tsconfig.portal.json` paths), so library changes are tested without `pnpm run build:lib`.
 
 The Angular CLI refuses asset inputs outside its workspace root (`integration/`), so assets are not part of the Angular build. `server/serve-portal.ts` serves them instead, like the real portal server does, using the setup's `staticMounts` (first match wins):
 
@@ -229,7 +229,7 @@ Opens the `widgets` node of `account-gamma` directly. The search list keeps its 
 
 ### Error handling mutation checks
 
-Run in a copy of the repository without `npm run build:watch` (see "Running"). Rebuild `dist-wc` for mutations in `projects/wc` and for `ErrorHandlerService`, which the web component bundle compiles in; the portal shell compiles the library from source on every run.
+Run in a copy of the repository without `pnpm run build:watch` (see "Running"). Rebuild `dist-wc` for mutations in `projects/wc` and for `ErrorHandlerService`, which the web component bundle compiles in; the portal shell compiles the library from source on every run.
 
 | Mutation                                                     | Fails on                                                             |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- |
