@@ -2,7 +2,6 @@ import { GatewayService } from './gateway.service';
 import { ResourceNodeContext } from './resource-node-context';
 import { HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { AuthService, LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   type ApolloClientOptions,
   ApolloLink,
@@ -14,6 +13,7 @@ import {
 } from '@apollo/client/core';
 import { SetContextLink } from '@apollo/client/link/context';
 import { getMainDefinition } from '@apollo/client/utilities';
+import { AuthService, LuigiCoreService } from '@openmfp/portal-ui-lib';
 import { Apollo } from 'apollo-angular';
 import { HttpLink } from 'apollo-angular/http';
 import { print } from 'graphql';

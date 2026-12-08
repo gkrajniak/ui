@@ -1,5 +1,3 @@
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
 import { ResourceFormModal } from '../../projects/wc/src/app/components/generic-ui/resource-form-modal/resource-form-modal.component';
 import {
   CANNED_CLUSTER_RESOURCE,
@@ -7,7 +5,7 @@ import {
   makeDefaultResourceServiceStub,
 } from './showcase-mocks';
 import { CLUSTERS_CONTEXT } from './showcase-presets';
-import { Component, ViewChild, AfterViewInit, signal } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, signal } from '@angular/core';
 import {
   DeleteConfirmationDialog,
   DeleteResourceConfirmationConfig,
@@ -16,6 +14,8 @@ import {
   ErrorHandlerService,
   ResourceService,
 } from '@platform-mesh/portal-ui-lib/services';
+import { applicationConfig, moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular';
 
 // Fields mirroring CLUSTERS_DEFINITION.ui.createView.fields so the create/edit
 // form renders realistic controls.

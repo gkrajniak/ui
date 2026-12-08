@@ -28,9 +28,9 @@ describe('permissionKey', () => {
   });
 
   it('filters out empty-string fields (falsy) rather than keeping empty segments', () => {
-    expect(
-      permissionKey({ resource: 'pods', namespace: '', name: 'p1' }),
-    ).toBe('pods/p1');
+    expect(permissionKey({ resource: 'pods', namespace: '', name: 'p1' })).toBe(
+      'pods/p1',
+    );
   });
 
   it('preserves the resource/namespace/name ordering', () => {

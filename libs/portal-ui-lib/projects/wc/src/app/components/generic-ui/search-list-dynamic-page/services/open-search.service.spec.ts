@@ -192,17 +192,15 @@ describe('OpenSearchService', () => {
         );
 
         await firstValueFrom(
-          service
-            .asReadResources()
-            .list(
-              baseContext,
-              {},
-              {
-                q: 'oprt',
-                resource: 'testkinds',
-                filter: 'metadata.namespace=default',
-              },
-            ),
+          service.asReadResources().list(
+            baseContext,
+            {},
+            {
+              q: 'oprt',
+              resource: 'testkinds',
+              filter: 'metadata.namespace=default',
+            },
+          ),
         );
 
         const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
@@ -219,17 +217,15 @@ describe('OpenSearchService', () => {
         );
 
         await firstValueFrom(
-          service
-            .asReadResources()
-            .list(
-              baseContext,
-              {},
-              {
-                q: '',
-                resource: 'testkinds',
-                filter: 'metadata.namespace=default',
-              },
-            ),
+          service.asReadResources().list(
+            baseContext,
+            {},
+            {
+              q: '',
+              resource: 'testkinds',
+              filter: 'metadata.namespace=default',
+            },
+          ),
         );
 
         const params = mockHttpClient.get.mock.calls[0][1]?.params as any;
@@ -261,17 +257,15 @@ describe('OpenSearchService', () => {
         );
 
         await firstValueFrom(
-          service
-            .asReadResources()
-            .list(
-              baseContext,
-              {},
-              {
-                q: '',
-                resource: 'testkinds',
-                filter: 'metadata.namespace=kube-system',
-              },
-            ),
+          service.asReadResources().list(
+            baseContext,
+            {},
+            {
+              q: '',
+              resource: 'testkinds',
+              filter: 'metadata.namespace=kube-system',
+            },
+          ),
         );
 
         const params = mockHttpClient.get.mock.calls[0][1]?.params as any;

@@ -282,7 +282,9 @@ describe('ListViewComponent read failure', () => {
   it('shows only the error state with the code of the failure', () => {
     reportReadFailure({ code: 403, retry: vi.fn() });
 
-    expect(find('[data-testid="generic-list-view-error-state"]').code).toBe(403);
+    expect(find('[data-testid="generic-list-view-error-state"]').code).toBe(
+      403,
+    );
     expect(find('mfp-dashboard').style.display).toBe('none');
   });
 

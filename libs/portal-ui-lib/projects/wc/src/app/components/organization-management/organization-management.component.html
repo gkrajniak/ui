@@ -6,8 +6,7 @@
   <div data-testid="organization-management-switch-section">
     <ui5-label for="select-switch" show-colon>{{
       texts.switchOrganization.label
-    }}</ui5-label
-    ><br />
+    }}</ui5-label><br />
     <div class="organization-management-input">
       @let newOrganization = organizationToSwitch();
       <ui5-select
@@ -67,8 +66,7 @@
   <div data-testid="organization-management-onboard-section">
     <ui5-label for="input-onboard" show-colon>{{
       texts.onboardOrganization.label
-    }}</ui5-label
-    ><br />
+    }}</ui5-label><br />
     <div class="organization-management-input">
       <ui5-input
         id="input-onboard"
@@ -78,9 +76,12 @@
         [valueState]="getValueState(newOrganizationControl)"
       >
         <div slot="valueStateMessage">
-          <a data-testid="organization-management-rfc-link" href="{{ k8sMessages.RFC_1035.href }}" target="_blank">{{
-            k8sMessages.RFC_1035.message
-          }}</a>
+          <a
+            data-testid="organization-management-rfc-link"
+            href="{{ k8sMessages.RFC_1035.href }}"
+            target="_blank"
+            >{{ k8sMessages.RFC_1035.message }}</a
+          >
         </div>
       </ui5-input>
       <ui5-button

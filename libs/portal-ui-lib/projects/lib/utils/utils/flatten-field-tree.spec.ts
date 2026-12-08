@@ -1,5 +1,5 @@
-import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
 import { flattenFieldTree } from './flatten-field-tree';
+import { PlatformMeshFieldDefinition } from '@platform-mesh/portal-ui-lib/models';
 
 const defs = (items: readonly unknown[]): PlatformMeshFieldDefinition[] =>
   items as PlatformMeshFieldDefinition[];

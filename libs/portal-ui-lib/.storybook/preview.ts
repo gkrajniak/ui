@@ -1,8 +1,8 @@
-import { applicationConfig, type Preview } from '@storybook/angular';
+import '../projects/wc/src/app/utils/ui5-configuration';
 import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
-import '../projects/wc/src/app/utils/ui5-configuration';
 import '@angular/localize/init';
+import { type Preview, applicationConfig } from '@storybook/angular';
 
 // Give ui5-dynamic-page a full-viewport flex context.
 // The previous fix gave #storybook-root a real height (813px) but

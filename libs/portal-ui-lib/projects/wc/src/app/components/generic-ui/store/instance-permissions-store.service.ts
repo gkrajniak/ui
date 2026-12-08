@@ -1,7 +1,17 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models/models';
-import { InstancePermissionResponse, InstancePermissionsService, ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
+import {
+  InstancePermissionResponse,
+  InstancePermissionsService,
+  ResourceNodeContext,
+} from '@platform-mesh/portal-ui-lib/services';
 import { permissionKey } from '@platform-mesh/portal-ui-lib/utils';
 
 /**
@@ -56,7 +66,11 @@ export class InstancePermissionsStore {
     for (const p of permissions) {
       this.map.update((current) => ({
         ...current,
-        [permissionKey({ resource: p.resource, namespace: p.namespace, name: p.name })]: p.actions,
+        [permissionKey({
+          resource: p.resource,
+          namespace: p.namespace,
+          name: p.name,
+        })]: p.actions,
       }));
     }
   }

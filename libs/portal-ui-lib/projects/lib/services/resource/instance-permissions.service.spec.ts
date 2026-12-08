@@ -1,3 +1,9 @@
+import {
+  InstancePermissionResponse,
+  InstancePermissionsService,
+  ResourceCheckRequest,
+} from './instance-permissions.service';
+import { ResourceNodeContext } from './resource-node-context';
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
@@ -5,14 +11,10 @@ import { PermissionsDefinition } from '@platform-mesh/portal-ui-lib/models';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
-import {
-  InstancePermissionResponse,
-  InstancePermissionsService,
-  ResourceCheckRequest,
-} from './instance-permissions.service';
-import { ResourceNodeContext } from './resource-node-context';
 
-const makePd = (overrides: Partial<PermissionsDefinition> = {}): PermissionsDefinition => ({
+const makePd = (
+  overrides: Partial<PermissionsDefinition> = {},
+): PermissionsDefinition => ({
   group: 'core.k8s.io',
   resource: 'clusters',
   entityActions: ['get', 'update', 'delete'],
@@ -36,14 +38,21 @@ describe('InstancePermissionsService', () => {
 
   const successResponse: InstancePermissionResponse[] = [
     { resource: 'clusters', name: 'cluster-1', actions: ['get', 'update'] },
-    { resource: 'clusters', name: 'cluster-2', namespace: 'ns-a', actions: ['get'] },
+    {
+      resource: 'clusters',
+      name: 'cluster-2',
+      namespace: 'ns-a',
+      actions: ['get'],
+    },
   ];
 
   beforeEach(() => {
     mockHttpClient = mock();
     mockLuigiCoreService = mock();
     mockHttpClient.post.mockReturnValue(of(successResponse) as any);
-    mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'my-token' } as any);
+    mockLuigiCoreService.getAuthData.mockReturnValue({
+      idToken: 'my-token',
+    } as any);
 
     TestBed.configureTestingModule({
       providers: [
@@ -94,7 +103,9 @@ describe('InstancePermissionsService', () => {
     it('returns of([]) when auth token is missing', async () => {
       mockLuigiCoreService.getAuthData.mockReturnValue(null as any);
       const result = await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(result).toEqual([]);
       expect(mockHttpClient.post).not.toHaveBeenCalled();
@@ -104,7 +115,9 @@ describe('InstancePermissionsService', () => {
   describe('InstanceCheck payload shape', () => {
     it('POSTs to exactly /rest/permissions/resource-check', async () => {
       await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(mockHttpClient.post).toHaveBeenCalledWith(
         '/rest/permissions/resource-check',
@@ -114,9 +127,13 @@ describe('InstancePermissionsService', () => {
     });
 
     it('sends Authorization: Bearer <token> header from getAuthData().idToken', async () => {
-      mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'tok-123' } as any);
+      mockLuigiCoreService.getAuthData.mockReturnValue({
+        idToken: 'tok-123',
+      } as any);
       await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       const [, , options] = mockHttpClient.post.mock.calls[0];
       expect((options as any).headers).toEqual({
@@ -125,7 +142,9 @@ describe('InstancePermissionsService', () => {
     });
 
     it('sends organization + accountPath in body but NOT the token', async () => {
-      mockLuigiCoreService.getAuthData.mockReturnValue({ idToken: 'tok-abc' } as any);
+      mockLuigiCoreService.getAuthData.mockReturnValue({
+        idToken: 'tok-abc',
+      } as any);
       const ctx = makeContext({
         organization: 'acme-org',
         accountPath: '/orgs/acme',
@@ -213,7 +232,9 @@ describe('InstancePermissionsService', () => {
   describe('happy-path: returns the response array directly', () => {
     it('returns the response array from the server', async () => {
       const result = await firstValueFrom(
-        service.checkInstances(makeContext(), makePd(), [{ name: 'cluster-1' }]),
+        service.checkInstances(makeContext(), makePd(), [
+          { name: 'cluster-1' },
+        ]),
       );
       expect(result).toEqual(successResponse);
     });

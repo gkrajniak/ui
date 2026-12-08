@@ -6,12 +6,8 @@
     "declaration": true,
     "outDir": "./dist/out-tsc",
     "paths": {
-      "@platform-mesh/portal-ui-lib/*": [
-        "./projects/lib/*"
-      ],
-      "@platform-mesh/portal-ui-lib": [
-        "./projects/lib"
-      ],
+      "@platform-mesh/portal-ui-lib/*": ["./projects/lib/*"],
+      "@platform-mesh/portal-ui-lib": ["./projects/lib"],
       "@platform-mesh/portal-ui-lib/services": [
         "./projects/lib/services/public-api.ts"
       ],
@@ -22,11 +18,7 @@
         "./projects/lib/models/public-api.ts"
       ]
     },
-    "types": [
-      "vitest/globals"
-    ]
+    "types": ["vitest/globals"]
   },
-  "exclude": [
-    "vitest.config.ts"
-  ]
+  "exclude": ["vitest.config.ts"]
 }

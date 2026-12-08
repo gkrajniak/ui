@@ -32,9 +32,7 @@ const createEntityNode = (
   if (defineEntityId || defineEntityContextKey) {
     (entityNode as any).defineEntity = {
       ...(defineEntityId ? { id: defineEntityId } : {}),
-      ...(defineEntityContextKey
-        ? { contextKey: defineEntityContextKey }
-        : {}),
+      ...(defineEntityContextKey ? { contextKey: defineEntityContextKey } : {}),
     };
   }
 
