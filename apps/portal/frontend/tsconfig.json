@@ -4,5 +4,6 @@
   "compilerOptions": {
     "outDir": "./dist/out-tsc",
     "resolveJsonModule": true
-  }
+  },
+  "exclude": ["vitest.config.ts"]
 }

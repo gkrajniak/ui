@@ -128,7 +128,7 @@ export class TerminalService {
     const terminalName = userSub;
 
     // Check if terminal already exists
-    let existing = await this.getTerminal(terminalName);
+    const existing = await this.getTerminal(terminalName);
 
     if (existing) {
       const phase = existing.status?.phase;
@@ -156,7 +156,7 @@ export class TerminalService {
 
   private async waitForTerminalDeletion(
     name: string,
-    maxAttempts: number = 30,
+    maxAttempts = 30,
   ): Promise<void> {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const terminal = await this.getTerminal(name);
@@ -257,10 +257,7 @@ export class TerminalService {
       );
   }
 
-  waitForTerminalReady(
-    name: string,
-    timeoutMs: number = 120000,
-  ): Observable<Terminal> {
+  waitForTerminalReady(name: string, timeoutMs = 120000): Observable<Terminal> {
     return this.watchTerminal(name).pipe(
       filter((event) => {
         const phase = event.object.status?.phase;

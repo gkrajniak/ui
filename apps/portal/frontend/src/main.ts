@@ -47,4 +47,6 @@ bootstrapApplication(PortalComponent, {
     { provide: AuthConfigService, useClass: PMAuthConfigService },
     provideZonelessChangeDetection(),
   ],
-}).catch((err) => console.error(err));
+}).catch((err) => {
+  console.error(err);
+});

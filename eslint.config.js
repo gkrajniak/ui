@@ -10,7 +10,12 @@ const workspaceConfig = defineConfig(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['*.ts', 'apps/*/*.ts', 'libs/*/*.ts'],
+          allowDefaultProject: [
+            '*.ts',
+            'apps/*/*.ts',
+            'apps/*/*/*.ts',
+            'libs/*/*.ts',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },

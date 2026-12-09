@@ -75,7 +75,9 @@ export class TerminalWebSocketService implements OnDestroy {
 
     this.authSubscription = this.authService.authEvents
       .pipe(filter((event) => event === AuthEvent.AUTH_REFRESHED))
-      .subscribe(() => this.sendTokenUpdate());
+      .subscribe(() => {
+        this.sendTokenUpdate();
+      });
   }
 
   private sendTokenUpdate(): void {

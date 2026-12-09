@@ -4,5 +4,6 @@
     "outDir": "./dist",
     "incremental": true,
     "types": ["node", "vitest/globals"]
-  }
+  },
+  "include": ["src"]
 }

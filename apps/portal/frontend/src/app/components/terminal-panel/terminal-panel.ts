@@ -25,11 +25,11 @@ import { Subscription, firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'pm-terminal-panel',
-  standalone: true,
   imports: [CommonModule],
-  encapsulation: ViewEncapsulation.None,
+  standalone: true,
   templateUrl: './terminal-panel.html',
-  styleUrls: ['./terminal-panel.scss'],
+  styleUrl: './terminal-panel.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class TerminalPanelComponent implements OnDestroy {
   @ViewChild('terminalContainer')
@@ -55,7 +55,9 @@ export class TerminalPanelComponent implements OnDestroy {
         this.panelState() === 'expanded' ||
         this.panelState() === 'maximized'
       ) {
-        setTimeout(() => this.fitTerminal(), 50);
+        setTimeout(() => {
+          this.fitTerminal();
+        }, 50);
       }
     });
 
@@ -76,7 +78,9 @@ export class TerminalPanelComponent implements OnDestroy {
   ngOnDestroy(): void {
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
     this.cleanup();
-    this.subscriptions.forEach((s) => s.unsubscribe());
+    this.subscriptions.forEach((s) => {
+      s.unsubscribe();
+    });
   }
 
   async open(): Promise<void> {
