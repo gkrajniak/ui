@@ -1,12 +1,13 @@
 // Mock implementation of @openmfp/portal-server-lib
-// eslint-disable-next-line no-undef
-module.exports = {
-  EntityContextProvider: class EntityContextProvider {},
-  EntityNotFoundException: class EntityNotFoundException extends Error {},
-  HeaderParserService: class HeaderParserService {},
-  EnvVariablesService: class EnvVariablesService {},
-  EnvService: class EnvService {},
-  EnvConfigVariables: class EnvConfigVariables {},
-  DiscoveryService: class DiscoveryService {},
-  PortalModule: class PortalModule {},
-};
+export class EntityContextProvider {}
+export class EntityNotFoundException extends Error {}
+export class HeaderParserService {}
+export class EnvVariablesService {}
+export class EnvService {}
+export class EnvConfigVariables {}
+export class DiscoveryService {}
+export class PortalModule {}
+export class CookiesService {
+  setAuthCookie() {}
+  removeAuthCookie() {}
+}

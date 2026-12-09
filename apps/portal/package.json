@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "engines": {
-    "node": "25.9.0",
-    "npm": "12.0.1"
+    "node": "26.13.1",
+    "npm": "12.2.2"
   },
   "author": "",
   "license": "ISC",
@@ -36,9 +36,9 @@
     "prepare": "husky && npm run npm:install:ui && npm run npm:install:server"
   },
   "devDependencies": {
-    "concurrently": "10.0.3",
+    "concurrently": "10.0.7",
     "husky": "9.1.7",
-    "lint-staged": "17.1.0"
+    "lint-staged": "17.6.0"
   },
   "husky": {
     "hooks": {
@@ -49,5 +49,8 @@
   "lint-staged": {
     "frontend/**/*.ts": "npm run lint:ui",
     "backend/**/*.ts": "npm run lint:server"
+  },
+  "overrides": {
+    "shell-quote": ">=1.9.0"
   }
 }
