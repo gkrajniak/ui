@@ -1,0 +1,14 @@
+.idea
+
+node_modules
+.env
+.angular
+.secret
+
+yalc.lock
+.yalc
+schemas
+
+# AI Tools
+.claude
+CLAUDE.local.md

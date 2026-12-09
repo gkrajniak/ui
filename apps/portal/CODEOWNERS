@@ -1,0 +1,4 @@
+# Default code owners
+* @platform-mesh/tsc @platform-mesh/ui-approvers
+package.json
+package-lock.json
