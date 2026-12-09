@@ -5,14 +5,14 @@ const proxy = {
   changeOrigin: true,
   secure: false,
   configure: (proxy, options) => {
-    proxy.on('proxyReq', (proxyReq, req, _res) => {
+    proxy.on('proxyReq', (proxyReq, req) => {
       // Get the Origin or Host header from the incoming request
       const origin = req.headers.origin || `http://${req.headers.host}` || '';
 
       let requestUrl;
       try {
         requestUrl = new URL(origin);
-      } catch (e) {
+      } catch {
         console.error('Invalid origin:', origin);
         requestUrl = new URL('http://localhost');
       }

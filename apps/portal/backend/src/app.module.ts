@@ -1,13 +1,22 @@
+import { PMCookiesService } from './cookies.service.js';
+import { PMEnvVariablesProvider } from './env-variables.provider.js';
 import { Module } from '@nestjs/common';
-import { PortalModule, PortalModuleOptions } from '@openmfp/portal-server-lib';
+import {
+  CookiesService,
+  PortalModule,
+  PortalModuleOptions,
+} from '@openmfp/portal-server-lib';
 import {
   AccountEntityContextProvider,
+  AuthzWebhookService,
   KcpKubernetesService,
   KubernetesServiceProvidersService,
   PMAuthConfigProvider,
   PMLogoutService,
   PMPortalContextService,
   PMRequestContextProvider,
+  PermissionsController,
+  PermissionsProxyService,
 } from '@platform-mesh/portal-server-lib/portal-options';
 import { config } from 'dotenv';
 import * as path from 'node:path';
@@ -23,6 +32,7 @@ const portalOptions: PortalModuleOptions = {
     '../..',
     'frontend/dist/frontend/browser',
   ),
+  envVariablesProvider: PMEnvVariablesProvider,
   requestContextProvider: PMRequestContextProvider,
   portalContextProvider: PMPortalContextService,
   entityContextProviders: {
@@ -34,7 +44,11 @@ const portalOptions: PortalModuleOptions = {
     PMPortalContextService,
     PMRequestContextProvider,
     PMAuthConfigProvider,
+    PermissionsProxyService,
+    AuthzWebhookService,
+    { provide: CookiesService, useClass: PMCookiesService },
   ],
+  additionalControllers: [PermissionsController],
   serviceProviderService: KubernetesServiceProvidersService,
   authConfigProvider: PMAuthConfigProvider,
   logoutCallbackProvider: PMLogoutService,

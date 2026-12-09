@@ -1,6 +1,6 @@
 import { TerminalPanelService } from './terminal-panel.service';
 import { Injectable, inject } from '@angular/core';
-import { LuigiNode } from '@openmfp/portal-ui-lib';
+import { LuigiNode, NodeContext } from '@openmfp/portal-ui-lib';
 import { CustomGlobalNodesServiceImpl } from '@platform-mesh/portal-ui-lib/portal-options';
 
 @Injectable({ providedIn: 'root' })
@@ -22,7 +22,7 @@ export class PMCustomGlobalNodesService {
         globalNav: true,
         visibleForFeatureToggles: ['terminal'],
         order: 900,
-        context: {} as any,
+        context: {} as NodeContext,
         onNodeActivation: () => {
           this.terminalPanelService.toggleTerminal();
           return false; // Prevent navigation

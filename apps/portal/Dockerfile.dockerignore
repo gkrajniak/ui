@@ -1,0 +1,25 @@
+## ignore everything
+**
+
+## positive list the workspace files the portal build needs
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!tsconfig.angular.json
+!tsconfig.node.json
+!libs/portal-server-lib
+!libs/portal-ui-lib
+!apps/portal/backend
+!apps/portal/frontend
+
+## leave out local installs and build output
+**/node_modules
+**/dist
+**/dist-wc
+**/.angular
+**/coverage
+**/test-results
+**/test-run-reports
+**/storybook-static
+apps/portal/frontend/src/assets/dependencies-versions.json

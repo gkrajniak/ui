@@ -1,12 +1,12 @@
+import { TerminalPanelComponent } from '../components/terminal-panel/terminal-panel';
 import {
-  Injectable,
-  inject,
   ApplicationRef,
-  createComponent,
   ComponentRef,
   EnvironmentInjector,
+  Injectable,
+  createComponent,
+  inject,
 } from '@angular/core';
-import { TerminalPanelComponent } from '../components/terminal-panel/terminal-panel';
 
 @Injectable({ providedIn: 'root' })
 export class TerminalPanelService {

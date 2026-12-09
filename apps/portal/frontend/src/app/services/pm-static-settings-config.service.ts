@@ -1,7 +1,10 @@
-import { LuigiStaticSettings, StaticSettingsConfigService } from '@openmfp/portal-ui-lib';
+import {
+  LuigiStaticSettings,
+  StaticSettingsConfigService,
+} from '@openmfp/portal-ui-lib';
 
 export class PMStaticSettingsConfigService implements StaticSettingsConfigService {
-  getStaticSettingsConfig() {
+  async getStaticSettingsConfig(): Promise<LuigiStaticSettings> {
     const logo = 'assets/logo.svg';
     const settings: LuigiStaticSettings = {
       header: {
@@ -23,6 +26,6 @@ export class PMStaticSettingsConfigService implements StaticSettingsConfigServic
       },
     };
 
-    return settings as any;
+    return settings;
   }
 }

@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       packages: ${{ steps.affected.outputs.packages }}
+      portal-image: ${{ steps.portal-image.outputs.affected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +41,21 @@ jobs:
           packages="$(scripts/affected-packages.sh "$BASE")"
           echo "packages=${packages}" >> "$GITHUB_OUTPUT"
           echo "Affected packages: ${packages}"
+
+      - name: Check whether the portal image is affected
+        id: portal-image
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PACKAGES: ${{ steps.affected.outputs.packages }}
+        run: |
+          if jq --exit-status 'any(.[]; .path | startswith("apps/portal/"))' <<<"$PACKAGES" >/dev/null ||
+            git diff --name-only "$BASE" HEAD -- apps/portal | grep -q .; then
+            affected=true
+          else
+            affected=false
+          fi
+          echo "affected=${affected}" >> "$GITHUB_OUTPUT"
+          echo "Portal image affected: ${affected}"
 
   workspace:
     name: Check workspace files
@@ -89,3 +105,17 @@ jobs:
 
       - name: Build
         run: pnpm --filter "${PACKAGE}" run --if-present build
+
+  portal-image:
+    name: Build the portal image
+    needs: affected
+    if: needs.affected.outputs.portal-image == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --file apps/portal/Dockerfile .
