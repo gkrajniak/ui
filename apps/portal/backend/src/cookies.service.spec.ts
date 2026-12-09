@@ -18,7 +18,10 @@ describe('PMCookiesService', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv, BASE_DOMAINS_DEFAULT: 'example.com' };
-    response = { cookie: vi.fn(), clearCookie: vi.fn() } as any;
+    response = {
+      cookie: vi.fn(),
+      clearCookie: vi.fn(),
+    } as unknown as Response;
     service = new PMCookiesService();
     vi.spyOn(CookiesService.prototype, 'setAuthCookie');
     vi.spyOn(CookiesService.prototype, 'removeAuthCookie');

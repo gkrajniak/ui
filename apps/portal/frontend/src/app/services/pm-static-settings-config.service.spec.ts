@@ -2,20 +2,21 @@ import { PMStaticSettingsConfigService } from './pm-static-settings-config.servi
 import { describe, expect, it } from 'vitest';
 
 describe('PMStaticSettingsConfigService', () => {
-  it('returns static settings with header and links', () => {
+  it('returns static settings with header and links', async () => {
     const service = new PMStaticSettingsConfigService();
-    const config = service.getStaticSettingsConfig();
+    const config = await service.getStaticSettingsConfig();
 
-    expect(config.header).toBeDefined();
-    expect(config.header.title).toBe('Platform Mesh Portal');
-    expect(config.header.logo).toBe('assets/logo.svg');
-    expect(config.header.favicon).toBe('assets/logo.svg');
-    expect(config.links).toHaveLength(2);
-    expect(config.links[0]).toEqual({
-      title: 'Platform Mesh',
-      link: 'https://platform-mesh.io',
+    expect(config.header).toEqual({
+      title: 'Platform Mesh Portal',
+      logo: 'assets/logo.svg',
+      favicon: 'assets/logo.svg',
     });
-    expect(config.links[1].title).toBe('Platform Mesh GitHub');
-    expect(config.links[1].link).toBe('https://github.com/platform-mesh');
+    expect(config.links).toEqual([
+      { title: 'Platform Mesh', link: 'https://platform-mesh.io' },
+      {
+        title: 'Platform Mesh GitHub',
+        link: 'https://github.com/platform-mesh',
+      },
+    ]);
   });
 });
