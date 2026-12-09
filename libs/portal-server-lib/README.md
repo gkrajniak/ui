@@ -5,6 +5,7 @@ in the scope of the Platform Mesh functionalities.
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/ui/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/ui)
 ![Build Status](https://github.com/platform-mesh/ui/actions/workflows/ci.yml/badge.svg)
+[![npm](https://img.shields.io/npm/v/@platform-mesh/portal-server-lib)](https://www.npmjs.com/package/@platform-mesh/portal-server-lib)
 
 ## Project setup
 

@@ -62,13 +62,45 @@ release_versions() {
 version_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.([1-9][0-9]*))?'
 tag_pattern="^([a-z0-9][a-z0-9-]*)/v(${version_pattern})$"
 
-if [[ -n "${VERSION:-}" ]]; then
+manual="false"
+if [[ -n "${VERSION:-}" || -n "${BUMP:-}" ]]; then
+  manual="true"
+fi
+
+if [[ "$manual" == "true" ]]; then
   [[ "$REF_TYPE" == "branch" ]] || fail "A manual release must be started from a branch, got a ${REF_TYPE}."
   [[ -n "${PACKAGE:-}" ]] || fail "Choose the package to release."
-  tag="${PACKAGE}/v${VERSION#v}"
+  if [[ -n "${VERSION:-}" ]]; then
+    tag="${PACKAGE}/v${VERSION#v}"
+    version_source="given version"
+  else
+    newest="$(git tag --merged HEAD --list "${PACKAGE}/v*" |
+      sed -n "s#^${PACKAGE}/v##p" |
+      { grep -Ex "$version_pattern" || true; } |
+      only_finals | highest_version)"
+    [[ -n "$newest" ]] || fail "${PACKAGE} has no release on this branch yet, so there is no version to increase. Give the version instead."
+    IFS=. read -r newest_major newest_minor newest_patch <<<"$newest"
+    case "$BUMP" in
+      patch) next="${newest_major}.${newest_minor}.$((newest_patch + 1))" ;;
+      minor) next="${newest_major}.$((newest_minor + 1)).0" ;;
+      major) next="$((newest_major + 1)).0.0" ;;
+      *) fail "Unknown bump '${BUMP}'. Use patch, minor or major." ;;
+    esac
+    version_source="${BUMP} over ${newest}"
+    if [[ "${PRERELEASE:-false}" == "true" ]]; then
+      last_rc="$(git tag --list "${PACKAGE}/v${next}-rc.*" |
+        sed -n "s#^${PACKAGE}/v${next//./\\.}-rc\\.##p" |
+        { grep -Ex '[1-9][0-9]*' || true; } |
+        sort -n | tail -n 1)"
+      next="${next}-rc.$((${last_rc:-0} + 1))"
+      version_source="${version_source}, release candidate"
+    fi
+    tag="${PACKAGE}/v${next}"
+  fi
 else
   [[ "$REF_TYPE" == "tag" ]] || fail "This workflow must be triggered by a tag push, got a ${REF_TYPE} push."
   tag="$REF_NAME"
+  version_source="tag push"
 fi
 [[ "$tag" =~ $tag_pattern ]] || fail "Tag '${tag}' is not a release tag. Use <package>/vX.Y.Z or <package>/vX.Y.Z-rc.N."
 
@@ -79,7 +111,7 @@ minor="${BASH_REMATCH[4]}"
 rc="${BASH_REMATCH[7]}"
 line="${major}.${minor}"
 
-if [[ -n "${VERSION:-}" ]]; then
+if [[ "$manual" == "true" ]]; then
   if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
     fail "Tag ${tag} already exists."
   fi
@@ -190,6 +222,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "| | |"
     echo "|---|---|"
     echo "| Tag | \`${tag}\` |"
+    echo "| Version from | ${version_source} |"
     echo "| Branch | \`${branch}\` |"
     echo "| npm dist-tag | \`${dist_tag}\` |"
     echo "| Pre-release | ${prerelease} |"
