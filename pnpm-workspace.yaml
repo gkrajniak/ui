@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - libs/*
+  - '!apps/portal'
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
