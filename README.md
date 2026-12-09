@@ -28,6 +28,21 @@ The repository is a [pnpm workspace](https://pnpm.io/workspaces). Apps live in `
 
 The shared ESLint, Prettier, TypeScript and Vitest configuration, and how CI picks the packages to check, are described in [Shared configuration](docs/shared-configuration.md).
 
+## Releasing a library
+
+| Library                            | Latest release                                                                                                                          |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `@platform-mesh/portal-ui-lib`     | [![npm](https://img.shields.io/npm/v/@platform-mesh/portal-ui-lib)](https://www.npmjs.com/package/@platform-mesh/portal-ui-lib)         |
+| `@platform-mesh/portal-server-lib` | [![npm](https://img.shields.io/npm/v/@platform-mesh/portal-server-lib)](https://www.npmjs.com/package/@platform-mesh/portal-server-lib) |
+
+Release a library with the [`release` workflow](https://github.com/platform-mesh/ui/actions/workflows/release.yml) in the Actions tab:
+
+1. Select the branch to release from: `main`, or a `release-<package>-<major>.<minor>` branch for a fix to an older version line.
+1. Choose the package and the part of the version to increase: `patch`, `minor` or `major`. Tick `prerelease` for a release candidate.
+1. Leave `version` empty. The workflow takes the newest release of the package on the selected branch, the newest `<package>/v<version>` tag, increases it and creates the new tag on the latest commit of the branch. Fill in `version` only to release an exact version instead.
+
+The tag starts the build, the npm publish and the GitHub release. The summary of the run shows the version, where it came from and the previous release.
+
 ## Support, Feedback, Contributing
 
 This project is open to feature requests, suggestions and bug reports via [GitHub issues](https://github.com/platform-mesh/ui/issues). Contribution and feedback are encouraged and always welcome. For more information about how to contribute, see our [Contribution Guidelines](CONTRIBUTING.md).

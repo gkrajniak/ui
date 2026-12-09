@@ -13,10 +13,23 @@ on:
         options:
           - portal-server-lib
           - portal-ui-lib
-      version:
-        description: 'Version to release (e.g. 1.2.0 or 1.2.0-rc.1). The tag <package>/v<version> is created on the latest commit of the selected branch.'
-        type: string
+      bump:
+        description: 'Part of the version to increase over the newest release of the package on the selected branch. The tag <package>/v<version> is created on the latest commit of that branch.'
+        type: choice
         required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: 'Release a release candidate (X.Y.Z-rc.N) of the increased version.'
+        type: boolean
+        default: false
+      version:
+        description: 'Exact version instead of the increase (e.g. 1.2.0 or 1.2.0-rc.1). Leave empty to use the increase above.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -54,6 +67,8 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ inputs.version }}
+          BUMP: ${{ inputs.bump }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: scripts/release-version.sh
 
   push-tag:
