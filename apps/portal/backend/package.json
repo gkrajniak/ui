@@ -5,6 +5,9 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "prettier": "@openmfp/config-prettier",
   "scripts": {
     "build": "nest build",

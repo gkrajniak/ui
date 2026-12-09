@@ -11,10 +11,10 @@
 
 ### Use the docker build locally
 
-All dependencies (`@openmfp` and `@platform-mesh` packages) are now available on npmjs and do not require authentication.
+The image builds the portal from the workspace, so the build context is the repository root. From the root of `platform-mesh/ui`:
 
 ```bash
-docker build .
+docker build --file apps/portal/Dockerfile .
 ```
 
 ## Requirements
