@@ -4,3 +4,4 @@ pnpm-lock.yaml
 **/.angular/
 **/dist-wc/
 **/storybook-static/
+apps/portal/frontend/src/assets/dependencies-versions.json

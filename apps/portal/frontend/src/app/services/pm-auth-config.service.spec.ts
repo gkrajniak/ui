@@ -1,7 +1,7 @@
+import { PMAuthConfigService } from './pm-auth-config.service';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, EnvConfigService } from '@openmfp/portal-ui-lib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PMAuthConfigService } from './pm-auth-config.service';
 
 describe('PMAuthConfigService', () => {
   const getEnvConfig = vi.fn();

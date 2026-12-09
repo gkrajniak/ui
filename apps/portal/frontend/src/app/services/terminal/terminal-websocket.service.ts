@@ -1,15 +1,15 @@
-import { Injectable, inject, OnDestroy } from '@angular/core';
-import { LuigiCoreService, AuthService, AuthEvent } from '@openmfp/portal-ui-lib';
+import { Injectable, OnDestroy, inject } from '@angular/core';
+import {
+  AuthEvent,
+  AuthService,
+  LuigiCoreService,
+} from '@openmfp/portal-ui-lib';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { Subject, Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 export type WebSocketStatus =
-  | 'disconnected'
-  | 'connecting'
-  | 'authenticating'
-  | 'connected'
-  | 'error';
+  'disconnected' | 'connecting' | 'authenticating' | 'connected' | 'error';
 
 export interface WebSocketState {
   status: WebSocketStatus;
@@ -137,7 +137,8 @@ export class TerminalWebSocketService implements OnDestroy {
   sendResize(cols: number, rows: number): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN && this.tokenSent) {
       const payload =
-        TtydClientCommand.RESIZE_TERMINAL + JSON.stringify({ columns: cols, rows });
+        TtydClientCommand.RESIZE_TERMINAL +
+        JSON.stringify({ columns: cols, rows });
       this.ws.send(this.textEncoder.encode(payload));
     }
   }
@@ -145,8 +146,7 @@ export class TerminalWebSocketService implements OnDestroy {
   private buildWebSocketUrl(sessionId: string): string {
     const globalContext = this.luigiCoreService.getGlobalContext();
     const portalContext = globalContext['portalContext'] as
-      | Record<string, string>
-      | undefined;
+      Record<string, string> | undefined;
     const baseUrl = portalContext?.['portalBaseUrl'] || window.location.origin;
     const wsBase = baseUrl.replace(/^http/, 'ws');
     return `${wsBase}/terminals/${sessionId}/ws`;
@@ -162,7 +162,12 @@ export class TerminalWebSocketService implements OnDestroy {
       const authData = this.luigiCoreService.getAuthData();
       const token = authData?.idToken;
 
-      if (typeof token === 'string' && token.length > 0 && this.ws && this.xterm) {
+      if (
+        typeof token === 'string' &&
+        token.length > 0 &&
+        this.ws &&
+        this.xterm
+      ) {
         const authMessage = JSON.stringify({
           AuthToken: token,
           columns: this.xterm.cols,

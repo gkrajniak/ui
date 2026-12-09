@@ -1,27 +1,27 @@
 import {
-  Component,
-  ElementRef,
-  ViewChild,
-  OnDestroy,
-  inject,
-  signal,
-  effect,
-  ViewEncapsulation,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Terminal } from '@xterm/xterm';
-import { FitAddon } from '@xterm/addon-fit';
-import { WebLinksAddon } from '@xterm/addon-web-links';
-import { Subscription, firstValueFrom } from 'rxjs';
-import { TerminalService } from '../../services/terminal/terminal.service';
-import {
   TerminalWebSocketService,
   WebSocketState,
 } from '../../services/terminal/terminal-websocket.service';
+import { TerminalService } from '../../services/terminal/terminal.service';
 import {
-  Terminal as TerminalResource,
   TerminalPanelState,
+  Terminal as TerminalResource,
 } from '../../services/terminal/terminal.types';
+import { CommonModule } from '@angular/common';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  ViewChild,
+  ViewEncapsulation,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { FitAddon } from '@xterm/addon-fit';
+import { WebLinksAddon } from '@xterm/addon-web-links';
+import { Terminal } from '@xterm/xterm';
+import { Subscription, firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'pm-terminal-panel',
@@ -32,7 +32,8 @@ import {
   styleUrls: ['./terminal-panel.scss'],
 })
 export class TerminalPanelComponent implements OnDestroy {
-  @ViewChild('terminalContainer') terminalContainer!: ElementRef<HTMLDivElement>;
+  @ViewChild('terminalContainer')
+  terminalContainer!: ElementRef<HTMLDivElement>;
 
   private terminalService = inject(TerminalService);
   private webSocketService = inject(TerminalWebSocketService);
@@ -50,7 +51,10 @@ export class TerminalPanelComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
-      if (this.panelState() === 'expanded' || this.panelState() === 'maximized') {
+      if (
+        this.panelState() === 'expanded' ||
+        this.panelState() === 'maximized'
+      ) {
         setTimeout(() => this.fitTerminal(), 50);
       }
     });
@@ -61,7 +65,7 @@ export class TerminalPanelComponent implements OnDestroy {
         if (state.status === 'error' && state.error) {
           this.error.set(state.error);
         }
-      })
+      }),
     );
 
     if (typeof window !== 'undefined') {
@@ -204,7 +208,7 @@ export class TerminalPanelComponent implements OnDestroy {
     this.xterm?.writeln('Waiting for terminal to be ready...');
 
     const readyTerminal = await firstValueFrom(
-      this.terminalService.waitForTerminalReady(terminal.metadata.name)
+      this.terminalService.waitForTerminalReady(terminal.metadata.name),
     );
 
     const sessionId = readyTerminal.status?.sessionId;

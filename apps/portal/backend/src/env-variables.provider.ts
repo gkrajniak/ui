@@ -1,6 +1,6 @@
+import { callbackOnBaseDomain } from './cookies.service.js';
 import { Injectable } from '@nestjs/common';
 import { EnvVariablesService } from '@openmfp/portal-server-lib';
-import { callbackOnBaseDomain } from './cookies.service.js';
 
 @Injectable()
 export class PMEnvVariablesProvider implements EnvVariablesService {

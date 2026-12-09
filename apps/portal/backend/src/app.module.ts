@@ -1,3 +1,5 @@
+import { PMCookiesService } from './cookies.service.js';
+import { PMEnvVariablesProvider } from './env-variables.provider.js';
 import { Module } from '@nestjs/common';
 import {
   CookiesService,
@@ -9,16 +11,14 @@ import {
   AuthzWebhookService,
   KcpKubernetesService,
   KubernetesServiceProvidersService,
-  PermissionsController,
-  PermissionsProxyService,
   PMAuthConfigProvider,
   PMLogoutService,
   PMPortalContextService,
   PMRequestContextProvider,
+  PermissionsController,
+  PermissionsProxyService,
 } from '@platform-mesh/portal-server-lib/portal-options';
 import { config } from 'dotenv';
-import { PMCookiesService } from './cookies.service.js';
-import { PMEnvVariablesProvider } from './env-variables.provider.js';
 import * as path from 'node:path';
 
 const __filename = new URL(import.meta.url).pathname;

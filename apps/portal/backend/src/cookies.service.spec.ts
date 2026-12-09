@@ -1,6 +1,6 @@
+import { PMCookiesService } from './cookies.service.js';
 import { AuthTokenData, CookiesService } from '@openmfp/portal-server-lib';
 import type { Request, Response } from 'express';
-import { PMCookiesService } from './cookies.service.js';
 
 describe('PMCookiesService', () => {
   const originalEnv = process.env;

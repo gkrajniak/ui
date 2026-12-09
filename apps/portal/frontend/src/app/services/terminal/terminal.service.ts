@@ -30,7 +30,9 @@ const TERMINAL_RESOURCE_DEFINITION: ResourceDefinition = {
 };
 
 const CREATE_TERMINAL_MUTATION = gql`
-  mutation CreateTerminal($object: TerminalPlatformMeshIoV1alpha1Terminal_Input!) {
+  mutation CreateTerminal(
+    $object: TerminalPlatformMeshIoV1alpha1Terminal_Input!
+  ) {
     terminal_platform_mesh_io {
       v1alpha1 {
         createTerminal(object: $object) {
@@ -152,7 +154,10 @@ export class TerminalService {
     return this.createTerminal(terminalName, userSub);
   }
 
-  private async waitForTerminalDeletion(name: string, maxAttempts: number = 30): Promise<void> {
+  private async waitForTerminalDeletion(
+    name: string,
+    maxAttempts: number = 30,
+  ): Promise<void> {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const terminal = await this.getTerminal(name);
 
@@ -175,7 +180,7 @@ export class TerminalService {
           query: GET_TERMINAL_QUERY,
           variables: { name },
           fetchPolicy: 'network-only',
-        })
+        }),
       );
 
       return result.data?.terminal_platform_mesh_io.v1alpha1.Terminal || null;
@@ -184,7 +189,10 @@ export class TerminalService {
     }
   }
 
-  private async createTerminal(name: string, userSub: string): Promise<Terminal> {
+  private async createTerminal(
+    name: string,
+    userSub: string,
+  ): Promise<Terminal> {
     const nodeContext = this.buildNodeContext();
 
     try {
@@ -201,7 +209,7 @@ export class TerminalService {
               },
             },
           },
-        })
+        }),
       );
 
       const metadata =
@@ -240,16 +248,18 @@ export class TerminalService {
         variables: { name },
       })
       .pipe(
-        map((result) => result.data?.terminal_platform_mesh_io_v1alpha1_terminal),
+        map(
+          (result) => result.data?.terminal_platform_mesh_io_v1alpha1_terminal,
+        ),
         filter((event): event is TerminalSubscriptionEvent => {
           return !!event && event.object?.metadata?.name === name;
-        })
+        }),
       );
   }
 
   waitForTerminalReady(
     name: string,
-    timeoutMs: number = 120000
+    timeoutMs: number = 120000,
   ): Observable<Terminal> {
     return this.watchTerminal(name).pipe(
       filter((event) => {
@@ -266,7 +276,7 @@ export class TerminalService {
       }),
       catchError((err) => {
         throw err;
-      })
+      }),
     );
   }
 
@@ -278,8 +288,8 @@ export class TerminalService {
         this.resourceService.delete(
           resource,
           TERMINAL_RESOURCE_DEFINITION,
-          nodeContext
-        )
+          nodeContext,
+        ),
       );
     } catch {
       // Terminal may already be deleted
@@ -314,9 +324,7 @@ export class TerminalService {
       }
 
       // Decode payload (base64url -> base64 -> JSON)
-      const payload = parts[1]
-        .replace(/-/g, '+')
-        .replace(/_/g, '/');
+      const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
 
       const decoded = atob(payload);
       const claims = JSON.parse(decoded);
@@ -326,5 +334,4 @@ export class TerminalService {
       return null;
     }
   }
-
 }

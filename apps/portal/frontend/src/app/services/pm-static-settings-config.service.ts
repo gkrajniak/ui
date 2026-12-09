@@ -1,4 +1,7 @@
-import { LuigiStaticSettings, StaticSettingsConfigService } from '@openmfp/portal-ui-lib';
+import {
+  LuigiStaticSettings,
+  StaticSettingsConfigService,
+} from '@openmfp/portal-ui-lib';
 
 export class PMStaticSettingsConfigService implements StaticSettingsConfigService {
   getStaticSettingsConfig() {

@@ -1,9 +1,5 @@
 export type TerminalPhase =
-  | 'Pending'
-  | 'Creating'
-  | 'Ready'
-  | 'Failed'
-  | 'Terminating';
+  'Pending' | 'Creating' | 'Ready' | 'Failed' | 'Terminating';
 
 export interface TerminalStatus {
   phase?: TerminalPhase;
@@ -31,4 +27,5 @@ export interface TerminalSubscriptionEvent {
   object: Terminal;
 }
 
-export type TerminalPanelState = 'hidden' | 'collapsed' | 'expanded' | 'maximized';
+export type TerminalPanelState =
+  'hidden' | 'collapsed' | 'expanded' | 'maximized';

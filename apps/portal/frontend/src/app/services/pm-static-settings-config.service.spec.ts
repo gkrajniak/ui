@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
 import { PMStaticSettingsConfigService } from './pm-static-settings-config.service';
+import { describe, expect, it } from 'vitest';
 
 describe('PMStaticSettingsConfigService', () => {
   it('returns static settings with header and links', () => {
