@@ -15,19 +15,19 @@ tasks:
   build:
     desc: Build frontend and backend
     cmds:
-      - npm run build
+      - pnpm --filter "{./apps/portal/*}..." run build
 
   build:frontend:
     desc: Build frontend only
     dir: frontend
     cmds:
-      - npm run build
+      - pnpm run build
 
   build:backend:
     desc: Build backend only
     dir: backend
     cmds:
-      - npm run build
+      - pnpm run build
 
   docker:build:
     desc: Build Docker image with specified tag
@@ -82,16 +82,14 @@ tasks:
   install:
     desc: Install all dependencies
     cmds:
-      - npm ci
-      - cd frontend && npm ci
-      - cd backend && npm ci
+      - pnpm install --frozen-lockfile
 
   test:
     desc: Run all tests
     cmds:
-      - npm run test
+      - pnpm --filter "./apps/portal/*" test
 
   lint:
     desc: Run linters
     cmds:
-      - npm run lint
+      - pnpm --filter "./apps/portal/*" lint

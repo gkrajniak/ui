@@ -1,23 +1,41 @@
-const packageLockJson = require('../package-lock.json');
 const fs = require('fs');
 const path = require('path');
+const { createRequire } = require('module');
+
+const frontendDirectory = path.resolve(__dirname, '..');
+
+const readManifest = (directory) =>
+  JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
+
+const packageDirectory = (packageName, fromDirectory) => {
+  const lookupPaths =
+    createRequire(path.join(fromDirectory, 'package.json')).resolve.paths(
+      packageName,
+    ) ?? [];
+  const directory = lookupPaths
+    .map((nodeModules) => path.join(nodeModules, packageName))
+    .find((candidate) => fs.existsSync(path.join(candidate, 'package.json')));
+  return directory && fs.realpathSync(directory);
+};
+
+const versionOf = (packageName, fromDirectory = frontendDirectory) => {
+  const directory = packageDirectory(packageName, fromDirectory);
+  return directory && readManifest(directory).version;
+};
+
+const openmfpNgxDirectory = packageDirectory('@openmfp/ngx', frontendDirectory);
 
 const config = {
-  portal: packageLockJson.version,
-  angularCore: packageLockJson.packages['node_modules/@angular/core']?.version,
-  openmfpPortalUi:
-    packageLockJson.packages['node_modules/@openmfp/portal-ui-lib']?.version,
-  openmfpNgx: packageLockJson.packages['node_modules/@openmfp/ngx']?.version,
-  platformMeshPortalUi:
-    packageLockJson.packages['node_modules/@platform-mesh/portal-ui-lib']
-      ?.version,
-  luigiCore:
-    packageLockJson.packages['node_modules/@luigi-project/core']?.version,
-  luigiClient:
-    packageLockJson.packages['node_modules/@luigi-project/client']?.version,
+  portal: readManifest(frontendDirectory).version,
+  angularCore: versionOf('@angular/core'),
+  openmfpPortalUi: versionOf('@openmfp/portal-ui-lib'),
+  openmfpNgx: versionOf('@openmfp/ngx'),
+  platformMeshPortalUi: versionOf('@platform-mesh/portal-ui-lib'),
+  luigiCore: versionOf('@luigi-project/core'),
+  luigiClient: versionOf('@luigi-project/client'),
   ui5WebComponentsViaFundamentalsNgx:
-    packageLockJson.packages['node_modules/@fundamental-ngx/ui5-webcomponents']
-      ?.version,
+    openmfpNgxDirectory &&
+    versionOf('@fundamental-ngx/ui5-webcomponents', openmfpNgxDirectory),
 };
 
 for (const [key] of Object.entries(config)) {

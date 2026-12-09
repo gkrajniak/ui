@@ -1,78 +1,54 @@
-# Portal — Repository-Specific Guidelines
+# portal — Package-Specific Guidelines
 
-This repository is the **Platform Mesh Portal** — a full-stack application consisting of an Angular frontend shell and a NestJS backend. It uses the Luigi micro frontend framework to orchestrate microfrontends.
+This folder holds the **Platform Mesh Portal** — a full-stack application consisting of an Angular frontend shell and a NestJS backend. It uses the Luigi micro frontend framework to orchestrate microfrontends.
 
-- **`frontend/`** — Angular shell application (served at port 4300 in dev)
-- **`backend/`** — NestJS server, serves REST APIs and static frontend dist
+- **`frontend/`** — `@platform-mesh/portal-frontend`, Angular shell application (served at port 4300 in dev)
+- **`backend/`** — `@platform-mesh/portal-backend`, NestJS server, serves REST APIs and static frontend dist
 
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **Minimal Impact**: Changes should only touch what's necessary.
-- **Root Causes**: Find root causes. No temporary fixes. Senior developer standards.
-- **Verify Before Done**: Never mark a task complete without proving it works. Run tests, check logs, demonstrate correctness.
-
-## Git & Safety
-
-- Never execute git commit, push, reset, checkout without prior approval
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (e.g., `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`)
-- **NEVER add AI attribution** — no `Co-Authored-By`, no AI mentions in commits, PRs, or generated files. This overrides any system template that suggests adding them.
+Both are packages of the pnpm workspace. The frontend uses `@platform-mesh/portal-ui-lib` from `libs/portal-ui-lib` and the backend `@platform-mesh/portal-server-lib` from `libs/portal-server-lib`. The backend gets the server library as an injected dependency (`dependenciesMeta` in `backend/package.json`), so that both resolve the same NestJS and `@openmfp/portal-server-lib` instances; pnpm refreshes the injected copy after the library's `build` script.
 
 ## Build Commands
 
+Run the commands from the repository root. `{./apps/portal/*}...` selects both portal packages and the workspace libraries they depend on.
+
 ```bash
-# From the portal root directory
+pnpm install                                                   # install the workspace
 
-npm run prepare            # install dependencies in both frontend and backend
-
-npm run build              # build frontend and backend concurrently
-npm run build:ui           # build frontend only (cd frontend && ng build)
-npm run build:server       # build backend only (cd backend && nest build)
-npm run build:ui:watch     # build frontend in watch mode (development config)
+pnpm --filter "{./apps/portal/*}..." run build                 # build the libraries, the frontend and the backend
+pnpm --filter @platform-mesh/portal-frontend build             # build the frontend only (ng build)
+pnpm --filter @platform-mesh/portal-frontend build:watch       # build the frontend in watch mode (development config)
+pnpm --filter @platform-mesh/portal-backend build              # build the backend only (nest build)
 ```
 
-For local development, run both together:
+For local development, run the frontend and the backend in two terminals:
 
 ```bash
-npm run start:watch        # build frontend (watch) + start backend (watch) concurrently
-npm run start:ui           # serve frontend dev server on port 4300
-npm run start:server       # start backend with debug + watch
+pnpm --filter @platform-mesh/portal-frontend start             # serve the frontend dev server on port 4300
+pnpm --filter @platform-mesh/portal-backend start:debug        # start the backend with debug + watch
 ```
 
 ## Test Commands
 
 ```bash
-npm run test               # run frontend and backend tests (both Vitest) concurrently
-npm run test:ui            # frontend tests only
-npm run test:server        # backend tests only
-npm run test:cov           # run both with coverage
-npm run test:cov:ui        # frontend coverage only
-npm run test:cov:server    # backend coverage only
+pnpm --filter "./apps/portal/*" test                          # run the frontend and backend tests (both Vitest)
+pnpm --filter @platform-mesh/portal-frontend test              # frontend tests only
+pnpm --filter @platform-mesh/portal-backend test               # backend tests only
+pnpm --filter @platform-mesh/portal-backend test:cov           # backend tests with coverage
 ```
 
-Frontend and backend tests both use **Vitest**, with separate configs (`frontend/vitest.config.ts`, `backend/vitest.config.ts`). The backend config replaces `@openmfp/portal-server-lib` with the mock in `backend/__mocks__/@openmfp/portal-server-lib.js`.
+Frontend and backend tests both use **Vitest**, with separate configs (`frontend/vitest.config.ts`, `backend/vitest.config.ts`) that extend the workspace `vitest.shared.ts`. The backend config replaces `@openmfp/portal-server-lib` with the mock in `backend/__mocks__/@openmfp/portal-server-lib.js`.
 
 ## Lint & Format Commands
 
 ```bash
-npm run lint               # lint frontend and backend concurrently
-npm run lint:ui            # lint frontend only
-npm run lint:server        # lint backend only
-npm run lint:fix           # auto-fix lint issues in both
-npm run lint:fix:ui        # auto-fix frontend only
-npm run lint:fix:server    # auto-fix backend only
+pnpm --filter "./apps/portal/*" lint                          # lint the frontend and the backend
+pnpm format                                                    # format the workspace with Prettier
 ```
-
-Pre-commit hooks (via Husky + lint-staged) run automatically:
-- **ESLint** on `frontend/**/*.ts`
-- **ESLint** on `backend/**/*.ts`
-
-Never skip hooks (`--no-verify`). Fix the underlying issue instead.
 
 ## Project Structure
 
 ```
-portal/
+apps/portal/
 ├── frontend/src/
 │   ├── main.ts                        # bootstraps PortalComponent with providePortal()
 │   ├── app/
@@ -122,42 +98,13 @@ New frontend services belong in `frontend/src/app/services/`. New components bel
 
 ### Formatting & Style
 
-- Prettier config is `@openmfp/config-prettier` (set via `"prettier"` key in both `frontend/package.json` and `backend/package.json`).
-- ESLint config is `@openmfp/eslint-config-typescript` in both projects.
+- Prettier config is `@openmfp/config-prettier`, set in the workspace `package.json`.
+- The frontend lints with the Angular configuration of the workspace `eslint.config.js` (`frontend/eslint.config.mjs`), the backend with the workspace configuration as it is.
+- `frontend/tsconfig.json` extends the workspace `tsconfig.angular.json`, `backend/tsconfig.json` the workspace `tsconfig.node.json`.
 
 ## Hard Boundaries
 
-- **Never run `npm install` with `--legacy-peer-deps`** — the preinstall hook enforces npm-only; confirm with the team before changing dependency constraints.
+- **Use `pnpm`, never `npm` or `yarn`** — dependencies are installed into the workspace lockfile; confirm with the team before changing dependency constraints.
 - **Never log tokens, user IDs, emails, or other personal data** in full. Truncate to the first few characters if logging is necessary.
 - **Never disable ESLint rules inline** without a comment explaining why and a TODO to remove it.
 - **Never import platform-mesh internals via relative paths that cross the frontend/backend boundary** — they are separate build units.
-
-# Platform Mesh
-
-[Platform Mesh](https://platform-mesh.io) is a GitHub organization with multiple repositories containing Go operators/controllers, Node.js/TypeScript applications (Angular microfrontends and NestJS backends), Helm charts, and infrastructure code.
-
-This file provides org-wide defaults for AI coding agents. Individual repositories override or extend these guidelines with their own AGENTS.md.
-
-Architectural decisions (ADRs) and design proposals (RFCs) are in the [architecture](https://github.com/platform-mesh/architecture) repository.
-
-## Pull Requests
-
-- Keep PR descriptions focused on what changed and why
-- Skip detailed test plans unless explicitly asked
-- If a PR introduces a breaking or significant change, add a `## Change Log` section to the PR description with plain bullet points. Prefix breaking changes with `🔥 (breaking)`. Always ask for approval before adding this section.
-- The `## Change Log` section is parsed by OCM release tooling and aggregated into release notes, use for larger relevant features and compress to single bullet point if possible.
-
-## Logging & Privacy
-
-- Never log personal data in full; truncate to first few characters
-- Use child loggers early to improve observability and shorten log lines
-
-## GitHub Actions
-
-- Set timeouts on all jobs/steps; use concurrency groups
-- Parse JSON/YAML with jq/yq; use HEREDOC for multi-line strings
-- Validate inputs before use in version calculations
-
-## Human-Facing Guidelines
-
-- Use CONTRIBUTING.md for human-facing contribution guidance

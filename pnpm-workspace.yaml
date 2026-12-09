@@ -1,7 +1,9 @@
 packages:
   - apps/*
   - libs/*
-  - '!apps/portal'
+  - apps/portal/*
+syncInjectedDepsAfterScripts:
+  - build
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
