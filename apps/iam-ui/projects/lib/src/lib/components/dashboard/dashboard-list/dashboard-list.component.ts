@@ -32,7 +32,6 @@ import { PopoverModule } from '@fundamental-ngx/core/popover';
 
 @Component({
   selector: 'app-dashboard-list',
-  standalone: true,
   imports: [
     ListComponent,
     ListItemComponent,
@@ -52,9 +51,10 @@ import { PopoverModule } from '@fundamental-ngx/core/popover';
     PopoverModule,
     NgTemplateOutlet,
   ],
+  standalone: true,
   templateUrl: './dashboard-list.component.html',
   styleUrl: './dashboard-list.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardListComponent {
   /**
@@ -107,7 +107,7 @@ export class DashboardListComponent {
   /**
    * Event emitted when the add button is clicked.
    */
-  @Output() addCallback = new EventEmitter<void>();
+  @Output() readonly addCallback = new EventEmitter<void>();
 
   handleClick(event: Event, link?: string): void {
     if (!link) {

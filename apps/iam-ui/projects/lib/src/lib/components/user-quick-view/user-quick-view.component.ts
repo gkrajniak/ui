@@ -32,11 +32,7 @@ import {
 import { AvatarComponent } from '@fundamental-ngx/core/avatar';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-user-quick-view[user]',
-  templateUrl: './user-quick-view.component.html',
-  styleUrls: ['./user-quick-view.component.scss'],
-  standalone: true,
   imports: [
     PopoverComponent,
     PopoverControlComponent,
@@ -54,8 +50,14 @@ import { AvatarComponent } from '@fundamental-ngx/core/avatar';
     ButtonComponent,
     AsyncPipe,
   ],
+  standalone: true,
+  templateUrl: './user-quick-view.component.html',
+  styleUrl: './user-quick-view.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserQuickViewComponent {
+  private luigiClient = inject(LuigiClient);
+
   private avatarProviderService = inject(AvatarProviderService);
   private iamLuigiContextService = inject(IamLuigiContextService);
   /**
@@ -65,8 +67,6 @@ export class UserQuickViewComponent {
   ctx = toSignal(this.iamLuigiContextService.contextObservable());
 
   popover = viewChild.required<PopoverBodyComponent>(PopoverBodyComponent);
-
-  constructor(private luigiClient: LuigiClient) {}
 
   public getUserAvatarImgUrl(): Promise<string | undefined> {
     return this.avatarProviderService.getAvatarImageUrl(

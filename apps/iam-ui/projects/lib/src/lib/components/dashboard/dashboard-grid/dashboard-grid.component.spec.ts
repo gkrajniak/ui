@@ -2,6 +2,7 @@ import { IContextMessage, IamLuigiContextService } from '../../../services';
 import { DashboardGridComponent } from './dashboard-grid.component';
 import { DashboardGridSection } from './models/dashboard-grid-section';
 import { NodeWithLuigi } from './models/node-with-luigi';
+import { TestBed } from '@angular/core/testing';
 import { MockService } from 'ng-mocks';
 import { of } from 'rxjs';
 
@@ -11,7 +12,11 @@ describe('DashboardGridComponent', () => {
 
   beforeEach(() => {
     luigiContextService = MockService(IamLuigiContextService);
-    component = new DashboardGridComponent(luigiContextService);
+    component = TestBed.configureTestingModule({
+      providers: [
+        { provide: IamLuigiContextService, useValue: luigiContextService },
+      ],
+    }).runInInjectionContext(() => new DashboardGridComponent());
   });
 
   describe('ngOnInit', () => {

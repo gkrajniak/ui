@@ -1,5 +1,5 @@
 import { LuigiClient } from '../luigi';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 
 interface SearchResultItemLink {
   url: string;
@@ -15,7 +15,7 @@ interface SearchResultItem {
   providedIn: 'root',
 })
 export class RoutingService {
-  constructor(private luigiClient: LuigiClient) {}
+  private luigiClient = inject(LuigiClient);
 
   /**
    * Performs navigation depending on the link given in resultItem.

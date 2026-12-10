@@ -1,11 +1,11 @@
 <fd-popover
-  (isOpenChange)="isOpenChange($event)"
-  [noArrow]="false"
-  [focusAutoCapture]="true"
   placement="bottom"
+  [focusAutoCapture]="true"
+  [noArrow]="false"
+  (isOpenChange)="isOpenChange($event)"
 >
   <fd-popover-control>
-    <ng-content></ng-content>
+    <ng-content />
   </fd-popover-control>
   <ng-template fdPopoverBody>
     @let userObj = user();
@@ -15,10 +15,10 @@
           <fd-quick-view>
             <fd-quick-view-subheader>
               <fd-avatar
+                alterIcon="content|default-icon"
                 size="s"
                 [circle]="true"
                 [image]="getUserAvatarImgUrl() | async"
-                alterIcon="content|default-icon"
                 >{{ getUserFullName() }}
               </fd-avatar>
               <fd-quick-view-subheader-title>
@@ -39,9 +39,9 @@
             @if (userObj.userId) {
               <fd-quick-view-group class="group">
                 <div class="group-title">User Profiles</div>
-                <a fd-link [href]="getGithubURL()" target="_blank">
+                <a fd-link target="_blank" [href]="getGithubURL()">
                   GitHub Profile
-                  <fd-icon glyph="inspect"></fd-icon>
+                  <fd-icon glyph="inspect" />
                 </a>
               </fd-quick-view-group>
             }
@@ -51,40 +51,40 @@
                 <div class="group-title next">Contact</div>
                 <div>
                   <button
-                    (click)="emailUser(userObj.email)"
                     fd-button
                     fdType="transparent"
                     glyph="email"
-                    i18n-title
                     name="email-button"
                     title="Send email"
+                    i18n-title
+                    (click)="emailUser(userObj.email)"
                   ></button>
                   <button
-                    (click)="chatWithUserViaTeams(userObj.email)"
                     fd-button
                     fdType="transparent"
                     glyph="post"
-                    i18n-title
                     name="chat-button"
                     title="Start a chat"
+                    i18n-title
+                    (click)="chatWithUserViaTeams(userObj.email)"
                   ></button>
                   <button
-                    (click)="callUserViaTeams(userObj.email)"
                     fd-button
                     fdType="transparent"
                     glyph="call"
-                    i18n-title
                     name="call-button"
                     title="Start an audio call"
+                    i18n-title
+                    (click)="callUserViaTeams(userObj.email)"
                   ></button>
                   <button
-                    (click)="callUserViaTeams(userObj.email, true)"
                     fd-button
                     fdType="transparent"
                     glyph="video"
-                    i18n-title
                     name="video-button"
                     title="Start a video call"
+                    i18n-title
+                    (click)="callUserViaTeams(userObj.email, true)"
                   ></button>
                 </div>
               </fd-quick-view-group>

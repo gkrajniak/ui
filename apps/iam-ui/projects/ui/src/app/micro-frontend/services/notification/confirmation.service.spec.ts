@@ -2,6 +2,7 @@ import {
   ConfirmationDialogDecision,
   ConfirmationService,
 } from './confirmation.service';
+import { TestBed } from '@angular/core/testing';
 import { LuigiClient, User } from '@platform-mesh/iam-lib';
 import { mock } from 'vitest-mock-extended';
 
@@ -14,9 +15,16 @@ describe('ConfirmationService', () => {
     }),
   });
 
-  const confirmationService: ConfirmationService = new ConfirmationService(
-    luigiClientMock,
-  );
+  let confirmationService: ConfirmationService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: LuigiClient, useValue: luigiClientMock }],
+    });
+    confirmationService = TestBed.runInInjectionContext(
+      () => new ConfirmationService(),
+    );
+  });
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -51,7 +59,7 @@ describe('ConfirmationService', () => {
       'showConfirmationModal',
     );
 
-    await confirmationService.showLeaveScopeDialog('aProject');
+    await confirmationService.showLeaveScopeDialog();
 
     expect(confirmationModalSpy).toHaveBeenCalledTimes(1);
     expect(confirmationModalSpy).toHaveBeenCalledWith({

@@ -1,6 +1,5 @@
 import { IamLuigiContextService } from '../luigi';
 import { IamApolloClientService } from './iam-apollo-client.service';
-import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Apollo } from 'apollo-angular';
 import { ApolloBase } from 'apollo-angular';
@@ -9,7 +8,6 @@ import { MockProvider } from 'ng-mocks';
 import { mock } from 'vitest-mock-extended';
 
 describe('IamApolloClientService', () => {
-  let injector: Injector;
   let luigiContextService: IamLuigiContextService;
   const setLink = vi.fn();
   const apolloClient = mock<ApolloBase>({ client: { setLink } });
@@ -28,7 +26,6 @@ describe('IamApolloClientService', () => {
       ],
     });
     luigiContextService = TestBed.inject(IamLuigiContextService);
-    injector = TestBed.inject(Injector);
   });
 
   it('should resolve the IAM API url from luigiContext', async () => {
@@ -38,7 +35,7 @@ describe('IamApolloClientService', () => {
       portalContext: { iamServiceApiUrl },
     });
 
-    const service = new IamApolloClientService(injector);
+    const service = TestBed.inject(IamApolloClientService);
     await Promise.resolve();
 
     expect(TestBed.inject(Apollo).createNamed).toHaveBeenCalledWith(
@@ -50,7 +47,7 @@ describe('IamApolloClientService', () => {
   it('should not create apollo client when token is missing', async () => {
     luigiContextService.getContextAsync = vi.fn().mockResolvedValue({});
 
-    const service = new IamApolloClientService(injector);
+    const service = TestBed.inject(IamApolloClientService);
     await Promise.resolve();
 
     let emitted = false;

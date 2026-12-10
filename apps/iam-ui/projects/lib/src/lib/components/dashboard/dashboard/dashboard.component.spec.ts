@@ -1,5 +1,6 @@
 import { IContextMessage, IamLuigiContextService } from '../../../services';
 import { DashboardComponent } from './dashboard.component';
+import { TestBed } from '@angular/core/testing';
 import { MockService } from 'ng-mocks';
 import { of } from 'rxjs';
 
@@ -10,7 +11,11 @@ describe('DashboardComponent', () => {
   beforeEach(() => {
     luigiContextService = MockService(IamLuigiContextService);
 
-    component = new DashboardComponent(luigiContextService);
+    component = TestBed.configureTestingModule({
+      providers: [
+        { provide: IamLuigiContextService, useValue: luigiContextService },
+      ],
+    }).runInInjectionContext(() => new DashboardComponent());
   });
 
   describe('ngOnInit', () => {

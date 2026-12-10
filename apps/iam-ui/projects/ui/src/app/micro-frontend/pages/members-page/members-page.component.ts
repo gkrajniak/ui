@@ -15,6 +15,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  inject,
   signal,
 } from '@angular/core';
 import { CombinedGraphQLErrors } from '@apollo/client';
@@ -123,6 +124,15 @@ export interface AddMembersData {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MembersPageComponent implements OnInit {
+  private memberService = inject(MemberService);
+  private notificationService = inject(NotificationService);
+  private confirmationService = inject(ConfirmationService);
+  private luigiClient = inject(LuigiClient);
+  private luigiContextService = inject(IamLuigiContextService);
+  private claimEntityService = inject(ClaimEntityService);
+  private confirmationMessagesService = inject(ConfirmationMessagesService);
+  private routingService = inject(RoutingService);
+
   public scopeDisplayName?: string;
   public currentEntity?: string;
   public iamClaimEntityUrl?: string;
@@ -186,17 +196,6 @@ export class MembersPageComponent implements OnInit {
   currentUserId!: string;
   currentUser: Member | undefined;
   currentUserIsOwner = false;
-
-  constructor(
-    private memberService: MemberService,
-    private notificationService: NotificationService,
-    private confirmationService: ConfirmationService,
-    private luigiClient: LuigiClient,
-    private luigiContextService: IamLuigiContextService,
-    private claimEntityService: ClaimEntityService,
-    private confirmationMessagesService: ConfirmationMessagesService,
-    private routingService: RoutingService,
-  ) {}
 
   async ngOnInit() {
     this.context = await this.luigiContextService.getContextAsync();
@@ -339,7 +338,7 @@ export class MembersPageComponent implements OnInit {
 
   openLeaveDialog(): void {
     this.confirmationService
-      .showLeaveScopeDialog(this.scopeDisplayName ?? '')
+      .showLeaveScopeDialog()
       .then((confirmation) => {
         if (confirmation !== ConfirmationDialogDecision.CONFIRMED) return;
 

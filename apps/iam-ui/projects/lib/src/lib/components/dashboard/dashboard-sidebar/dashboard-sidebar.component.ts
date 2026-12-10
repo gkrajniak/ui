@@ -17,11 +17,7 @@ import {
 import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard-sidebar',
-  templateUrl: './dashboard-sidebar.component.html',
-  styleUrls: ['./dashboard-sidebar.component.scss'],
-  standalone: true,
   imports: [
     DynamicPageComponent,
     DynamicPageHeaderComponent,
@@ -31,6 +27,10 @@ import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
     ContentDensityDirective,
     DynamicPageContentComponent,
   ],
+  standalone: true,
+  templateUrl: './dashboard-sidebar.component.html',
+  styleUrl: './dashboard-sidebar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardSidebarComponent {
   /**
@@ -43,7 +43,7 @@ export class DashboardSidebarComponent {
    * Emits an event when the sidebar needs to be closed.
    */
   @Output()
-  closeSidebar = new EventEmitter<void>();
+  readonly closeSidebar = new EventEmitter<void>();
 
   close() {
     this.closeSidebar.emit();

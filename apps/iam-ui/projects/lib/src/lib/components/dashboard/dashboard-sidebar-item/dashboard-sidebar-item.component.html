@@ -11,10 +11,10 @@
   @if (callbackDefined() && !editDisabled) {
     <button
       *requiredPolicies="rolesAllowedForCallback; operator: 'or'"
+      class="edit"
       fd-button
       fdType="transparent"
       glyph="edit"
-      class="edit"
       title="Edit"
       (click)="editCallback.emit()"
     ></button>
@@ -23,15 +23,15 @@
 <div [class.collapsed]="collapsed">
   @if (!loading) {
     <div>
-      <ng-content></ng-content>
+      <ng-content />
     </div>
   } @else {
     <div class="busy-indicator">
       <fd-busy-indicator
-        [loading]="true"
         ariaLabel="loading"
         title="Please Wait"
-      ></fd-busy-indicator>
+        [loading]="true"
+      />
     </div>
   }
 </div>

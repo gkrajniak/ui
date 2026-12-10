@@ -4,6 +4,7 @@ import {
   Input,
   OnInit,
   ViewEncapsulation,
+  inject,
   signal,
 } from '@angular/core';
 import {
@@ -40,10 +41,13 @@ import {
   ],
   templateUrl: './user-overview-header.component.html',
   styleUrl: './user-overview-header.component.scss',
-  encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class UserOverviewHeaderComponent implements OnInit {
+  private luigiContextService = inject(IamLuigiContextService);
+  private memberService = inject(MemberService);
+
   user = signal<User | undefined>(undefined);
   header: Header = {
     title: 'User Profile',
@@ -61,17 +65,12 @@ export class UserOverviewHeaderComponent implements OnInit {
     this.luigiContextService.setContext(context);
   }
 
-  constructor(
-    private luigiContextService: IamLuigiContextService,
-    private memberService: MemberService,
-  ) {}
-
   ngOnInit(): void {
     this.memberService.user(this.ctx.userId).subscribe({
       next: (user) => {
         this.user.set(user);
       },
-      error: (error) => {
+      error: () => {
         this.user.set({
           userId: this.ctx.userId,
           email: 'test@test.com',

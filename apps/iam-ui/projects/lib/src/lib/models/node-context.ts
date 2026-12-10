@@ -1,3 +1,4 @@
+import type { DashboardGridSection } from '../components/dashboard/dashboard-grid/models/dashboard-grid-section';
 import { PortalContext } from './portal-context';
 
 export interface EntityConfig {
@@ -11,18 +12,18 @@ export interface ResourceDefinition {
   namespace?: string;
 }
 
-export interface NodeContext extends Record<string, any> {
+export interface NodeContext extends Record<string, unknown> {
   token: string;
   userId: string;
   tenantId: string;
   // organization: string;
-  // organizationId: string; // to be removed once migrated to the organizationId
+  organizationId?: string;
   entityType: string;
   portalBaseUrl: string;
   portalContext: PortalContext;
   serviceProviderConfig: Record<string, string>;
   entityId: string;
-  entity: any;
+  entity: unknown;
   componentId?: string;
   profileUserId?: string;
   analyticsTrackerConfig: AnalyzerTrackingConfig;
@@ -31,11 +32,11 @@ export interface NodeContext extends Record<string, any> {
   namespaceId: string;
   resourceDefinition: ResourceDefinition;
   dashboard?: {
-    sections: any;
-    sidebar: any;
+    sections: DashboardGridSection[];
+    sidebar: { title?: string };
   };
 
-  goBackContext?: any;
+  goBackContext?: unknown;
   parentNavigationContexts: string[];
 }
 

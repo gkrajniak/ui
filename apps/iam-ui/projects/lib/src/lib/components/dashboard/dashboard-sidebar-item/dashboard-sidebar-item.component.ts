@@ -10,12 +10,12 @@ import { BusyIndicatorComponent } from '@fundamental-ngx/core/busy-indicator';
 import { ContentDensityDirective } from '@fundamental-ngx/core/content-density';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard-sidebar-item',
-  templateUrl: './dashboard-sidebar-item.component.html',
-  styleUrls: ['./dashboard-sidebar-item.component.scss'],
-  standalone: true,
   imports: [ButtonComponent, ContentDensityDirective, BusyIndicatorComponent],
+  standalone: true,
+  templateUrl: './dashboard-sidebar-item.component.html',
+  styleUrl: './dashboard-sidebar-item.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardSidebarItemComponent {
   collapsed = false;
@@ -48,7 +48,7 @@ export class DashboardSidebarItemComponent {
    * Emits an event when the edit action is triggered.
    */
   @Output()
-  editCallback = new EventEmitter<void>();
+  readonly editCallback = new EventEmitter<void>();
 
   callbackDefined() {
     return this.editCallback.observed;

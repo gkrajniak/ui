@@ -1,27 +1,32 @@
 import { IContextMessage, IamLuigiContextService } from '../../../services';
 import { DashboardGridSection } from './models/dashboard-grid-section';
 import { NodeWithLuigi } from './models/node-with-luigi';
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+} from '@angular/core';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard-grid',
-  templateUrl: './dashboard-grid.component.html',
-  styleUrls: ['./dashboard-grid.component.scss'],
   standalone: true,
+  templateUrl: './dashboard-grid.component.html',
+  styleUrl: './dashboard-grid.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardGridComponent implements OnInit {
+  private luigiContextService = inject(IamLuigiContextService);
+
   sections: DashboardGridSection[] = [];
   showSection = new Map<string, boolean>();
-
-  constructor(private luigiContextService: IamLuigiContextService) {}
 
   ngOnInit(): void {
     this.luigiContextService
       .contextObservable()
       .subscribe((context: IContextMessage) => {
         const sections = context.context?.dashboard?.sections;
-        if (sections?.length > 0) {
+        if (sections && sections.length > 0) {
           this.sections = sections;
           // Mark all sections as hidden until at least one node is assigned to them
           this.showSection = this.sections.reduce((acc, section) => {

@@ -15,6 +15,15 @@ export default defineConfig(
     },
   },
   {
+    files: ['**/*.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: ['app', 'iam'], style: 'kebab-case' },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     rules: {
       // TODO enable for accessibility

@@ -2,6 +2,7 @@ import {
   DEFAULT_TOAST_CLOSE_AFTER,
   NotificationService,
 } from './notification.service';
+import { TestBed } from '@angular/core/testing';
 import { UxManager } from '@luigi-project/client';
 import { LuigiClient } from '@platform-mesh/iam-lib';
 import { mock } from 'vitest-mock-extended';
@@ -11,7 +12,15 @@ describe('NotificationService', () => {
   const luigiClient = mock<LuigiClient>({
     uxManager: () => mock<UxManager>({ showAlert: showAlertMock }),
   });
-  const service = new NotificationService(luigiClient);
+  let service: NotificationService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: LuigiClient, useValue: luigiClient }],
+    });
+    service = TestBed.inject(NotificationService);
+  });
+
   afterEach(() => vi.resetAllMocks());
   describe('openErrorStrip', () => {
     it('should open error message strip', () => {

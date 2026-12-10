@@ -7,9 +7,9 @@
         }
         <div class="grid grid-section">
           <slot
-            (slotchange)="sectionSlotchange($event, section.id)"
-            name="{{ section.id }}"
             class="slot"
+            [name]="section.id"
+            (slotchange)="sectionSlotchange($event, section.id)"
           ></slot>
         </div>
       </ng-container>
@@ -17,6 +17,6 @@
   }
 
   <div class="grid">
-    <slot (slotchange)="slotchange($event)" name="content" class="slot"></slot>
+    <slot class="slot" name="content" (slotchange)="slotchange($event)"></slot>
   </div>
 </div>

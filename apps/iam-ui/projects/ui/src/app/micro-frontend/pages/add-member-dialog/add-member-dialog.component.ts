@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -108,6 +109,11 @@ export const MAX_USERS_SHOWN = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddMemberDialogComponent implements OnInit, OnDestroy {
+  private luigiClient = inject(LuigiClient);
+  private memberService = inject(MemberService);
+  private cdr = inject(ChangeDetectorRef);
+  private notificationService = inject(NotificationService);
+
   searchInput: BehaviorSubject<string> = new BehaviorSubject<string>('');
 
   availableRoles: Role[] = [];
@@ -121,13 +127,6 @@ export class AddMemberDialogComponent implements OnInit, OnDestroy {
   emailDomains: string[] = [];
   currentEntity?: string;
   private subscriptions = new Subscription();
-
-  constructor(
-    private luigiClient: LuigiClient,
-    private memberService: MemberService,
-    private cdr: ChangeDetectorRef,
-    private notificationService: NotificationService,
-  ) {}
 
   @ViewChild('typeahead')
   typeahead!: PopoverComponent;

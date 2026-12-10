@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ConfirmationModalSettings } from '@luigi-project/client';
 import { LuigiClient, User, UserUtils } from '@platform-mesh/iam-lib';
 
@@ -9,7 +9,7 @@ export enum ConfirmationDialogDecision {
 
 @Injectable()
 export class ConfirmationService {
-  constructor(private luigiClient: LuigiClient) {}
+  private luigiClient = inject(LuigiClient);
 
   public async showRemoveMemberDialog(
     member: User,
@@ -26,9 +26,7 @@ export class ConfirmationService {
     return this.showConfirmationModal(settings);
   }
 
-  public async showLeaveScopeDialog(
-    scopeDisplayName: string,
-  ): Promise<ConfirmationDialogDecision> {
+  public async showLeaveScopeDialog(): Promise<ConfirmationDialogDecision> {
     const settings = {
       type: 'warning',
       header: $localize`Leave`,

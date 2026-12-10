@@ -1,35 +1,35 @@
-<fd-popover [noArrow]="false" placement="right-start">
+<fd-popover placement="right-start" [noArrow]="false">
   <fd-popover-control>
     <span
       fd-object-status
       [glyph]="glyph"
-      [status]="status"
-      [label]="label"
       [inverted]="true"
+      [label]="label"
+      [status]="status"
     ></span>
   </fd-popover-control>
 
   <ng-template fdPopoverBody>
     @if (selectedItem) {
       <div fd-popover-body-header>
-        <div fd-bar size="s" barDesign="header">
+        <div barDesign="header" fd-bar size="s">
           <div fd-bar-left>
             @if (statusInformation.items.length > 1) {
               <fd-bar-element>
                 <fd-button-bar
-                  glyph="navigation-left-arrow"
-                  fdType="transparent"
                   ariaLabel="Back"
+                  fdType="transparent"
+                  glyph="navigation-left-arrow"
                   (click)="showItemList()"
-                ></fd-button-bar>
+                />
               </fd-bar-element>
             }
             <fd-bar-element>
               <span
-                fd-object-status
                 class="header-object-status"
-                [status]="selectedItem.status"
+                fd-object-status
                 [glyph]="selectedItem.glyph"
+                [status]="selectedItem.status"
               ></span>
               <h5 fd-title>{{ selectedItem.header }}</h5>
             </fd-bar-element>
@@ -50,10 +50,10 @@
               (click)="selectItem(item)"
             >
               <span
-                fd-object-status
                 class="header-object-status"
-                [status]="item.status"
+                fd-object-status
                 [glyph]="item.glyph"
+                [status]="item.status"
               ></span>
               <span fd-list-title>
                 {{ item.header }}

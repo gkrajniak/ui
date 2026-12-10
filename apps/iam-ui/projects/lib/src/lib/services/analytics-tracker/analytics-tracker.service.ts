@@ -1,6 +1,6 @@
 import { AnalyzerTrackingConfig } from '../../models';
 import { IamLuigiContextService } from '../luigi';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, from, of } from 'rxjs';
 import { first, map, switchMap } from 'rxjs/operators';
 
@@ -18,7 +18,7 @@ interface MatomoConfig {
   providedIn: 'root',
 })
 export class AnalyticsTrackerService {
-  constructor(private luigiContextService: IamLuigiContextService) {}
+  private luigiContextService = inject(IamLuigiContextService);
 
   /**
    * Injects the Matomo script into the document body.
@@ -32,9 +32,12 @@ export class AnalyticsTrackerService {
             c.context?.analyticsTrackerConfig;
           const serviceProviderConfig: ServiceProviderConfig =
             c.context?.serviceProviderConfig;
-          const tenantId = c.context?.tenantId || c.context['organizationId'];
+          const tenantId = c.context?.tenantId || c.context?.organizationId;
 
-          if (!analyticsTrackerConfig?.tenantIds?.includes(tenantId)) {
+          if (
+            !tenantId ||
+            !analyticsTrackerConfig?.tenantIds?.includes(tenantId)
+          ) {
             return of(null);
           }
 

@@ -59,10 +59,14 @@ import { map } from 'rxjs';
   ],
   templateUrl: './members-sidebar.component.html',
   styleUrl: './members-sidebar.component.scss',
-  encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class MembersSidebarComponent implements OnInit {
+  private iamLuigiContextService = inject(IamLuigiContextService);
+  private memberService = inject(MemberService);
+  private cdr = inject(ChangeDetectorRef);
+
   private avatarProviderService = inject(AvatarProviderService);
   rolesAllowedForEdit = [RolesTechnicalName.OWNER];
   members: User[] = [];
@@ -77,12 +81,6 @@ export class MembersSidebarComponent implements OnInit {
     this.ctx = context;
     this.iamLuigiContextService.setContext(context);
   }
-
-  constructor(
-    private iamLuigiContextService: IamLuigiContextService,
-    private memberService: MemberService,
-    private cdr: ChangeDetectorRef,
-  ) {}
 
   ngOnInit(): void {
     this.getUsersOfEntity();

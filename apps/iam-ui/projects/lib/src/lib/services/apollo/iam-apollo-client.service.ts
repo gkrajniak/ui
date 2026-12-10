@@ -1,12 +1,14 @@
 import { NodeContext } from '../../models';
 import { BaseApolloClientService } from './base-apollo-client.service';
-import { Injectable, Injector } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class IamApolloClientService extends BaseApolloClientService {
-  constructor(injector: Injector) {
+  constructor() {
+    const injector = inject(Injector);
+
     super(injector, 'iam');
   }
 

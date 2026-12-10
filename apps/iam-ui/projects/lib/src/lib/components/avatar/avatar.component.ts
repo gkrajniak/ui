@@ -17,13 +17,15 @@ import { AvatarComponent as AvatarComponent_1 } from '@fundamental-ngx/core/avat
 
 @Component({
   selector: 'iam-avatar',
-  templateUrl: './avatar.component.html',
-  styleUrls: ['./avatar.component.scss'],
-  standalone: true,
   imports: [UserQuickViewComponent, NgTemplateOutlet, AvatarComponent_1],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+  templateUrl: './avatar.component.html',
+  styleUrl: './avatar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AvatarComponent {
+  private cdr = inject(ChangeDetectorRef);
+
   private avatarProviderService = inject(AvatarProviderService);
   private iamLuigiContextService = inject(IamLuigiContextService);
   /**
@@ -45,7 +47,7 @@ export class AvatarComponent {
   avatarMode: AvatarMode = AvatarMode.GlyphIcon;
   allAvatarModes = AvatarMode;
 
-  constructor(private cdr: ChangeDetectorRef) {
+  constructor() {
     effect(() => {
       this.setupUserAvatar();
     });

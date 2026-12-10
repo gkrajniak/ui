@@ -2,12 +2,13 @@ import { IamLuigiContextService } from '../luigi';
 import { HttpHeaders } from '@angular/common/http';
 import { Injector } from '@angular/core';
 import {
+  ApolloLink,
   Observable as ApolloObservable,
   FetchResult,
   InMemoryCache,
   Operation,
+  split,
 } from '@apollo/client/core';
-import { ApolloLink, split } from '@apollo/client/core';
 import { getMainDefinition } from '@apollo/client/utilities';
 import { Context } from '@luigi-project/client';
 import { Apollo, ApolloBase } from 'apollo-angular';

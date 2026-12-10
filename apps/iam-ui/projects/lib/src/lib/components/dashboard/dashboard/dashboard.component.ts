@@ -12,6 +12,7 @@ import {
   Input,
   OnInit,
   Output,
+  inject,
 } from '@angular/core';
 import {
   ButtonComponent,
@@ -39,12 +40,7 @@ import { SplitButtonComponent } from '@fundamental-ngx/core/split-button';
 import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard',
-  templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss'],
-  providers: [flexibleLayoutConfigProvider],
-  standalone: true,
   imports: [
     FlexibleColumnLayoutComponent,
     NgTemplateOutlet,
@@ -69,8 +65,15 @@ import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
     AsyncPipe,
     StatusInfoPopoverComponent,
   ],
+  standalone: true,
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.scss',
+  providers: [flexibleLayoutConfigProvider],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit {
+  private luigiContextService = inject(IamLuigiContextService);
+
   layout: FlexibleColumnLayout = 'OneColumnStartFullScreen';
   sidebarEnabled = false;
   sidebarTitle = '';
@@ -113,12 +116,10 @@ export class DashboardComponent implements OnInit {
    */
   @Input() secondaryButtonText = '';
 
-  @Output() editClicked = new EventEmitter<void>();
-  @Output() automateClicked = new EventEmitter<void>();
-  @Output() deleteClicked = new EventEmitter<void>();
-  @Output() secondaryButtonClicked = new EventEmitter<void>();
-
-  constructor(private luigiContextService: IamLuigiContextService) {}
+  @Output() readonly editClicked = new EventEmitter<void>();
+  @Output() readonly automateClicked = new EventEmitter<void>();
+  @Output() readonly deleteClicked = new EventEmitter<void>();
+  @Output() readonly secondaryButtonClicked = new EventEmitter<void>();
 
   ngOnInit(): void {
     this.luigiContextService.contextObservable().subscribe((context) => {

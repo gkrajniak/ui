@@ -4,29 +4,29 @@
       <li fd-list-item [attr.data-testid]="item.testId">
         <a
           fd-list-link
+          target="_blank"
           [href]="item.link"
           [style.cursor]="item.link ? 'pointer' : 'default'"
           (click)="handleClick($event, item.link)"
-          target="_blank"
         >
           <span fd-list-thumbnail>
             @switch (item.type) {
               @case ('ListItemWithImage') {
                 <fd-avatar
                   [contain]="true"
+                  [image]="item.image"
                   [size]="showByline ? 's' : 'xs'"
                   [transparent]="true"
-                  [image]="item.image"
-                ></fd-avatar>
+                />
               }
               @case ('ListItemWithUser') {
                 <iam-avatar
                   [size]="showByline ? 's' : 'xs'"
                   [user]="item.user"
-                ></iam-avatar>
+                />
               }
               @case ('ListItemWithIcon') {
-                <fd-icon [glyph]="item.icon"></fd-icon>
+                <fd-icon [glyph]="item.icon" />
               }
             }
           </span>
@@ -41,7 +41,7 @@
     }
   </ul>
 } @else {
-  <ul fd-list [byline]="true" fdCompact>
+  <ul fd-list fdCompact [byline]="true">
     <li fd-list-item>
       <div fd-list-content>
         <div fd-list-title [wrap]="true">
@@ -78,10 +78,10 @@
 
 <ng-template #addBtn>
   <button
-    ng-template="addBtn"
     *requiredPolicies="rolesAllowedForAddCallback; operator: 'or'"
     fd-button
     fdCompact
+    ng-template="addBtn"
     [disabled]="actionDisabled"
     [label]="addLabel"
     (click)="addCallback.emit()"

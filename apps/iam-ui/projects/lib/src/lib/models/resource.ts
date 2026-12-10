@@ -15,13 +15,13 @@ export interface RemoveRoleInput {
 
 export interface RoleAssignmentResult {
   success: boolean;
-  errors: String[];
+  errors: string[];
   assignedCount: number;
 }
 
 export interface RoleRemovalResult {
   success: boolean;
-  errors: String[];
+  errors: string[];
   wasAssigned: boolean;
 }
 

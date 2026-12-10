@@ -21,7 +21,6 @@ import { FundamentalNgxPlatformModule } from '@fundamental-ngx/platform';
 
 @Component({
   selector: 'app-status-info-popover',
-  standalone: true,
   imports: [
     PopoverComponent,
     PopoverControlComponent,
@@ -35,9 +34,10 @@ import { FundamentalNgxPlatformModule } from '@fundamental-ngx/platform';
     FundamentalNgxCoreModule,
     FundamentalNgxPlatformModule,
   ],
+  standalone: true,
   templateUrl: './status-info-popover.component.html',
   styleUrl: './status-info-popover.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusInfoPopoverComponent {
   selectedItem: StatusItem | null = null;

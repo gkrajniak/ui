@@ -1,11 +1,11 @@
 import { IamLuigiContextService } from '../services/luigi';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ClaimEntityService {
-  constructor(private luigiContextService: IamLuigiContextService) {}
+  private luigiContextService = inject(IamLuigiContextService);
 
   public async claim(): Promise<void> {
     let iamClaimEntityUrl =

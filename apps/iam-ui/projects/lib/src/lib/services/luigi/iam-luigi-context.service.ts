@@ -1,5 +1,5 @@
 import { ENV, Environment, NodeContext } from '../../models';
-import { Injectable, Injector, Signal } from '@angular/core';
+import { Injectable, Injector, Signal, inject } from '@angular/core';
 import {
   ILuigiContextTypes,
   LuigiContextService,
@@ -18,11 +18,15 @@ export interface IContextMessage {
   providedIn: 'root',
 })
 export class IamLuigiContextService extends LuigiContextService {
+  private injector = inject(Injector);
+
   private luigiContextService: LuigiContextServiceImpl;
   private readonly env: Environment;
 
-  constructor(private injector: Injector) {
+  constructor() {
     super();
+    const injector = this.injector;
+
     this.luigiContextService = injector.get(LuigiContextServiceImpl);
     this.env = injector.get(ENV, {});
   }
@@ -46,7 +50,7 @@ export class IamLuigiContextService extends LuigiContextService {
     return deepmerge(
       this.luigiContextService.getContext(),
       this.env.luigiContextOverwrite,
-    ) as any;
+    ) as NodeContext;
   }
 
   getContextAsync(): Promise<NodeContext> {
