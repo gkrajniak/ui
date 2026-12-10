@@ -1,8 +1,8 @@
 import { LuigiClient } from '../luigi';
-import { Mock } from 'vitest';
 import { RoutingService } from './routing.service';
 import { TestBed } from '@angular/core/testing';
 import { MockProvider } from 'ng-mocks';
+import { Mock } from 'vitest';
 
 describe('RoutingService', () => {
   let routingService: RoutingService;

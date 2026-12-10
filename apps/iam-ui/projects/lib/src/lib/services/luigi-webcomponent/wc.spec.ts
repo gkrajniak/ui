@@ -28,7 +28,10 @@ describe('Luigi WebComponents Utils', () => {
 
     wc.registerLuigiWebComponent(StubComponent, injector, src);
 
-    expect(_registerWebcomponent).toHaveBeenCalledWith(src, expect.any(Function));
+    expect(_registerWebcomponent).toHaveBeenCalledWith(
+      src,
+      expect.any(Function),
+    );
   });
 
   it('registerLuigiWebComponents', () => {
@@ -36,7 +39,10 @@ describe('Luigi WebComponents Utils', () => {
 
     wc.registerLuigiWebComponents({ StubComponent }, injector, src);
 
-    expect(_registerWebcomponent).toHaveBeenCalledWith(src, expect.any(Function));
+    expect(_registerWebcomponent).toHaveBeenCalledWith(
+      src,
+      expect.any(Function),
+    );
   });
 
   it('registerLuigiWebComponents with matching src', () => {
@@ -51,9 +57,9 @@ describe('Luigi WebComponents Utils', () => {
     const src = 'http://localhost:12345/main.js#component1';
 
     const getAttribute = vi.fn().mockReturnValue(src);
-    vi
-      .spyOn(document, 'currentScript', 'get')
-      .mockReturnValue(mock<HTMLOrSVGScriptElement>({ getAttribute }));
+    vi.spyOn(document, 'currentScript', 'get').mockReturnValue(
+      mock<HTMLOrSVGScriptElement>({ getAttribute }),
+    );
 
     const result = wc.getSrc();
 
@@ -63,9 +69,9 @@ describe('Luigi WebComponents Utils', () => {
 
   it('should throw when currentScript has no src', () => {
     const getAttribute = vi.fn().mockReturnValue(null);
-    vi
-      .spyOn(document, 'currentScript', 'get')
-      .mockReturnValue(mock<HTMLOrSVGScriptElement>({ getAttribute }));
+    vi.spyOn(document, 'currentScript', 'get').mockReturnValue(
+      mock<HTMLOrSVGScriptElement>({ getAttribute }),
+    );
 
     expect(() => wc.getSrc()).toThrow(
       'src of currentScript is not defined. Contact the support team.',
@@ -84,12 +90,15 @@ describe('Luigi WebComponents Utils', () => {
     const src = 'http://localhost:12345/main.js#cmp';
 
     const getAttribute = vi.fn().mockReturnValue(src);
-    vi
-      .spyOn(document, 'currentScript', 'get')
-      .mockReturnValue(mock<HTMLOrSVGScriptElement>({ getAttribute }));
+    vi.spyOn(document, 'currentScript', 'get').mockReturnValue(
+      mock<HTMLOrSVGScriptElement>({ getAttribute }),
+    );
 
     wc.registerLuigiWebComponent(StubComponent, injector);
 
-    expect(_registerWebcomponent).toHaveBeenCalledWith(src, expect.any(Function));
+    expect(_registerWebcomponent).toHaveBeenCalledWith(
+      src,
+      expect.any(Function),
+    );
   });
 });

@@ -1,4 +1,3 @@
-import { Mock } from 'vitest';
 import { IamLuigiContextService } from '../luigi';
 import { BaseApolloClientService } from './base-apollo-client.service';
 import { HttpHeaders } from '@angular/common/http';
@@ -8,9 +7,10 @@ import { InMemoryCache } from '@apollo/client/core';
 import { LuigiContextService } from '@luigi-project/client-support-angular';
 import { Apollo, ApolloBase } from 'apollo-angular';
 import { HttpLink } from 'apollo-angular/http';
-import { mock } from 'vitest-mock-extended';
 import { MockProvider } from 'ng-mocks';
 import { firstValueFrom } from 'rxjs';
+import { Mock } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 class TestingApolloClientService extends BaseApolloClientService {
   constructor(injector: Injector) {

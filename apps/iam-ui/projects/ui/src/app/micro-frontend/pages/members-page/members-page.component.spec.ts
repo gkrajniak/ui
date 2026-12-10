@@ -1,4 +1,8 @@
-import { MockedObject } from 'vitest';
+import { ConfirmationMessagesService } from '../../services/confirmation-messages/confirmation-messages.service';
+import {
+  ConfirmationDialogDecision,
+  ConfirmationService,
+} from '../../services/notification/confirmation.service';
 import { MembersPageComponent } from './members-page.component';
 import {
   ERROR_CHANGING_MEMBERS_ROLE,
@@ -7,6 +11,7 @@ import {
   SUCCESS_CHANGING_MEMBERS_ROLE,
 } from './string-variables';
 import { TestBed } from '@angular/core/testing';
+import { CombinedGraphQLErrors } from '@apollo/client';
 import { MultiComboboxSelectionChangeEvent } from '@fundamental-ngx/core';
 import {
   ClaimEntityService,
@@ -20,13 +25,8 @@ import {
   User,
   UserConnection,
 } from '@platform-mesh/iam-lib';
-import {
-  ConfirmationDialogDecision,
-  ConfirmationService,
-} from '../../services/notification/confirmation.service';
-import { ConfirmationMessagesService } from '../../services/confirmation-messages/confirmation-messages.service';
 import { Observable, of, throwError } from 'rxjs';
-import { CombinedGraphQLErrors } from '@apollo/client';
+import { MockedObject } from 'vitest';
 
 const errorObservable = (msg = 'fail') =>
   new Observable<never>((s) => s.error(new Error(msg)));
@@ -126,15 +126,20 @@ describe('MembersPageComponent', () => {
         { provide: RoutingService, useValue: routingService },
       ],
     })
-    .overrideComponent(MembersPageComponent, {
-      set: {
-        providers: [
-          { provide: ConfirmationService, useValue: confirmationService },
-          { provide: ConfirmationMessagesService, useValue: { getAddedMembersMessage: vi.fn().mockReturnValue('added') } },
-        ],
-      },
-    })
-    .compileComponents();
+      .overrideComponent(MembersPageComponent, {
+        set: {
+          providers: [
+            { provide: ConfirmationService, useValue: confirmationService },
+            {
+              provide: ConfirmationMessagesService,
+              useValue: {
+                getAddedMembersMessage: vi.fn().mockReturnValue('added'),
+              },
+            },
+          ],
+        },
+      })
+      .compileComponents();
 
     const fixture = TestBed.createComponent(MembersPageComponent);
     component = fixture.componentInstance;
@@ -197,8 +202,14 @@ describe('MembersPageComponent', () => {
       } as any);
       component.openRemoveMemberDialog(mockMember);
       thenCallback!(ConfirmationDialogDecision.CONFIRMED);
-      expect(memberService.removeRole).toHaveBeenCalledWith('user-123', 'owner');
-      expect(memberService.removeRole).toHaveBeenCalledWith('user-123', 'member');
+      expect(memberService.removeRole).toHaveBeenCalledWith(
+        'user-123',
+        'owner',
+      );
+      expect(memberService.removeRole).toHaveBeenCalledWith(
+        'user-123',
+        'member',
+      );
       expect(notificationService.openSuccessToast).toHaveBeenCalled();
     });
 
@@ -324,7 +335,10 @@ describe('MembersPageComponent', () => {
       } as Member;
       const event = makeEvent([mockRoles[1]]);
       component.saveMember(event, otherMember);
-      expect(memberService.removeRole).toHaveBeenCalledWith('other-user', 'owner');
+      expect(memberService.removeRole).toHaveBeenCalledWith(
+        'other-user',
+        'owner',
+      );
     });
 
     it('calls assignRolesToUser when a role is added', () => {

@@ -64,9 +64,7 @@ import {
 import { BehaviorSubject, Subscription, debounceTime } from 'rxjs';
 
 export type DropDownValue =
-  | { user: User }
-  | { email: string }
-  | { noData: true };
+  { user: User } | { email: string } | { noData: true };
 
 export const MAX_USERS_SHOWN = 5;
 

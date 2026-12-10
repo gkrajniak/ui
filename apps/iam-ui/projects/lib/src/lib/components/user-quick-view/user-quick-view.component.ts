@@ -69,7 +69,10 @@ export class UserQuickViewComponent {
   constructor(private luigiClient: LuigiClient) {}
 
   public getUserAvatarImgUrl(): Promise<string | undefined> {
-    return this.avatarProviderService.getAvatarImageUrl(this.user(), this.ctx()?.context.portalContext.avatarImgUrl);
+    return this.avatarProviderService.getAvatarImageUrl(
+      this.user(),
+      this.ctx()?.context.portalContext.avatarImgUrl,
+    );
   }
 
   public getGithubURL(): string {

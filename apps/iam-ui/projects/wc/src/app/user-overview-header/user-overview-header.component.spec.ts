@@ -1,5 +1,4 @@
 import { UserOverviewHeaderComponent } from './user-overview-header.component';
-import { Mock } from 'vitest';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ILuigiContextTypes } from '@luigi-project/client-support-angular';
@@ -14,6 +13,7 @@ import {
 import { provideNamedApollo } from 'apollo-angular';
 import { MockProvider } from 'ng-mocks';
 import { BehaviorSubject, of } from 'rxjs';
+import { Mock } from 'vitest';
 
 const mockContext = {
   token: 'some-token',

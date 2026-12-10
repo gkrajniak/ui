@@ -8,7 +8,9 @@ describe('imageLoadable', () => {
   beforeEach(() => {
     image = { src: '', onload: () => {}, onerror: () => {} };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (global as any).Image = function () { return image; };
+    (global as any).Image = function () {
+      return image;
+    };
   });
 
   afterEach(() => {

@@ -1,12 +1,12 @@
-import { IamApolloClientService } from './iam-apollo-client.service';
 import { IamLuigiContextService } from '../luigi';
+import { IamApolloClientService } from './iam-apollo-client.service';
 import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Apollo } from 'apollo-angular';
+import { ApolloBase } from 'apollo-angular';
 import { HttpLink } from 'apollo-angular/http';
 import { MockProvider } from 'ng-mocks';
 import { mock } from 'vitest-mock-extended';
-import { ApolloBase } from 'apollo-angular';
 
 describe('IamApolloClientService', () => {
   let injector: Injector;
@@ -54,7 +54,9 @@ describe('IamApolloClientService', () => {
     await Promise.resolve();
 
     let emitted = false;
-    service.apollo().subscribe(() => { emitted = true; });
+    service.apollo().subscribe(() => {
+      emitted = true;
+    });
     expect(emitted).toBe(false);
   });
 });

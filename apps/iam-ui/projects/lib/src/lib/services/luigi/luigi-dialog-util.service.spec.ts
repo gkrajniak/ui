@@ -2,9 +2,9 @@ import { LuigiClient } from './luigi-client.service';
 import { LuigiDialogUtil } from './luigi-dialog-util.service';
 import { TestBed } from '@angular/core/testing';
 import { DialogRef } from '@fundamental-ngx/core/dialog';
-import { mock } from 'vitest-mock-extended';
 import { MockProvider } from 'ng-mocks';
 import { Subject } from 'rxjs';
+import { mock } from 'vitest-mock-extended';
 
 describe('LuigiDialogUtil', () => {
   let luigiDialogUtil: LuigiDialogUtil;

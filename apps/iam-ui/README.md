@@ -12,6 +12,7 @@
 The platform-mesh iam-ui provides the user interface for managing users and roles within the Platform Mesh ecosystem. It offers both a standalone UI and web components for flexible integration. The application is based on [Angular](https://github.com/angular), uses [SAP Fundamental](https://github.com/SAP/fundamental-ngx) for UI components, and [SAP Luigi](https://github.com/SAP/luigi) for micro-frontend orchestration.
 
 ## Features
+
 - User management interface with GraphQL API integration
 - Role and permission management
 - Multi-tenant support
@@ -20,6 +21,7 @@ The platform-mesh iam-ui provides the user interface for managing users and role
 - SAP Fundamental design system
 
 ## Getting Started
+
 - For running and building the iam-ui, see the commands in [AGENTS.md](AGENTS.md).
 - To deploy the iam-ui to kubernetes, please refer to the [helm-charts](https://github.com/platform-mesh/helm-charts) repository.
 

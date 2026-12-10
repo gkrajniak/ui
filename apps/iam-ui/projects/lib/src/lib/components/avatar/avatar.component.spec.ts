@@ -1,5 +1,4 @@
 import { User } from '../../models';
-import { MockedObject } from 'vitest';
 import {
   AvatarProviderService,
   IamLuigiContextService,
@@ -12,6 +11,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AvatarModule } from '@fundamental-ngx/core';
 import { MockModule } from 'ng-mocks';
 import { of } from 'rxjs';
+import { MockedObject } from 'vitest';
 
 describe('AvatarComponent', () => {
   let component: AvatarComponent;

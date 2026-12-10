@@ -22,7 +22,10 @@ describe('AvatarProviderService', () => {
     });
 
     it('should return undefined when userId is missing', async () => {
-      const result = await service.getAvatarImageUrl({} as User, 'https://avatar.url/${userId}');
+      const result = await service.getAvatarImageUrl(
+        {} as User,
+        'https://avatar.url/${userId}',
+      );
       expect(result).toBeUndefined();
     });
 
@@ -32,7 +35,11 @@ describe('AvatarProviderService', () => {
     });
 
     it('should return resolved url when image loads', async () => {
-      let storedImage: { src: string; onload: () => void; onerror: () => void } | null = null;
+      let storedImage: {
+        src: string;
+        onload: () => void;
+        onerror: () => void;
+      } | null = null;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (global as any).Image = function () {
         storedImage = this as any;
@@ -49,7 +56,11 @@ describe('AvatarProviderService', () => {
     });
 
     it('should return undefined when image fails to load', async () => {
-      let storedImage: { src: string; onload: () => void; onerror: () => void } | null = null;
+      let storedImage: {
+        src: string;
+        onload: () => void;
+        onerror: () => void;
+      } | null = null;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (global as any).Image = function () {
         storedImage = this as any;

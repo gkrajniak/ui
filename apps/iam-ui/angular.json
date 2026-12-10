@@ -56,9 +56,7 @@
                 "output": "./assets/theming-base/sap_horizon/fonts/"
               }
             ],
-            "styles": [
-              "projects/ui/src/styles.css"
-            ],
+            "styles": ["projects/ui/src/styles.css"],
             "scripts": [],
             "browser": "projects/ui/src/main.ts",
             "sourceMap": true
@@ -105,9 +103,7 @@
           "options": {
             "tsConfig": "projects/ui/tsconfig.spec.json",
             "buildTarget": "ui:build:development",
-            "setupFiles": [
-              "projects/ui/test-setup.ts"
-            ],
+            "setupFiles": ["projects/ui/test-setup.ts"],
             "runnerConfig": "projects/ui/vitest.config.ts"
           },
           "configurations": {
@@ -144,9 +140,7 @@
             "browser": "projects/wc/src/main.ts",
             "tsConfig": "projects/wc/tsconfig.app.json",
             "inlineStyleLanguage": "sass",
-            "assets": [
-              "projects/wc/src/assets"
-            ],
+            "assets": ["projects/wc/src/assets"],
             "scripts": [],
             "sourceMap": true,
             "outputHashing": "media"
@@ -191,9 +185,7 @@
           "options": {
             "tsConfig": "projects/wc/tsconfig.spec.json",
             "buildTarget": "wc:build:development",
-            "setupFiles": [
-              "projects/wc/test-setup.ts"
-            ],
+            "setupFiles": ["projects/wc/test-setup.ts"],
             "runnerConfig": "projects/wc/vitest.config.ts"
           },
           "configurations": {
@@ -231,9 +223,7 @@
           "options": {
             "tsConfig": "projects/lib/tsconfig.spec.json",
             "buildTarget": "lib:build:development",
-            "setupFiles": [
-              "projects/lib/test-setup.ts"
-            ],
+            "setupFiles": ["projects/lib/test-setup.ts"],
             "runnerConfig": "projects/lib/vitest.config.ts"
           },
           "configurations": {

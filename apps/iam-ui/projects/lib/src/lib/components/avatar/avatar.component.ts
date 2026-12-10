@@ -54,8 +54,10 @@ export class AvatarComponent {
   async setupUserAvatar(): Promise<void> {
     const user = this.user();
     const ctx = this.ctx();
-    const avatarImageUrl =
-      await this.avatarProviderService.getAvatarImageUrl(user, ctx?.context.portalContext.avatarImgUrl);
+    const avatarImageUrl = await this.avatarProviderService.getAvatarImageUrl(
+      user,
+      ctx?.context.portalContext.avatarImgUrl,
+    );
 
     if (avatarImageUrl) {
       this.imageUrl = avatarImageUrl;

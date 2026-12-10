@@ -1,5 +1,4 @@
 import { DashboardListComponent } from './dashboard-list.component';
-import { MockInstance } from 'vitest';
 import { ListItem } from './models/list-item';
 import { SvgConfigType } from './models/svg-config-type';
 import { sapIllusDotAvatarAlternate } from './svg/dot-avatar-alternate';
@@ -14,6 +13,7 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { MockInstance } from 'vitest';
 
 @Directive({ selector: '[requiredPolicies]', standalone: true })
 class RequiredPoliciesDirectiveStub implements OnInit {
@@ -49,7 +49,10 @@ describe('DashboardListComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(DashboardListComponent, {
-        add: { imports: [RequiredPoliciesDirectiveStub], schemas: [NO_ERRORS_SCHEMA] },
+        add: {
+          imports: [RequiredPoliciesDirectiveStub],
+          schemas: [NO_ERRORS_SCHEMA],
+        },
       })
       .compileComponents();
 

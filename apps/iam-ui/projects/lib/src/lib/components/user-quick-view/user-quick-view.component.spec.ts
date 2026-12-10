@@ -1,5 +1,4 @@
 import { User } from '../../models';
-import { MockedObject } from 'vitest';
 import {
   AvatarProviderService,
   IamLuigiContextService,
@@ -8,6 +7,7 @@ import {
 import { UserQuickViewComponent } from './user-quick-view.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { MockedObject } from 'vitest';
 
 describe('UserQuickViewComponent', () => {
   const luigiClient: LuigiClient = {} as LuigiClient;
@@ -100,7 +100,9 @@ describe('UserQuickViewComponent', () => {
   describe('getGithubURL', () => {
     it('should return github url for user', () => {
       fixture.componentRef.setInput('user', { userId: 'testUser' } as User);
-      expect(component.getGithubURL()).toBe('https://github.tools.sap/testUser');
+      expect(component.getGithubURL()).toBe(
+        'https://github.tools.sap/testUser',
+      );
     });
   });
 
@@ -141,7 +143,9 @@ describe('UserQuickViewComponent', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.spyOn(window, 'location', 'get').mockReturnValue({
         ...window.location,
-        set href(value: string) { hrefSetter(value); },
+        set href(value: string) {
+          hrefSetter(value);
+        },
       } as unknown as Location);
       component.emailUser('user@test.com');
       expect(hrefSetter).toHaveBeenCalledWith('mailto:user@test.com');

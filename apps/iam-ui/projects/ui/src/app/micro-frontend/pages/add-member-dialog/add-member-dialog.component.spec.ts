@@ -1,4 +1,3 @@
-import { MockedObject } from 'vitest';
 import {
   AddMemberDialogComponent,
   DropDownValue,
@@ -16,6 +15,7 @@ import {
   UserConnection,
 } from '@platform-mesh/iam-lib';
 import { of, throwError } from 'rxjs';
+import { MockedObject } from 'vitest';
 
 describe('AddMemberDialogComponent', () => {
   let component: AddMemberDialogComponent;

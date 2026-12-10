@@ -1,5 +1,4 @@
 import { MembersSidebarComponent } from './members-sidebar.component';
-import { MockedObject } from 'vitest';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -12,6 +11,7 @@ import {
 } from '@platform-mesh/iam-lib';
 import { MockComponent, MockService } from 'ng-mocks';
 import { EMPTY, of } from 'rxjs';
+import { MockedObject } from 'vitest';
 
 describe('MembersSidebarComponent', () => {
   let component: MembersSidebarComponent;
