@@ -121,18 +121,35 @@ else
 fi
 
 path=""
+kind=""
 for folder in libs apps; do
   if git cat-file -e "${sha}:${folder}/${package}/package.json" 2>/dev/null; then
     path="${folder}/${package}"
+    kind="npm"
+    break
+  fi
+  if git cat-file -e "${sha}:${folder}/${package}/Dockerfile" 2>/dev/null; then
+    path="${folder}/${package}"
+    kind="image"
     break
   fi
 done
-[[ -n "$path" ]] || fail "There is no package ${package} in libs/ or apps/ at ${sha}."
+[[ -n "$path" ]] || fail "There is no package or image ${package} in libs/ or apps/ at ${sha}."
 
-manifest="$(git show "${sha}:${path}/package.json")"
-[[ "$(jq -r '.private // false' <<<"$manifest")" != "true" ]] || fail "${package} is private, so there is nothing to publish to npm."
-npm_name="$(jq -r '.name // empty' <<<"$manifest")"
-[[ -n "$npm_name" ]] || fail "${path}/package.json has no name."
+npm_name=""
+image=""
+image_tag=""
+if [[ "$kind" == "npm" ]]; then
+  manifest="$(git show "${sha}:${path}/package.json")"
+  [[ "$(jq -r '.private // false' <<<"$manifest")" != "true" ]] || fail "${package} is private, so there is nothing to publish to npm."
+  npm_name="$(jq -r '.name // empty' <<<"$manifest")"
+  [[ -n "$npm_name" ]] || fail "${path}/package.json has no name."
+  artifact="$npm_name"
+else
+  image="ghcr.io/platform-mesh/${package}"
+  image_tag="v${version}"
+  artifact="$image"
+fi
 
 branch=""
 reasons=()
@@ -204,7 +221,10 @@ fi
 {
   echo "package=${package}"
   echo "path=${path}"
+  echo "kind=${kind}"
   echo "npmName=${npm_name}"
+  echo "image=${image}"
+  echo "imageTag=${image_tag}"
   echo "version=${version}"
   echo "tag=${tag}"
   echo "prerelease=${prerelease}"
@@ -217,14 +237,18 @@ fi
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
-    echo "### Release ${npm_name} ${version}"
+    echo "### Release ${artifact} ${version}"
     echo ""
     echo "| | |"
     echo "|---|---|"
     echo "| Tag | \`${tag}\` |"
     echo "| Version from | ${version_source} |"
     echo "| Branch | \`${branch}\` |"
-    echo "| npm dist-tag | \`${dist_tag}\` |"
+    if [[ "$kind" == "npm" ]]; then
+      echo "| npm dist-tag | \`${dist_tag}\` |"
+    else
+      echo "| Image | \`${image}:${image_tag}\` |"
+    fi
     echo "| Pre-release | ${prerelease} |"
     echo "| Previous tag | \`${previous_tag:-none}\` |"
   } >>"$GITHUB_STEP_SUMMARY"

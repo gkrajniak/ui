@@ -11,6 +11,7 @@ on:
         type: choice
         required: true
         options:
+          - portal
           - portal-server-lib
           - portal-ui-lib
       bump:
@@ -46,7 +47,10 @@ jobs:
     outputs:
       package: ${{ steps.resolve.outputs.package }}
       path: ${{ steps.resolve.outputs.path }}
+      kind: ${{ steps.resolve.outputs.kind }}
       npmName: ${{ steps.resolve.outputs.npmName }}
+      image: ${{ steps.resolve.outputs.image }}
+      imageTag: ${{ steps.resolve.outputs.imageTag }}
       version: ${{ steps.resolve.outputs.version }}
       tag: ${{ steps.resolve.outputs.tag }}
       prerelease: ${{ steps.resolve.outputs.prerelease }}
@@ -104,7 +108,7 @@ jobs:
   build:
     name: Build ${{ needs.version.outputs.package }}
     needs: version
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && needs.version.outputs.kind == 'npm'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     env:
@@ -171,9 +175,137 @@ jobs:
           DIST_TAG: ${{ needs.version.outputs.distTag }}
         run: npm publish "${RUNNER_TEMP}"/package/*.tgz --provenance --access public --tag "$DIST_TAG"
 
+  test-image:
+    name: Test ${{ needs.version.outputs.package }}
+    needs: version
+    if: github.event_name == 'push' && needs.version.outputs.kind == 'image'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      PACKAGES: ./${{ needs.version.outputs.path }}/**
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-pnpm
+
+      - name: Build dependencies
+        run: pnpm --filter "{${PACKAGES}}^..." run --if-present build
+
+      - name: Lint
+        run: pnpm --filter "${PACKAGES}" run --if-present lint
+
+      - name: Test
+        run: pnpm --filter "${PACKAGES}" run --if-present test
+
+  image:
+    name: Build and push ${{ needs.version.outputs.image }}
+    needs: [version, test-image]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write # Needed to push the image to GHCR
+      id-token: write # Needed for keyless cosign signing
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ${{ needs.version.outputs.path }}/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.version.outputs.image }}:${{ needs.version.outputs.imageTag }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+
+      - name: Sign the image
+        env:
+          IMAGE: ${{ needs.version.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+  sbom:
+    name: Generate SBOM
+    needs: [version, image]
+    uses: platform-mesh/.github/.github/workflows/job-sbom.yml@e5f02b89a6d83dd8a78d9268165987c2cf99d001 # zizmor: ignore[stale-action-refs]
+    permissions:
+      contents: read # Needed to read repository contents
+      packages: read # Needed to pull the image to generate the SBOM
+    with:
+      imageReference: ${{ needs.version.outputs.image }}:${{ needs.version.outputs.imageTag }}
+
+  image-ocm:
+    name: Publish OCM component
+    needs: [version, image, sbom]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read # Needed to read repository contents
+      packages: write # Needed to push the OCM component to GHCR
+      id-token: write # Needed for keyless OCM component signing
+    steps:
+      - uses: platform-mesh/.github/.github/actions/image-ocm@e5f02b89a6d83dd8a78d9268165987c2cf99d001 # zizmor: ignore[stale-action-refs]
+        with:
+          imageReference: ${{ needs.version.outputs.image }}:${{ needs.version.outputs.imageTag }}
+          appVersion: ${{ needs.version.outputs.imageTag }}
+          repoName: ui
+          componentName: github.com/platform-mesh/images/${{ needs.version.outputs.package }}
+          commit: ${{ needs.version.outputs.sha }}
+
+  scan-sbom:
+    name: Scan SBOM
+    needs: [version, image-ocm]
+    uses: platform-mesh/.github/.github/workflows/job-trivy-sbom.yml@e5f02b89a6d83dd8a78d9268165987c2cf99d001 # zizmor: ignore[stale-action-refs]
+    permissions:
+      contents: read # Needed to read repository contents
+      packages: read # Needed to pull the image referenced by the SBOM
+      security-events: write # Needed to upload Trivy results to code scanning
+    with:
+      componentName: github.com/platform-mesh/images/${{ needs.version.outputs.package }}
+      componentVersion: ${{ needs.version.outputs.imageTag }}
+
+  update-chart:
+    name: Pin the image in the Platform Mesh chart
+    needs: [version, image-ocm]
+    if: needs.version.outputs.latest == 'true'
+    uses: platform-mesh/.github/.github/workflows/job-chart-version-update.yml@e5f02b89a6d83dd8a78d9268165987c2cf99d001 # zizmor: ignore[stale-action-refs]
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    with:
+      chart: ${{ needs.version.outputs.package }}
+      appVersion: ${{ needs.version.outputs.imageTag }}
+      targetRepository: platform-mesh/platform-mesh
+
   github-release:
     name: Create GitHub release
-    needs: [version, publish]
+    needs: [version, publish, image-ocm]
+    if: >-
+      github.event_name == 'push' && !cancelled() && !failure() &&
+      (needs.publish.result == 'success' || needs.image-ocm.result == 'success')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
