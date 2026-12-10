@@ -1,10 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as wc from './wc';
 import { Component, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { mock } from 'vitest-mock-extended';
 
-@Component({ standalone: true, template: '' })
+@Component({ selector: 'iam-stub', standalone: true, template: '' })
 class StubComponent {}
 
 describe('Luigi WebComponents Utils', () => {

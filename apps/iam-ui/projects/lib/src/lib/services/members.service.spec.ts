@@ -1,3 +1,4 @@
+import { NodeContext } from '../models';
 import {
   ASSIGN_ROLES_TO_USERS,
   KNOWN_USERS,
@@ -183,7 +184,7 @@ describe('MemberService', () => {
   });
 
   it('getResourceContext() should build correct context object', () => {
-    const ctx: any = {
+    const ctx = {
       resourceDefinition: {
         group: 'core.platform-mesh.io',
         kind: 'Account',
@@ -192,9 +193,9 @@ describe('MemberService', () => {
       entityName: 'abc',
       namespaceId: 'ns1',
       kcpPath: 'root:abc',
-    };
+    } as unknown as NodeContext;
 
-    const result = (service as any).getResourceContext(ctx);
+    const result = service['getResourceContext'](ctx);
 
     expect(result).toEqual({
       group: 'core.platform-mesh.io',

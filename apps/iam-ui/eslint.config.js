@@ -24,6 +24,12 @@ export default defineConfig(
     },
   },
   {
+    files: ['**/*.spec.ts'],
+    rules: {
+      '@angular-eslint/directive-selector': 'off',
+    },
+  },
+  {
     files: ['**/*.html'],
     rules: {
       // TODO enable for accessibility

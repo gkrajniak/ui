@@ -6,6 +6,7 @@ import {
 } from '../../services';
 import { UserQuickViewComponent } from './user-quick-view.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PopoverBodyComponent } from '@fundamental-ngx/core';
 import { of } from 'rxjs';
 import { MockedObject } from 'vitest';
 
@@ -140,7 +141,7 @@ describe('UserQuickViewComponent', () => {
   describe('emailUser', () => {
     it('should set location href to mailto', () => {
       const hrefSetter = vi.fn();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       vi.spyOn(window, 'location', 'get').mockReturnValue({
         ...window.location,
         set href(value: string) {
@@ -156,7 +157,9 @@ describe('UserQuickViewComponent', () => {
     it('should focus first tabbable element when opened', () => {
       vi.useFakeTimers();
       const focusFn = vi.fn();
-      const popoverBody = { _focusFirstTabbableElement: focusFn } as any;
+      const popoverBody = {
+        _focusFirstTabbableElement: focusFn,
+      } as unknown as PopoverBodyComponent;
       vi.spyOn(component, 'popover').mockReturnValue(popoverBody);
 
       component.isOpenChange(true);
@@ -169,7 +172,9 @@ describe('UserQuickViewComponent', () => {
     it('should do nothing when closed', () => {
       vi.useFakeTimers();
       const focusFn = vi.fn();
-      const popoverBody = { _focusFirstTabbableElement: focusFn } as any;
+      const popoverBody = {
+        _focusFirstTabbableElement: focusFn,
+      } as unknown as PopoverBodyComponent;
       vi.spyOn(component, 'popover').mockReturnValue(popoverBody);
 
       component.isOpenChange(false);

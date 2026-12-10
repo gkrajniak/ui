@@ -1,8 +1,7 @@
 import { IamLuigiContextService } from '../luigi';
 import { IamApolloClientService } from './iam-apollo-client.service';
 import { TestBed } from '@angular/core/testing';
-import { Apollo } from 'apollo-angular';
-import { ApolloBase } from 'apollo-angular';
+import { Apollo, ApolloBase } from 'apollo-angular';
 import { HttpLink } from 'apollo-angular/http';
 import { MockProvider } from 'ng-mocks';
 import { mock } from 'vitest-mock-extended';
@@ -35,7 +34,7 @@ describe('IamApolloClientService', () => {
       portalContext: { iamServiceApiUrl },
     });
 
-    const service = TestBed.inject(IamApolloClientService);
+    TestBed.inject(IamApolloClientService);
     await Promise.resolve();
 
     expect(TestBed.inject(Apollo).createNamed).toHaveBeenCalledWith(

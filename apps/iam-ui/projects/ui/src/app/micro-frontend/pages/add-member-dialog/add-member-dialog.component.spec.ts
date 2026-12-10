@@ -54,12 +54,12 @@ describe('AddMemberDialogComponent', () => {
       roles: vi.fn().mockReturnValue(of(mockRoles)),
       knownUsers: vi.fn().mockReturnValue(of(mockUserConnection)),
       assignRolesToUser: vi.fn().mockReturnValue(of({})),
-    } as any;
+    } as unknown as MockedObject<MemberService>;
 
     notificationService = {
       openErrorStrip: vi.fn(),
       openSuccessToast: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<NotificationService>;
 
     const linkManager = {
       goBack: vi.fn(),
@@ -67,11 +67,11 @@ describe('AddMemberDialogComponent', () => {
 
     luigiClient = {
       linkManager: vi.fn().mockReturnValue(linkManager),
-    } as any;
+    } as unknown as MockedObject<LuigiClient>;
 
     cdr = {
       detectChanges: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<ChangeDetectorRef>;
 
     TestBed.configureTestingModule({
       providers: [
@@ -412,7 +412,7 @@ describe('AddMemberDialogComponent', () => {
     });
 
     it('should reject null', () => {
-      expect(component.isEmail(null as any)).toBe(false);
+      expect(component.isEmail(null as unknown as string)).toBe(false);
     });
 
     it('should reject email from non-allowed domain', () => {
@@ -463,13 +463,13 @@ describe('AddMemberDialogComponent', () => {
     });
 
     it('should return empty string when user is null', () => {
-      const result = component.displayFunc(null as any);
+      const result = component.displayFunc(null as unknown as User);
 
       expect(result).toBe('');
     });
 
     it('should return empty string when user is undefined', () => {
-      const result = component.displayFunc(undefined as any);
+      const result = component.displayFunc(undefined as unknown as User);
 
       expect(result).toBe('');
     });

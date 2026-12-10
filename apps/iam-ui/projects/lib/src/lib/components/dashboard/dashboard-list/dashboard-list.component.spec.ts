@@ -10,6 +10,7 @@ import {
   OnInit,
   TemplateRef,
   ViewContainerRef,
+  inject,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -17,10 +18,8 @@ import { MockInstance } from 'vitest';
 
 @Directive({ selector: '[requiredPolicies]', standalone: true })
 class RequiredPoliciesDirectiveStub implements OnInit {
-  constructor(
-    private template: TemplateRef<unknown>,
-    private viewContainer: ViewContainerRef,
-  ) {}
+  private template = inject<TemplateRef<unknown>>(TemplateRef);
+  private viewContainer = inject(ViewContainerRef);
 
   ngOnInit(): void {
     this.viewContainer.createEmbeddedView(this.template);
@@ -36,7 +35,7 @@ describe('DashboardListComponent', () => {
   beforeAll(() => {
     consoleErrorSpy = vi
       .spyOn(console, 'error')
-      .mockImplementation(() => undefined as any);
+      .mockImplementation(() => undefined);
   });
 
   afterAll(() => {

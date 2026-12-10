@@ -10,8 +10,7 @@ import {
   LuigiContextServiceImpl,
 } from '@luigi-project/client-support-angular';
 import { MockProvider } from 'ng-mocks';
-import { ReplaySubject } from 'rxjs';
-import { firstValueFrom } from 'rxjs';
+import { ReplaySubject, firstValueFrom } from 'rxjs';
 import { mock } from 'vitest-mock-extended';
 
 describe('DxpLuigiContextService', () => {

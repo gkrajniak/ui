@@ -11,7 +11,6 @@ import {
 } from '@platform-mesh/iam-lib';
 import { MockComponent, MockService } from 'ng-mocks';
 import { EMPTY, of } from 'rxjs';
-import { MockedObject } from 'vitest';
 
 describe('MembersSidebarComponent', () => {
   let component: MembersSidebarComponent;
@@ -19,7 +18,6 @@ describe('MembersSidebarComponent', () => {
   let memberService: MemberService;
   let cdr: ChangeDetectorRef;
   let luigiClient: LuigiClient;
-  let mockAvatarProviderService: MockedObject<AvatarProviderService>;
 
   beforeEach(async () => {
     luigiContextService = MockService(IamLuigiContextService, {
@@ -29,7 +27,7 @@ describe('MembersSidebarComponent', () => {
     memberService = MockService(MemberService, {
       users: vi.fn().mockReturnValue(of([])),
       user: vi.fn().mockReturnValue(of([])),
-    } as any);
+    } as Partial<MemberService>);
 
     cdr = MockService(ChangeDetectorRef, {
       detectChanges: vi.fn(),
@@ -64,10 +62,8 @@ describe('MembersSidebarComponent', () => {
 
     const fixture = TestBed.createComponent(MembersSidebarComponent);
     component = fixture.componentInstance;
-    component.LuigiClient = luigiClient as any;
-    mockAvatarProviderService = TestBed.inject(
-      AvatarProviderService,
-    ) as MockedObject<AvatarProviderService>;
+    component.LuigiClient =
+      luigiClient as unknown as MembersSidebarComponent['LuigiClient'];
   });
 
   it('should get members on init', () => {

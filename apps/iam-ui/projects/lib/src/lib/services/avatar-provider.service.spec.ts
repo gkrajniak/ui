@@ -1,5 +1,4 @@
 import { User } from '../models';
-import { imageLoadable } from '../utils/image-loadable';
 import { AvatarProviderService } from './avatar-provider.service';
 import { TestBed } from '@angular/core/testing';
 
@@ -13,6 +12,7 @@ describe('AvatarProviderService', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('getAvatarImageUrl', () => {
@@ -35,43 +35,31 @@ describe('AvatarProviderService', () => {
     });
 
     it('should return resolved url when image loads', async () => {
-      let storedImage: {
-        src: string;
-        onload: () => void;
-        onerror: () => void;
-      } | null = null;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (global as any).Image = function () {
-        storedImage = this as any;
-        return storedImage;
-      };
+      const image = { src: '', onload: vi.fn(), onerror: vi.fn() };
+      vi.stubGlobal('Image', function () {
+        return image;
+      });
 
       const promise = service.getAvatarImageUrl(
         { userId: 'u1' } as User,
         'https://avatar.url/${userId}',
       );
-      storedImage!.onload();
+      image.onload();
       const result = await promise;
       expect(result).toBe('https://avatar.url/u1');
     });
 
     it('should return undefined when image fails to load', async () => {
-      let storedImage: {
-        src: string;
-        onload: () => void;
-        onerror: () => void;
-      } | null = null;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (global as any).Image = function () {
-        storedImage = this as any;
-        return storedImage;
-      };
+      const image = { src: '', onload: vi.fn(), onerror: vi.fn() };
+      vi.stubGlobal('Image', function () {
+        return image;
+      });
 
       const promise = service.getAvatarImageUrl(
         { userId: 'u1' } as User,
         'https://avatar.url/${userId}',
       );
-      storedImage!.onerror();
+      image.onerror();
       const result = await promise;
       expect(result).toBeUndefined();
     });

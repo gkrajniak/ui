@@ -29,7 +29,9 @@ import { Observable, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 
 const errorObservable = (msg = 'fail') =>
-  new Observable<never>((s) => s.error(new Error(msg)));
+  new Observable<never>((s) => {
+    s.error(new Error(msg));
+  });
 
 describe('MembersPageComponent', () => {
   let component: MembersPageComponent;
@@ -78,12 +80,12 @@ describe('MembersPageComponent', () => {
       users: vi.fn().mockReturnValue(of(mockUserConnection)),
       removeRole: vi.fn().mockReturnValue(of({})),
       assignRolesToUser: vi.fn().mockReturnValue(of({})),
-    } as any;
+    } as unknown as MockedObject<MemberService>;
 
     notificationService = {
       openErrorStrip: vi.fn(),
       openSuccessToast: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<NotificationService>;
 
     confirmationService = {
       showRemoveMemberDialog: vi
@@ -92,7 +94,7 @@ describe('MembersPageComponent', () => {
       showLeaveScopeDialog: vi
         .fn()
         .mockResolvedValue(ConfirmationDialogDecision.CONFIRMED),
-    } as any;
+    } as unknown as MockedObject<ConfirmationService>;
 
     luigiClient = {
       linkManager: vi.fn().mockReturnValue({
@@ -101,19 +103,19 @@ describe('MembersPageComponent', () => {
         }),
       }),
       clearFrameCache: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<LuigiClient>;
 
     luigiContextService = {
       getContextAsync: vi.fn().mockResolvedValue(mockContext),
-    } as any;
+    } as unknown as MockedObject<IamLuigiContextService>;
 
     claimEntityService = {
       claim: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<ClaimEntityService>;
 
     routingService = {
       openLink: vi.fn(),
-    } as any;
+    } as unknown as MockedObject<RoutingService>;
 
     await TestBed.configureTestingModule({
       imports: [MembersPageComponent],
@@ -179,7 +181,10 @@ describe('MembersPageComponent', () => {
     });
 
     it('returns false when userId does not match', () => {
-      const other = { user: { userId: 'other' }, roles: [] } as any;
+      const other = {
+        user: { userId: 'other' },
+        roles: [],
+      } as unknown as Member;
       expect(component.isCurrentUser(other)).toBe(false);
     });
   });
@@ -193,13 +198,14 @@ describe('MembersPageComponent', () => {
 
   describe('openRemoveMemberDialog', () => {
     it('calls removeRole for each role and refreshes on confirm', () => {
-      let thenCallback: Function | undefined;
+      let thenCallback:
+        ((decision: ConfirmationDialogDecision) => void) | undefined;
       confirmationService.showRemoveMemberDialog.mockReturnValue({
-        then: (cb: Function) => {
+        then: (cb: (decision: ConfirmationDialogDecision) => void) => {
           thenCallback = cb;
           return { catch: vi.fn() };
         },
-      } as any);
+      } as unknown as Promise<ConfirmationDialogDecision>);
       component.openRemoveMemberDialog(mockMember);
       thenCallback!(ConfirmationDialogDecision.CONFIRMED);
       expect(memberService.removeRole).toHaveBeenCalledWith(
@@ -214,28 +220,30 @@ describe('MembersPageComponent', () => {
     });
 
     it('does nothing when dismissed', () => {
-      let thenCallback: Function | undefined;
+      let thenCallback:
+        ((decision: ConfirmationDialogDecision) => void) | undefined;
       confirmationService.showRemoveMemberDialog.mockReturnValue({
-        then: (cb: Function) => {
+        then: (cb: (decision: ConfirmationDialogDecision) => void) => {
           thenCallback = cb;
           return { catch: vi.fn() };
         },
-      } as any);
+      } as unknown as Promise<ConfirmationDialogDecision>);
       component.openRemoveMemberDialog(mockMember);
       thenCallback!(ConfirmationDialogDecision.DISMISSED);
       expect(memberService.removeRole).not.toHaveBeenCalled();
     });
 
     it('shows error when removeRole fails', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       memberService.removeRole.mockReturnValue(errorObservable());
-      let thenCallback: Function | undefined;
+      let thenCallback:
+        ((decision: ConfirmationDialogDecision) => void) | undefined;
       confirmationService.showRemoveMemberDialog.mockReturnValue({
-        then: (cb: Function) => {
+        then: (cb: (decision: ConfirmationDialogDecision) => void) => {
           thenCallback = cb;
           return { catch: vi.fn() };
         },
-      } as any);
+      } as unknown as Promise<ConfirmationDialogDecision>);
       component.openRemoveMemberDialog(mockMember);
       thenCallback!(ConfirmationDialogDecision.CONFIRMED);
       expect(notificationService.openErrorStrip).toHaveBeenCalled();
@@ -244,26 +252,28 @@ describe('MembersPageComponent', () => {
 
   describe('openLeaveDialog', () => {
     it('calls removeRole for each role on confirm', () => {
-      let thenCallback: Function | undefined;
+      let thenCallback:
+        ((decision: ConfirmationDialogDecision) => void) | undefined;
       confirmationService.showLeaveScopeDialog.mockReturnValue({
-        then: (cb: Function) => {
+        then: (cb: (decision: ConfirmationDialogDecision) => void) => {
           thenCallback = cb;
           return { catch: vi.fn() };
         },
-      } as any);
+      } as unknown as Promise<ConfirmationDialogDecision>);
       component.openLeaveDialog();
       thenCallback!(ConfirmationDialogDecision.CONFIRMED);
       expect(memberService.removeRole).toHaveBeenCalledTimes(2);
     });
 
     it('does nothing when dismissed', () => {
-      let thenCallback: Function | undefined;
+      let thenCallback:
+        ((decision: ConfirmationDialogDecision) => void) | undefined;
       confirmationService.showLeaveScopeDialog.mockReturnValue({
-        then: (cb: Function) => {
+        then: (cb: (decision: ConfirmationDialogDecision) => void) => {
           thenCallback = cb;
           return { catch: vi.fn() };
         },
-      } as any);
+      } as unknown as Promise<ConfirmationDialogDecision>);
       component.openLeaveDialog();
       thenCallback!(ConfirmationDialogDecision.DISMISSED);
       expect(memberService.removeRole).not.toHaveBeenCalled();
@@ -274,11 +284,14 @@ describe('MembersPageComponent', () => {
     const makeEvent = (selectedItems: Role[]) =>
       ({
         selectedItems,
-        source: { selectedItems, setValue: vi.fn() } as any,
+        source: {
+          selectedItems,
+          setValue: vi.fn(),
+        } as unknown as MultiComboboxSelectionChangeEvent['source'],
       }) as MultiComboboxSelectionChangeEvent;
 
     beforeEach(() => {
-      (component as any).lockView = false;
+      component['lockView'] = false;
     });
 
     it('does nothing when selection is unchanged', () => {
@@ -366,7 +379,7 @@ describe('MembersPageComponent', () => {
     });
 
     it('shows error toast when assignRolesToUser fails', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       memberService.assignRolesToUser.mockReturnValue(errorObservable());
       const singleRoleMember: Member = {
         user: mockUser,
@@ -388,7 +401,9 @@ describe('MembersPageComponent', () => {
 
     it('does not throw when members is undefined', () => {
       memberService.users.mockReturnValue(of(undefined));
-      expect(() => component.readMembers()).not.toThrow();
+      expect(() => {
+        component.readMembers();
+      }).not.toThrow();
     });
 
     it('sets isUnauthorized to true and isLoading to false when users() errors with an unauthorized CombinedGraphQLErrors', () => {

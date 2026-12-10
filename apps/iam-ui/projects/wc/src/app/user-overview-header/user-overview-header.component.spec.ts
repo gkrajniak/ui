@@ -163,7 +163,9 @@ describe('UserOverviewHeaderComponent', () => {
 
   describe('When mailing the user', () => {
     it('should attempt to navigate to mailto link', () => {
-      expect(() => component.emailUser('john.doe@sap.com')).not.toThrow();
+      expect(() => {
+        component.emailUser('john.doe@sap.com');
+      }).not.toThrow();
     });
   });
 

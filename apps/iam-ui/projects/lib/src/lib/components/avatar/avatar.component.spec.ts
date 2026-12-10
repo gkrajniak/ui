@@ -126,7 +126,7 @@ describe('AvatarComponent', () => {
       undefined,
     ],
   ])(
-    'when %, sets avatar mode as %s',
+    'when %s, sets avatar mode as %s',
     async (
       testDesc: string,
       expectedAvatarMode: AvatarMode,

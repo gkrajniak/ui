@@ -17,7 +17,7 @@ class TestingApolloClientService extends BaseApolloClientService {
     super(injector, apolloClientName);
   }
 
-  protected getApiUrl(_luigiContext: any): string {
+  protected getApiUrl(): string {
     return url;
   }
 }
