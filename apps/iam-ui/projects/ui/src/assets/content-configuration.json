@@ -1,0 +1,67 @@
+{
+  "name": "iam-ui",
+  "luigiConfigFragment": {
+    "data": {
+      "viewGroup": {
+        "preloadSuffix": "/#/preload",
+        "requiredIFramePermissions": {
+          "allow": ["clipboard-read", "clipboard-write"]
+        }
+      },
+      "nodes": [
+        {
+          "entityType": "project",
+          "pathSegment": "members",
+          "label": "{{members}}",
+          "icon": "company-view",
+          "hideFromNav": false,
+          "urlSuffix": "/#/:projectId/members",
+          "order": 3
+        },
+        {
+          "entityType": "project",
+          "pathSegment": "add-members",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/#/:projectId/add-members"
+        },
+        {
+          "entityType": "team",
+          "pathSegment": "members",
+          "label": "{{members}}",
+          "icon": "company-view",
+          "hideFromNav": false,
+          "urlSuffix": "/#/:teamId/members",
+          "order": 3
+        },
+        {
+          "entityType": "team",
+          "pathSegment": "add-members",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/#/:teamId/add-members"
+        }
+      ],
+      "texts": [
+        {
+          "locale": "",
+          "textDictionary": {
+            "members": "Members"
+          }
+        },
+        {
+          "locale": "en",
+          "textDictionary": {
+            "members": "Members"
+          }
+        },
+        {
+          "locale": "de",
+          "textDictionary": {
+            "members": "Mitglieder"
+          }
+        }
+      ]
+    }
+  }
+}

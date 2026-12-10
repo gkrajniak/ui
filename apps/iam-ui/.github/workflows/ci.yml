@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: platform-mesh/.github/.github/workflows/job-node-test.yml@15b291d550257bc590a89917bfbbe0e30bf08895 # zizmor: ignore[stale-action-refs]
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+
+  docker-build:
+    uses: platform-mesh/.github/.github/workflows/job-docker-build.yml@15b291d550257bc590a89917bfbbe0e30bf08895 # zizmor: ignore[stale-action-refs]
+    with:
+      imageTagName: ghcr.io/platform-mesh/iam-ui
+
+  quality-gate:
+    if: always()
+    permissions: {}
+    needs: [test, docker-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Check results
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          DOCKER_BUILD_RESULT: ${{ needs.docker-build.result }}
+        run: |
+          if [[ "${TEST_RESULT}" != "success" ]]; then
+            echo "test failed"
+            exit 1
+          fi
+          if [[ "${DOCKER_BUILD_RESULT}" != "success" ]]; then
+            echo "docker-build failed"
+            exit 1
+          fi
