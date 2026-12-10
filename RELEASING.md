@@ -7,6 +7,9 @@
 | `@platform-mesh/portal-ui-lib`                            | `libs/portal-ui-lib`     | npm package                                                                   | consumers outside this repository                 |
 | `@platform-mesh/portal-server-lib`                        | `libs/portal-server-lib` | npm package                                                                   | consumers outside this repository                 |
 | `portal` (`apps/portal/frontend` + `apps/portal/backend`) | `apps/portal`            | image `ghcr.io/platform-mesh/portal`, signed, with SBOMs and an OCM component | the Platform Mesh release, via the `portal` chart |
+| `iam-ui`                                                  | `apps/iam-ui`            | image `ghcr.io/platform-mesh/iam-ui`, signed, with SBOMs and an OCM component | the Platform Mesh release, via the `iam-ui` chart |
+
+A folder in `libs/` or `apps/` with a `Dockerfile` is released as an image, any other package as an npm package.
 
 Inside the repository the portal uses both libraries from the workspace (`workspace:*`), so a portal release contains the library code of the same commit, released on npm or not.
 
@@ -33,15 +36,15 @@ For a library:
 1. **Publish:** pack it with the version of the tag and publish it to npm with provenance, as `latest` for a final release from `main`, as `next` for a release candidate.
 1. **GitHub release:** with release notes from the commits under the library's folder since the previous release.
 
-For the portal:
+For an app (`portal`, `iam-ui`):
 
-1. **Test:** lint and test `apps/portal/frontend` and `apps/portal/backend` with the libraries they use.
-1. **Image:** build `apps/portal/Dockerfile` from the repository root for `linux/amd64` and `linux/arm64`, push `ghcr.io/platform-mesh/portal:v<version>` and sign it with cosign.
-1. **SBOM, OCM and scan:** generate the CycloneDX and SPDX SBOMs, publish the signed OCM component `github.com/platform-mesh/images/portal` at `v<version>`, and scan the SBOM with Trivy.
-1. **Chart:** for a final release from `main`, start `update-chart-parameters.yaml` in `platform-mesh/platform-mesh`. It opens an auto-merging pull request that sets `appVersion: v<version>` in `charts/portal/Chart.yaml`, so the next Platform Mesh release ships the new image.
-1. **GitHub release:** with release notes from the commits under `apps/portal` since the previous release.
+1. **Test:** lint and test the packages in the app's folder (`apps/portal/frontend` and `apps/portal/backend`, or `apps/iam-ui`) with the libraries they use.
+1. **Image:** build `apps/<app>/Dockerfile` from the repository root for `linux/amd64` and `linux/arm64`, push `ghcr.io/platform-mesh/<app>:v<version>` and sign it with cosign.
+1. **SBOM, OCM and scan:** generate the CycloneDX and SPDX SBOMs, publish the signed OCM component `github.com/platform-mesh/images/<app>` at `v<version>`, and scan the SBOM with Trivy.
+1. **Chart:** for a final release from `main`, start `update-chart-parameters.yaml` in `platform-mesh/platform-mesh`. It opens an auto-merging pull request that sets `appVersion: v<version>` in `charts/<app>/Chart.yaml`, so the next Platform Mesh release ships the new image.
+1. **GitHub release:** with release notes from the commits under `apps/<app>` since the previous release.
 
-A Platform Mesh release itself (`vYY.MM.P` in `platform-mesh/platform-mesh`) builds nothing from this repository: it takes the portal image and OCM component at the `appVersion` of the chart. See [Releasing Platform Mesh](https://github.com/platform-mesh/platform-mesh/blob/main/docs/release/process.md).
+A Platform Mesh release itself (`vYY.MM.P` in `platform-mesh/platform-mesh`) builds nothing from this repository: it takes the app images and OCM components at the `appVersion` of their charts. See [Releasing Platform Mesh](https://github.com/platform-mesh/platform-mesh/blob/main/docs/release/process.md).
 
 ## When a release fails
 
@@ -54,5 +57,5 @@ The workflow relies on settings outside the repository, for every package it rel
 
 - **Tags:** the publisher GitHub App (ID `1415820`, key in the `PM_PUBLISHER_PRIVATE_KEY` secret) bypasses the `component release tags` and `tags - deny all` rulesets, so the workflow can push `<package>/v<version>` tags.
 - **npm:** each library has a trusted publisher for `platform-mesh/ui`, workflow `release.yml`, environment `npmjs:<npm name>`.
-- **GHCR:** the image and OCM packages of an app (`portal`, `component-descriptors/github.com/platform-mesh/images/portal`) give `platform-mesh/ui` write access under **Manage Actions access**.
+- **GHCR:** the image and OCM packages of an app (`<app>` and `component-descriptors/github.com/platform-mesh/images/<app>`, for `portal` and `iam-ui`) give `platform-mesh/ui` write access under **Manage Actions access**.
 - **Chart:** the publisher GitHub App can start workflows in `platform-mesh/platform-mesh`, and the app's chart lists `platform-mesh/ui` in `sources`.
