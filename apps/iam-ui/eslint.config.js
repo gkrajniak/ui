@@ -1,10 +1,10 @@
-// @ts-check
-import openMfpAngularConfig from '@openmfp/eslint-config-typescript/angular.js';
-import tsPlugin from 'typescript-eslint';
+import { angularConfig } from '../../eslint.config.js';
+import { defineConfig } from 'eslint/config';
 
-export default tsPlugin.config(
+export default defineConfig(
+  angularConfig,
   {
-    ignores: ['dist-lib'],
+    ignores: ['dist-lib/', 'dist-ui/', 'dist-wc/'],
   },
   {
     languageOptions: {
@@ -12,13 +12,6 @@ export default tsPlugin.config(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
-    },
-  },
-  ...openMfpAngularConfig,
-  {
-    files: ['**/*.spec.ts'],
-    rules: {
-      'jest/no-deprecated-functions': 'off',
     },
   },
   {

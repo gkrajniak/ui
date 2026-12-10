@@ -1,13 +1,10 @@
-import { defineConfig } from 'vitest/config';
+import { angularTestConfig } from '../../../../vitest.shared.ts';
+import { mergeConfig } from 'vitest/config';
 
-export default defineConfig({
+export default mergeConfig(angularTestConfig, {
   test: {
-    globals: true,
-    environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
     coverage: {
-      provider: 'v8',
-      reporter: ['text', 'lcov'],
       exclude: [
         '**/*.html',
         '**/test-setup.ts',

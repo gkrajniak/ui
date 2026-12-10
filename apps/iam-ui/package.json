@@ -1,33 +1,20 @@
 {
-  "name": "iam-ui",
+  "name": "@platform-mesh/iam-ui",
   "version": "1.1.304",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "preinstall": "npx only-allow npm",
     "ng": "ng",
+    "build": "pnpm run build:lib && pnpm run build:ui && pnpm run build:wc",
     "build:lib": "ng build lib",
     "build:lib:watch": "ng build lib --watch",
-    "start:ui": "ng serve ui --serve-path=/ui/iam/ui/",
-    "start:ui:watch": "concurrently 'npm:build:lib:watch' 'npm:start:ui'",
-    "start:wc": "ng serve wc --port 4002 --headers Access-Control-Allow-Origin=*",
     "build:ui": "ng build ui --deploy-url=/ui/iam/ui/",
     "build:wc": "ng build wc --deploy-url=/ui/iam/wc/",
-    "build": "npm run build:lib && npm run build:ui && npm run build:wc",
-    "lint": "npm run build:lib && ng lint",
-    "lint:fix": "npm run build:lib && ng lint --fix",
-    "lint:ui": "npm run build:lib && ng lint lib && ng lint ui",
-    "lint:wc": "npm run build:lib && ng lint lib && ng lint wc",
+    "start:ui": "ng serve ui --serve-path=/ui/iam/ui/",
+    "start:ui:watch": "concurrently 'pnpm:build:lib:watch' 'pnpm:start:ui'",
+    "start:wc": "ng serve wc --port 4002 --headers 'Access-Control-Allow-Origin=*'",
     "test": "ng test lib --configuration=coverage && ng test ui --configuration=coverage && ng test wc --configuration=coverage",
-    "test:cov": "ng test lib --configuration=coverage && ng test ui --configuration=coverage && ng test wc --configuration=coverage",
-    "e2e:ci": "echo 'There are no e2e tests'",
-    "e2e:wc:ci": "echo 'There are no e2e tests'",
-    "e2e:ui:ci": "echo 'There are no e2e tests'",
-    "postinstall": "husky install .husky",
-    "format": "prettier --write --list-different .",
-    "check-format": "prettier --check .",
-    "pipeline": "npm run check-format && npm run lint"
-  },
-  "engines": {
-    "node": ">=24.22.1"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@angular/animations": "22.2.6",
@@ -68,33 +55,12 @@
     "@angular/cli": "22.2.7",
     "@angular/compiler-cli": "22.2.6",
     "@luigi-project/testing-utilities": "2.29.0",
-    "@openmfp/config-prettier": "0.9.5",
-    "@openmfp/eslint-config-typescript": "0.7.17",
-    "@trivago/prettier-plugin-sort-imports": "6.0.3",
     "@types/node": "24.19.2",
     "@vitest/coverage-v8": "5.1.2",
-    "angular-eslint": "22.8.0",
     "concurrently": "10.0.7",
-    "eslint": "10.15.0",
-    "eslint-config-prettier": "10.1.8",
-    "husky": "9.1.7",
     "jsdom": "31.0.1",
-    "lint-staged": "17.6.0",
     "ng-mocks": "14.18.7",
     "ng-packagr": "22.2.6",
-    "prettier": "3.10.1",
-    "ts-node": "10.9.2",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
-    "vitest": "5.1.2",
     "vitest-mock-extended": "6.0.1"
-  },
-  "lint-staged": {
-    "*.{ts,css,md,html,json,scss}": "prettier --list-different",
-    "*.ts": "eslint --cache"
-  },
-  "overrides": {
-    "esbuild": "0.28.2",
-    "shell-quote": "1.12.0"
   }
 }

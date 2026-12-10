@@ -2,8 +2,10 @@
 > This Repository is under development and not ready for productive use. It is in an alpha stage. That means APIs and concepts may change on short notice including breaking changes or complete removal of apis.
 
 # Platform Mesh - iam-ui
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/iam-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/iam-ui)
-![Build Status](https://github.com/platform-mesh/iam-ui/actions/workflows/ci.yml/badge.svg)
+
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/platform-mesh/ui/badge)](https://scorecard.dev/viewer/?uri=github.com/platform-mesh/ui)
+![Build Status](https://github.com/platform-mesh/ui/actions/workflows/ci.yml/badge.svg)
+[![REUSE status](https://api.reuse.software/badge/github.com/platform-mesh/ui)](https://api.reuse.software/info/github.com/platform-mesh/ui)
 
 ## Description
 
@@ -18,21 +20,22 @@ The platform-mesh iam-ui provides the user interface for managing users and role
 - SAP Fundamental design system
 
 ## Getting Started
-- For running and building the iam-ui, please refer to the [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository.
+- For running and building the iam-ui, see the commands in [AGENTS.md](AGENTS.md).
 - To deploy the iam-ui to kubernetes, please refer to the [helm-charts](https://github.com/platform-mesh/helm-charts) repository.
-
-## Releasing
-
-The release is performed automatically through a GitHub Actions Workflow.
-All the released versions will be available through access to GitHub.
 
 ## Requirements
 
-The iam-ui requires an installation of Node.js and npm. Checkout the [package.json](package.json) for the required Node.js version and dependencies.
+The iam-ui is the package `@platform-mesh/iam-ui` of the `platform-mesh/ui` pnpm workspace and needs Node.js and pnpm.
+The `packageManager` field of the root [package.json](../../package.json) sets the pnpm version.
+
+```bash
+pnpm install
+pnpm --filter @platform-mesh/iam-ui build
+```
 
 ## Contributing
 
-Please refer to the [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository for instructions on how to contribute to Platform Mesh.
+Please refer to the [CONTRIBUTING.md](../../CONTRIBUTING.md) file of the workspace for instructions on how to contribute to Platform Mesh.
 
 ## Code of Conduct
 

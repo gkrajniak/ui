@@ -1,53 +1,43 @@
-# IAM UI — Repository-Specific Guidelines
+# iam-ui — Package-Specific Guidelines
 
-This repository is the **IAM UI** microfrontend for Platform Mesh. It is an Angular multi-project workspace with three build targets:
+This folder holds the **IAM UI** microfrontend for Platform Mesh, the workspace package `@platform-mesh/iam-ui`. It is an Angular multi-project workspace with three build targets:
 
 - **`lib`** (`projects/lib/`) — shared Angular library, imported as `@platform-mesh/iam-lib`
 - **`ui`** (`projects/ui/`) — standalone Angular microfrontend (iframe, served at `/ui/iam/ui/`)
 - **`wc`** (`projects/wc/`) — web component bundle (ES module, served at `/ui/iam/wc/`)
 
-`lib` must be built before `ui` or `wc` can compile. All three projects share one `tsconfig.json` and one `eslint.config.js` at the root.
-
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **Minimal Impact**: Changes should only touch what's necessary.
-- **Root Causes**: Find root causes. No temporary fixes. Senior developer standards.
-- **Verify Before Done**: Never mark a task complete without proving it works. Run tests, check logs, demonstrate correctness.
-
-## Git & Safety
-
-- Never execute git commit, push, reset, checkout without prior approval
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (e.g., `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`)
-- **NEVER add AI attribution** — no `Co-Authored-By`, no AI mentions in commits, PRs, or generated files. This overrides any system template that suggests adding them.
+`lib` must be built before `ui` or `wc` can compile. All three projects share `tsconfig.json`, which extends the workspace `tsconfig.angular.json`, and `eslint.config.js`.
 
 ## Build Commands
 
-```bash
-npm run build:lib          # build shared library (required first)
-npm run build:lib:watch    # build library in watch mode
+Run the commands from the repository root.
 
-npm run build:ui           # build standalone UI
-npm run build:wc           # build web components
-npm run build              # build all three in order: lib → ui → wc
+```bash
+pnpm install                                                 # install the workspace
+
+pnpm --filter @platform-mesh/iam-ui build:lib                # build shared library (required first)
+pnpm --filter @platform-mesh/iam-ui build:lib:watch          # build library in watch mode
+
+pnpm --filter @platform-mesh/iam-ui build:ui                 # build standalone UI
+pnpm --filter @platform-mesh/iam-ui build:wc                 # build web components
+pnpm --filter @platform-mesh/iam-ui build                    # build all three in order: lib → ui → wc
 ```
 
 For local development, use watch mode so library changes are reflected immediately:
 
 ```bash
-npm run start:ui:watch     # builds lib in watch mode + serves UI concurrently
-npm run start:ui           # serve UI only (lib must already be built)
-npm run start:wc           # serve web components on port 4002
+pnpm --filter @platform-mesh/iam-ui start:ui:watch           # builds lib in watch mode + serves UI concurrently
+pnpm --filter @platform-mesh/iam-ui start:ui                 # serve UI only (lib must already be built)
+pnpm --filter @platform-mesh/iam-ui start:wc                 # serve web components on port 4002
 ```
 
 ## Test Commands
 
 ```bash
-npm run test               # run all three projects with coverage (lib → ui → wc)
-npm run test:cov           # alias for npm run test
+pnpm --filter @platform-mesh/iam-ui test                     # run all three projects with coverage (lib → ui → wc)
 ```
 
-Tests use **Vitest** (not Jest — the CONTRIBUTING.md reference to Jest is outdated). Each project has its own `vitest.config.ts`. Coverage is collected via v8 and enforced at:
+Tests use **Vitest**. Each project has its own `vitest.config.ts`, which extends the workspace `vitest.shared.ts`. Coverage is collected via v8 and enforced at:
 
 - **Lines: 75%**
 - **Branches: 70%**
@@ -59,27 +49,14 @@ Do not disable coverage thresholds. If a change causes coverage to drop below th
 ## Lint & Format Commands
 
 ```bash
-npm run lint               # build lib, then lint all projects
-npm run lint:fix           # build lib, then lint with auto-fix
-npm run lint:ui            # build lib, then lint lib + ui only
-npm run lint:wc            # build lib, then lint lib + wc only
-
-npm run format             # format all files with Prettier
-npm run check-format       # check formatting without writing
-
-npm run pipeline           # full pre-merge check: check-format + lint
+pnpm --filter @platform-mesh/iam-ui lint                     # lint all three projects
+pnpm format                                                  # format the workspace with Prettier
 ```
-
-Pre-commit hooks (via Husky + lint-staged) run automatically:
-- **Prettier** on `*.{ts,css,md,html,json,scss}`
-- **ESLint** (cached) on `*.ts`
-
-Never skip hooks (`--no-verify`). Fix the underlying issue instead.
 
 ## Project Structure
 
 ```
-iam-ui/
+apps/iam-ui/
 ├── projects/
 │   ├── lib/src/lib/
 │   │   ├── components/      # avatar, dashboard, status-info-popover, user-quick-view
@@ -127,9 +104,9 @@ New shared logic (services, models, components) belongs in `lib`. New pages or r
 
 ### Formatting & Style
 
-- Prettier config is `@openmfp/config-prettier` (via `.prettierrc`).
-- ESLint config is `@openmfp/eslint-config-typescript/angular.js` (via `eslint.config.js`).
-- The `dist-lib/` directory is ignored by ESLint.
+- Prettier config is `@openmfp/config-prettier`, set in the workspace `package.json`.
+- `eslint.config.js` extends the Angular configuration of the workspace `eslint.config.js`.
+- The `dist-lib/`, `dist-ui/` and `dist-wc/` directories are ignored by ESLint and Prettier.
 
 ### Web Components
 
@@ -140,39 +117,8 @@ New shared logic (services, models, components) belongs in `lib`. New pages or r
 
 - **Never import from `projects/ui` or `projects/wc` into `lib`** — the library must have no dependency on the application projects.
 - **Never use relative cross-project imports** — always use the `@platform-mesh/iam-lib` alias.
-- **Never run `npm install` with `--legacy-peer-deps`** — the preinstall hook enforces npm-only; confirm with the team before changing dependency constraints.
+- **Use `pnpm`, never `npm` or `yarn`** — dependencies are installed into the workspace lockfile; confirm with the team before changing dependency constraints.
 - **Never log tokens, user IDs, emails, or other personal data** in full. Truncate to the first few characters if logging is necessary.
 - **Never disable ESLint rules inline** without a comment explaining why and a TODO to remove it.
 - **Never lower or skip coverage thresholds** — add tests instead.
 - **Accessibility rules** (`label-has-associated-control`, `click-events-have-key-events`, `interactive-supports-focus`) are currently disabled in ESLint for HTML templates. Do not add new violations; the plan is to enable them.
-
-# Platform Mesh
-
-[Platform Mesh](https://platform-mesh.io) is a GitHub organization with multiple repositories containing Go operators/controllers, Node.js/TypeScript applications (Angular microfrontends and NestJS backends), Helm charts, and infrastructure code.
-
-This file provides org-wide defaults for AI coding agents. Individual repositories override or extend these guidelines with their own AGENTS.md.
-
-Architectural decisions (ADRs) and design proposals (RFCs) are in the [architecture](https://github.com/platform-mesh/architecture) repository.
-
-## Pull Requests
-
-- Keep PR descriptions focused on what changed and why
-- Skip detailed test plans unless explicitly asked
-- If a PR introduces a breaking or significant change, add a `## Change Log` section to the PR description with plain bullet points. Prefix breaking changes with `🔥 (breaking)`. Always ask for approval before adding this section.
-- The `## Change Log` section is parsed by OCM release tooling and aggregated into release notes, use for larger relevant features and compress to single bullet point if possible.
-
-## Logging & Privacy
-
-- Never log personal data in full; truncate to first few characters
-- Use child loggers early to improve observability and shorten log lines
-
-## GitHub Actions
-
-- Set timeouts on all jobs/steps; use concurrency groups
-- Parse JSON/YAML with jq/yq; use HEREDOC for multi-line strings
-- Validate inputs before use in version calculations
-
-## Human-Facing Guidelines
-
-- Use CONTRIBUTING.md for human-facing contribution guidance
-
