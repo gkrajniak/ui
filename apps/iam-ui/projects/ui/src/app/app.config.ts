@@ -1,7 +1,11 @@
 import { routes } from './app.routes';
 import { initializeMatomo } from './initialize-matomo';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { ApplicationConfig, provideAppInitializer } from '@angular/core';
+import {
+  ApplicationConfig,
+  provideAppInitializer,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, withHashLocation } from '@angular/router';
 import {
@@ -13,6 +17,7 @@ import { provideNamedApollo } from 'apollo-angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideZonelessChangeDetection(),
     provideNamedApollo(() => ({})),
     provideRouter(routes, withHashLocation()),
     provideContentDensity({

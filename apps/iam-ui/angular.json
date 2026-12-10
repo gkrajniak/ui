@@ -27,8 +27,7 @@
             "index": "projects/ui/src/index.html",
             "polyfills": [
               "projects/ui/src/polyfills.ts",
-              "@angular/localize/init",
-              "zone.js"
+              "@angular/localize/init"
             ],
             "tsConfig": "projects/ui/tsconfig.app.json",
             "inlineStyleLanguage": "sass",

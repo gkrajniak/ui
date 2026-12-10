@@ -1,7 +1,5 @@
 import crypto from 'crypto';
 import { TextDecoder, TextEncoder } from 'util';
-import 'zone.js';
-import 'zone.js/testing';
 
 Object.defineProperty(globalThis, 'crypto', {
   value: crypto.webcrypto,
