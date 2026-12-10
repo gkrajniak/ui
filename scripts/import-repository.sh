@@ -69,7 +69,7 @@ awk '$1 in kept { if ($5 != kept[$1]) print $4 " (" kept_tag[$1] " points at ano
   "$work/sorted-versions" >"$work/replaced-tags"
 
 git -C "$clone" for-each-ref --format='delete %(refname)' refs/tags | git -C "$clone" update-ref --stdin
-awk '{ print "create refs/tags/v" $1 " " $3 }' "$work/chosen" | git -C "$clone" update-ref --stdin
+awk '{ print "create refs/tags/v" $1 " " $5 }' "$work/chosen" | git -C "$clone" update-ref --stdin
 
 printf 'regex:(?<![\\w/.&-])#([0-9]+)\\b==>%s#\\1\n' "$repository" >"$work/messages"
 
