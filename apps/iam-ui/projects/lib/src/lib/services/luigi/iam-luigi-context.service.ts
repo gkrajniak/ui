@@ -1,3 +1,4 @@
+import { ENV, Environment, NodeContext } from '../../models';
 import { Injectable, Injector, Signal } from '@angular/core';
 import {
   ILuigiContextTypes,
@@ -7,7 +8,6 @@ import {
 import deepmerge from 'deepmerge';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ENV, Environment, NodeContext } from '../../models';
 
 export interface IContextMessage {
   contextType: ILuigiContextTypes;
@@ -64,7 +64,7 @@ export class IamLuigiContextService extends LuigiContextService {
       );
   }
 
-  contextSignal(): Signal<IContextMessage | undefined> {
+  get contextSignal(): Signal<IContextMessage | undefined> {
     throw new Error('Method not implemented.');
   }
 

@@ -1,5 +1,5 @@
 import { initializeWC } from './initialize-wc';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   ErrorHandler,
@@ -16,7 +16,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZonelessChangeDetection(),
     provideNamedApollo(() => ({})),
-    provideHttpClient(),
+    provideHttpClient(withXhr()),
     {
       provide: ErrorHandler,
       useValue: createErrorHandler({

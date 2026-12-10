@@ -4,7 +4,13 @@ import { SvgConfigType } from './models/svg-config-type';
 import { sapIllusDotAvatarAlternate } from './svg/dot-avatar-alternate';
 import { sapIllusDotNoApplicationsAlternate } from './svg/dot-no-applications-alternate';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+} from '@angular/core';
 import {
   AvatarComponent,
   ButtonComponent,
@@ -48,6 +54,7 @@ import { PopoverModule } from '@fundamental-ngx/core/popover';
   ],
   templateUrl: './dashboard-list.component.html',
   styleUrl: './dashboard-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DashboardListComponent {
   /**

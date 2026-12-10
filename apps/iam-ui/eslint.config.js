@@ -16,6 +16,12 @@ export default tsPlugin.config(
   },
   ...openMfpAngularConfig,
   {
+    files: ['**/*.spec.ts'],
+    rules: {
+      'jest/no-deprecated-functions': 'off',
+    },
+  },
+  {
     files: ['**/*.html'],
     rules: {
       // TODO enable for accessibility

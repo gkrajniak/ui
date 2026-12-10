@@ -3,7 +3,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "paths": {
       "@platform-mesh/iam-lib": ["./projects/lib/src/public-api.ts"]
     },

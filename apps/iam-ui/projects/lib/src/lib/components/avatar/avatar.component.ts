@@ -4,6 +4,7 @@ import { UserQuickViewComponent } from '../user-quick-view';
 import { AvatarMode } from './avatar.model';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   effect,
@@ -20,6 +21,7 @@ import { AvatarComponent as AvatarComponent_1 } from '@fundamental-ngx/core/avat
   styleUrls: ['./avatar.component.scss'],
   standalone: true,
   imports: [UserQuickViewComponent, NgTemplateOutlet, AvatarComponent_1],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AvatarComponent {
   private avatarProviderService = inject(AvatarProviderService);

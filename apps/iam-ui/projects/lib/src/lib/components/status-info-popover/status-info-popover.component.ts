@@ -1,5 +1,5 @@
 import { StatusInfo, StatusItem } from '../../models';
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FundamentalNgxCoreModule } from '@fundamental-ngx/core';
 import {
   BarComponent,
@@ -37,6 +37,7 @@ import { FundamentalNgxPlatformModule } from '@fundamental-ngx/platform';
   ],
   templateUrl: './status-info-popover.component.html',
   styleUrl: './status-info-popover.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StatusInfoPopoverComponent {
   selectedItem: StatusItem | null = null;
