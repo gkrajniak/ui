@@ -30,7 +30,7 @@ The shared ESLint, Prettier, TypeScript and Vitest configuration, and how CI pic
 
 ## Releasing
 
-The libraries are released to npm and the portal as an image, each on its own version, with the `release` workflow in the Actions tab. See [Releasing](RELEASING.md).
+The libraries are released to npm and the portal and iam-ui as images, each on its own version, with the `release` workflow in the Actions tab. See [Releasing](RELEASING.md).
 
 | Library                            | Latest release                                                                                                                          |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

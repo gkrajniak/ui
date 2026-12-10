@@ -123,14 +123,14 @@ fi
 path=""
 kind=""
 for folder in libs apps; do
-  if git cat-file -e "${sha}:${folder}/${package}/package.json" 2>/dev/null; then
-    path="${folder}/${package}"
-    kind="npm"
-    break
-  fi
   if git cat-file -e "${sha}:${folder}/${package}/Dockerfile" 2>/dev/null; then
     path="${folder}/${package}"
     kind="image"
+    break
+  fi
+  if git cat-file -e "${sha}:${folder}/${package}/package.json" 2>/dev/null; then
+    path="${folder}/${package}"
+    kind="npm"
     break
   fi
 done
