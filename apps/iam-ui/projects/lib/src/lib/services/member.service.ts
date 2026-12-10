@@ -1,0 +1,210 @@
+import {
+  NodeContext,
+  PageInput,
+  ResourceContext,
+  Role,
+  RoleAssignmentResult,
+  RoleRemovalResult,
+  SortByInput,
+  User,
+  UserConnection,
+  UserRoleChange,
+} from '../models';
+import { InviteInput } from '../models/invites';
+import {
+  ASSIGN_ROLES_TO_USERS,
+  KNOWN_USERS,
+  ME,
+  REMOVE_ROLE,
+  ROLES,
+  USER,
+  USERS,
+} from '../queries/iam-queries';
+import { IamApolloClientService } from './apollo';
+import { IamLuigiContextService } from './luigi';
+import { Injectable, inject } from '@angular/core';
+import { Observable, combineLatest, first, mergeMap } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class MemberService {
+  private apolloClientService = inject(IamApolloClientService);
+  private luigiContextService = inject(IamLuigiContextService);
+
+  users(
+    cfg: {
+      roleFilters?: string[];
+      sortBy?: SortByInput;
+      page?: PageInput;
+    } = {},
+  ): Observable<UserConnection | undefined> {
+    return combineLatest([
+      this.apolloClientService.apollo(),
+      this.luigiContextService.contextObservable(),
+    ]).pipe(
+      mergeMap(([apollo, ctx]) =>
+        apollo.query<{ users: UserConnection }>({
+          query: USERS,
+          variables: {
+            context: this.getResourceContext(ctx.context),
+            roleFilters: cfg.roleFilters,
+            sortBy: cfg.sortBy,
+            page: cfg.page,
+          },
+          fetchPolicy: 'no-cache',
+        }),
+      ),
+      map((apolloResponse) => {
+        return apolloResponse?.data?.users;
+      }),
+    );
+  }
+
+  knownUsers(
+    cfg: {
+      roleFilters?: string[];
+      sortBy?: SortByInput;
+      page?: PageInput;
+    } = {},
+  ): Observable<UserConnection | undefined> {
+    return this.apolloClientService.apollo().pipe(
+      mergeMap((apollo) =>
+        apollo.query<{ knownUsers: UserConnection }>({
+          query: KNOWN_USERS,
+          variables: {
+            sortBy: cfg.sortBy,
+            page: cfg.page,
+          },
+          fetchPolicy: 'no-cache',
+        }),
+      ),
+      map((apolloResponse) => {
+        return apolloResponse?.data?.knownUsers;
+      }),
+    );
+  }
+
+  user(userId: string): Observable<User | undefined> {
+    return this.apolloClientService.apollo().pipe(
+      mergeMap((apollo) =>
+        apollo.query<{ user: User }>({
+          query: USER,
+          variables: {
+            userId,
+          },
+          fetchPolicy: 'no-cache',
+        }),
+      ),
+      map((apolloResponse) => {
+        return apolloResponse?.data?.user;
+      }),
+    );
+  }
+
+  me(): Observable<User | undefined> {
+    return this.apolloClientService.apollo().pipe(
+      mergeMap((apollo) =>
+        apollo.query<{ me: User }>({
+          query: ME,
+          fetchPolicy: 'no-cache',
+        }),
+      ),
+      map((apolloResponse) => {
+        return apolloResponse?.data?.me;
+      }),
+    );
+  }
+
+  roles(): Observable<Role[] | undefined> {
+    return combineLatest([
+      this.apolloClientService.apollo(),
+      this.luigiContextService.contextObservable(),
+    ]).pipe(
+      mergeMap(([apollo, ctx]) => {
+        return apollo.query<{ roles: Role[] }>({
+          query: ROLES,
+          variables: {
+            context: this.getResourceContext(ctx.context),
+          },
+          fetchPolicy: 'no-cache',
+        });
+      }),
+      map((apolloResponse) => {
+        return apolloResponse?.data?.roles;
+      }),
+    );
+  }
+
+  assignRolesToUser(users: {
+    changes?: UserRoleChange[];
+    invites?: InviteInput[];
+  }): Observable<RoleAssignmentResult | undefined> {
+    const { changes, invites } = users;
+    return combineLatest([
+      this.apolloClientService.apollo(),
+      this.luigiContextService.contextObservable(),
+    ]).pipe(
+      first(),
+      mergeMap(([apollo, ctx]) => {
+        return apollo.mutate<{ assignRolesToUsers: RoleAssignmentResult }>({
+          mutation: ASSIGN_ROLES_TO_USERS,
+          variables: {
+            context: this.getResourceContext(ctx.context),
+            changes,
+            invites,
+          },
+        });
+      }),
+      map((response) => {
+        return response.data?.assignRolesToUsers;
+      }),
+    );
+  }
+
+  removeRole(
+    userId: string,
+    role: string,
+  ): Observable<RoleRemovalResult | undefined> {
+    return combineLatest([
+      this.apolloClientService.apollo(),
+      this.luigiContextService.contextObservable(),
+    ]).pipe(
+      first(),
+      mergeMap(([apollo, ctx]) => {
+        return apollo
+          .mutate<{ removeRole: RoleRemovalResult }>({
+            mutation: REMOVE_ROLE,
+            variables: {
+              context: this.getResourceContext(ctx.context),
+              input: { userId, role },
+            },
+          })
+          .pipe(map((response) => response.data?.removeRole));
+      }),
+    );
+  }
+
+  private getResourceContext(context: NodeContext): ResourceContext {
+    const accountPath =
+      context.resourceDefinition.kind === 'Account'
+        ? context.kcpPath.split(':').slice(0, -1).join(':')
+        : context.kcpPath;
+
+    const namespace =
+      context.resourceDefinition.scope === 'Namespaced'
+        ? context.namespaceId
+        : undefined;
+
+    return {
+      group: context.resourceDefinition.group,
+      kind: context.resourceDefinition.kind,
+      resource: {
+        name: context.entityName,
+        namespace,
+      },
+      accountPath,
+    };
+  }
+}

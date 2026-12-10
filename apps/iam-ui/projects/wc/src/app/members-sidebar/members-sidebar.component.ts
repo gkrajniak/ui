@@ -1,0 +1,120 @@
+import { AsyncPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  inject,
+} from '@angular/core';
+import {
+  AvatarGroupComponent,
+  AvatarGroupItemDirective,
+} from '@fundamental-ngx/core';
+import { AvatarComponent } from '@fundamental-ngx/core/avatar';
+import { LinkComponent } from '@fundamental-ngx/core/link';
+import {
+  QuickViewComponent,
+  QuickViewGroupComponent,
+  QuickViewGroupItemComponent,
+  QuickViewGroupItemContentComponent,
+  QuickViewGroupItemLabelComponent,
+  QuickViewGroupTitleComponent,
+  QuickViewSubheaderComponent,
+  QuickViewSubheaderTitleComponent,
+} from '@fundamental-ngx/core/quick-view';
+import { LuigiClient } from '@luigi-project/client/luigi-element';
+import {
+  AvatarProviderService,
+  DashboardSidebarItemComponent,
+  AvatarComponent as IAMAvatarComponent,
+  IamLuigiContextService,
+  MemberService,
+  NodeContext,
+  RolesTechnicalName,
+  User,
+  UserConnection,
+} from '@platform-mesh/iam-lib';
+import { map } from 'rxjs';
+
+@Component({
+  selector: 'app-members-sidebar-component',
+  imports: [
+    AvatarGroupComponent,
+    AvatarGroupItemDirective,
+    AvatarComponent,
+    QuickViewComponent,
+    QuickViewSubheaderComponent,
+    IAMAvatarComponent,
+    QuickViewSubheaderTitleComponent,
+    QuickViewGroupComponent,
+    QuickViewGroupTitleComponent,
+    QuickViewGroupItemComponent,
+    QuickViewGroupItemLabelComponent,
+    QuickViewGroupItemContentComponent,
+    LinkComponent,
+    DashboardSidebarItemComponent,
+    AsyncPipe,
+  ],
+  templateUrl: './members-sidebar.component.html',
+  styleUrl: './members-sidebar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.ShadowDom,
+})
+export class MembersSidebarComponent implements OnInit {
+  private iamLuigiContextService = inject(IamLuigiContextService);
+  private memberService = inject(MemberService);
+  private cdr = inject(ChangeDetectorRef);
+
+  private avatarProviderService = inject(AvatarProviderService);
+  rolesAllowedForEdit = [RolesTechnicalName.OWNER];
+  members: User[] = [];
+  loading = true;
+  ctx?: NodeContext;
+
+  @Input()
+  LuigiClient!: LuigiClient;
+
+  @Input()
+  set context(context: NodeContext) {
+    this.ctx = context;
+    this.iamLuigiContextService.setContext(context);
+  }
+
+  ngOnInit(): void {
+    this.getUsersOfEntity();
+  }
+
+  navigateToUser(userId: string): void {
+    this.LuigiClient.linkManager().navigate(`/users/${userId}/overview`);
+  }
+
+  navigateToMembers(): void {
+    this.LuigiClient.linkManager().fromClosestContext().navigate('members');
+  }
+
+  getUsersOfEntity(): void {
+    this.memberService
+      .users({
+        page: { page: 1, limit: -1 },
+      })
+      .pipe(
+        map((grantedUsers: UserConnection | undefined) =>
+          grantedUsers?.users.map((u) => u.user),
+        ),
+      )
+      .subscribe((users: User[] | undefined) => {
+        this.members = users || [];
+        this.loading = false;
+        this.cdr.detectChanges();
+      });
+  }
+
+  public getUserAvatarImgUrl(user: User): Promise<string | undefined> {
+    return this.avatarProviderService.getAvatarImageUrl(
+      user,
+      this.ctx?.portalContext.avatarImgUrl,
+    );
+  }
+}

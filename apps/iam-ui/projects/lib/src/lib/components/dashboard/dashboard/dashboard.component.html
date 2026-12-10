@@ -1,0 +1,188 @@
+<div class="dashboard">
+  @if (sidebarEnabled) {
+    <fd-flexible-column-layout
+      [layout]="layout"
+      [smBreakPoint]="1"
+      (layoutChange)="layoutChange($event)"
+    >
+      <ng-template #startColumn>
+        <ng-container *ngTemplateOutlet="dynamicPage" />
+      </ng-template>
+      <ng-template #midColumn>
+        <app-dashboard-sidebar
+          [title]="sidebarTitle"
+          (closeSidebar)="closeSidebar()"
+        />
+      </ng-template>
+    </fd-flexible-column-layout>
+  } @else {
+    <ng-container *ngTemplateOutlet="dynamicPage" />
+  }
+
+  <ng-template #dynamicPage>
+    <fd-dynamic-page>
+      <fd-dynamic-page-header
+        data-testid="app-page-header-title-text"
+        [class.header-hidden]="!header"
+        [subtitle]="header ? header.subtitle : ''"
+        [title]="header ? header.title : ''"
+      >
+        <!-- Ideally, the header would be extracted to an own component, but it's not possible.
+          A feature request for this has been opened at https://github.com/SAP/fundamental-ngx/issues/11948 -->
+        @if (header && header.keyInfo) {
+          <fd-dynamic-page-title-content>
+            <fd-info-label
+              data-testid="app-page-header-key-info"
+              [color]="header.keyInfo.color"
+              [label]="header.keyInfo.text"
+              [title]="header.keyInfo.text"
+            />
+          </fd-dynamic-page-title-content>
+        }
+
+        @if (header?.statusInfo) {
+          <fd-dynamic-page-title-content>
+            <app-status-info-popover
+              [statusInfo]="header.statusInfo || { items: [] }"
+              (click)="$event.stopPropagation()"
+            />
+          </fd-dynamic-page-title-content>
+        }
+
+        @if (header) {
+          <fd-dynamic-page-global-actions>
+            <fd-toolbar fdType="transparent" [clearBorder]="true">
+              <ng-container
+                *requiredPolicies="manageRequiredPolicies; operator: 'or'"
+              >
+                @if (
+                  showStandardEditButton(showEditButton, secondaryButtonText)
+                ) {
+                  <button
+                    data-testid="app-page-header-edit-button"
+                    fd-button
+                    fdCompact
+                    fdType="emphasized"
+                    label="Edit"
+                    title="Edit"
+                    (click)="editClicked.emit()"
+                  ></button>
+                }
+
+                @if (
+                  showEditWithSecondaryButton(
+                    showEditButton,
+                    secondaryButtonText
+                  )
+                ) {
+                  <fd-split-button
+                    data-testid="app-page-header-edit-with-secondary-button"
+                    fdCompact
+                    fdType="emphasized"
+                    [mainAction]="{
+                      mainActionTitle: 'Edit',
+                      keepMainAction: true,
+                    }"
+                    (primaryButtonClicked)="editClicked.emit()"
+                  >
+                    <fd-menu>
+                      <li fd-menu-item (click)="secondaryButtonClicked.emit()">
+                        <div
+                          data-testid="app-page-header-secondary-button"
+                          fd-menu-interactive
+                        >
+                          <span fd-menu-title>{{ secondaryButtonText }}</span>
+                        </div>
+                      </li>
+                    </fd-menu>
+                  </fd-split-button>
+                }
+
+                @if (showAutomateButton) {
+                  <button
+                    data-testid="app-page-header-automate-button"
+                    fd-button
+                    fdCompact
+                    fdType="emphasized"
+                    label="Automate"
+                    title="Automate"
+                    (click)="automateClicked.emit()"
+                  ></button>
+                }
+
+                <button
+                  data-testid="app-page-header-delete-button"
+                  fd-button
+                  fdCompact
+                  fdType="emphasized"
+                  label="Delete"
+                  [disabled]="!showDeleteButton"
+                  [title]="
+                    showDeleteButton ? deletionToolTip : noDeletionToolTip
+                  "
+                  (click)="deleteClicked.emit()"
+                ></button>
+
+                @for (customButton of customButtons; track customButton.label) {
+                  @if (customButton.show | async) {
+                    <button
+                      fd-button
+                      fdCompact
+                      [attr.data-testid]="customButton.testId"
+                      [fdType]="customButton.type"
+                      [label]="customButton.label"
+                      [title]="customButton.label"
+                      (click)="customButton.callback.emit()"
+                    ></button>
+                  }
+                }
+              </ng-container>
+
+              @if (!isLayoutFullscreen() && sidebarEnabled) {
+                <button
+                  data-testid="app-page-header-hide-side-panel-button"
+                  fd-button
+                  fdCompact
+                  fdType="standard"
+                  label="Hide Info Panel"
+                  title="Hide Info Panel"
+                  (click)="layoutChange('TwoColumnsMidExpanded')"
+                ></button>
+              }
+
+              @if (isLayoutFullscreen() && sidebarEnabled) {
+                <button
+                  data-testid="app-page-header-show-side-panel-button"
+                  fd-button
+                  fdCompact
+                  fdType="standard"
+                  label="Show Info Panel"
+                  title="Show Info Panel"
+                  (click)="layoutChange('TwoColumnsStartExpanded')"
+                ></button>
+              }
+
+              <!-- When there is no other element which loads Fundamental Icons, they are missing. 
+             This forces them to load and the fd-icon element is not visible when no glyph property is defined -->
+              <fd-icon />
+            </fd-toolbar>
+          </fd-dynamic-page-global-actions>
+        }
+      </fd-dynamic-page-header>
+
+      @if (header) {
+        <fd-dynamic-page-subheader
+          #subHeader
+          [collapsed]="false"
+          [collapsible]="true"
+          [pinnable]="true"
+        >
+          <ng-content />
+        </fd-dynamic-page-subheader>
+      }
+      <fd-dynamic-page-content>
+        <app-dashboard-grid />
+      </fd-dynamic-page-content>
+    </fd-dynamic-page>
+  </ng-template>
+</div>

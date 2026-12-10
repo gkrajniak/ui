@@ -1,0 +1,312 @@
+<fd-dynamic-page>
+  <fd-dynamic-page-header />
+  <fd-dynamic-page-content cdkScrollable id="basic">
+    <label i18n="description for the user search input">
+      Enter the names or email addresses of the users you want to add to the
+      {{ currentEntity }}.
+    </label>
+    <br /><br />
+
+    <div fd-form-item>
+      <label
+        fd-form-label
+        i18n="user|Label for the user search input"
+        inlineHelpBodyPlacement="right"
+        inlineHelpGlyph="message-information"
+        [colon]="true"
+        [inlineHelpContent]="
+          emailDomains.length > 0
+            ? 'You can only add users with @' +
+              emailDomains.join(', @') +
+              ' email addresses.'
+            : null
+        "
+      >
+        User</label
+      >
+      <div fd-form-item>
+        <fd-combobox
+          data-testid="app-iam-member-add-dialog-user-search-input"
+          fdCompact="true"
+          fdkInitialFocus
+          fillControlMode="equal"
+          placeholder="Enter name or email address"
+          [autoComplete]="false"
+          [byline]="showByline"
+          [displayFn]="displayFunc"
+          [dropdownValues]="dropDownValues"
+          [filterFn]="fakeFilterFunc"
+          [isSearch]="true"
+          [itemTemplate]="dropDownTemplate"
+          [state]="hasError() ? 'error' : undefined"
+          [(ngModel)]="currentInput"
+          (inputTextChange)="inputChange($event)"
+          (itemClicked)="itemClicked($event.item)"
+        >
+          @if (filteredUsersCollectionLength) {
+            <li fd-list-message type="information">
+              {{ filteredUsersCollectionLength }}
+              {{ filteredUsersCollectionLength > 1 ? 'users' : 'user' }} found
+            </li>
+          }
+        </fd-combobox>
+
+        @if (hasError()) {
+          <fd-form-message type="error">
+            <span
+              i18n="
+                No user was selected|Error when adding no users through the add
+                members dialog
+              "
+            >
+              Specify at least one user to be added to your {{ currentEntity }}
+            </span>
+          </fd-form-message>
+        }
+      </div>
+    </div>
+
+    <ng-template #dropDownTemplate let-dropDownValue>
+      @let user = dropDownValue.user;
+      @if (user) {
+        <span fd-list-thumbnail>
+          <iam-avatar class="add-member-avatar" size="s" [user]="user" />
+        </span>
+        <div
+          fd-list-content
+          [attr.data-testid]="
+            'app-iam-member-add-dialog-user-' + user.userId + '-entity'
+          "
+        >
+          <div fd-list-title>
+            {{ user.firstName }} {{ user.lastName }}
+            @if (!user.lastName) {
+              <span>{{ user.userId }}</span>
+            }
+          </div>
+          @if (user.lastName) {
+            <div fd-list-byline>
+              {{ user.userId }}
+            </div>
+          }
+        </div>
+      }
+      @if (dropDownValue.noData) {
+        <div fd-list-content>
+          <div class="center" fd-list-title>No user found</div>
+          <div class="center" fd-list-byline>
+            Enter an email to invite people to Hyperspace Portal
+          </div>
+        </div>
+      }
+      @if (dropDownValue.email) {
+        <span fd-list-thumbnail>
+          <fd-avatar
+            glyph="paper-plane"
+            size="s"
+            [circle]="true"
+            [transparent]="true"
+          />
+        </span>
+        <div fd-list-content>
+          <div fd-list-title><b>Invite</b> {{ dropDownValue.email }}</div>
+        </div>
+      }
+    </ng-template>
+
+    <br />
+    <br />
+    <table fd-table fdCompact="true" [noBorderY]="true">
+      <thead fd-table-header>
+        <tr fd-table-row>
+          <th fd-table-cell [fitContent]="true"></th>
+          <th fd-table-cell i18n="User|Column title of a table for user names">
+            User
+          </th>
+          <th fd-table-cell i18n="Role|Column title of a table for user role">
+            Role
+          </th>
+          <th
+            fd-table-cell
+            i18n="actions|Column title of a table for possible actions"
+            [fitContent]="true"
+          >
+            Actions
+          </th>
+        </tr>
+      </thead>
+
+      <ng-container>
+        @if (selectedMembers.length || selectedInvitees.length) {
+          <tbody fd-table-body>
+            @if (selectedMembers.length && selectedInvitees.length) {
+              <tr fd-table-row>
+                <td class="group-header" colspan="4" fd-table-cell>
+                  <b>Invite</b>
+                </td>
+              </tr>
+            }
+            @for (invitee of selectedInvitees; track invitee.user.email) {
+              <tr fd-table-row>
+                <td fd-table-cell>
+                  <fd-avatar
+                    glyph="paper-plane"
+                    size="s"
+                    [circle]="true"
+                    [transparent]="true"
+                  />
+                </td>
+                <td fd-table-cell>
+                  <ul fd-list [compact]="true" [noBorder]="true">
+                    <li fd-list-item>
+                      <div fd-list-content>
+                        <div fd-list-title>
+                          {{ invitee.user.email }}
+                        </div>
+                      </div>
+                    </li>
+                  </ul>
+                </td>
+                <td fd-table-cell>
+                  <!-- TODO remove $any -->
+                  <fd-multi-combobox
+                    displayKey="displayName"
+                    lookupKey="id"
+                    placeholder=""
+                    [attr.data-testid]="
+                      invitee.user
+                        ? 'app-iam-member-add-dialog-user-' +
+                          invitee.user.userId +
+                          '-role-select'
+                        : 'app-iam-member-add-dialog-team-' +
+                          $any(invitee).team?.name +
+                          '-role-select'
+                    "
+                    [dataSource]="availableRoles"
+                    [selectedItems]="invitee.roles"
+                    (selectionChange)="onRoleChange($event, invitee)"
+                  />
+                </td>
+                <td class="actions" fd-table-cell>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="sys-cancel"
+                    (click)="deleteInviteeFromList(invitee.user.email)"
+                  ></button>
+                </td>
+              </tr>
+            }
+            @if (selectedMembers.length && selectedInvitees.length) {
+              <tr fd-table-row>
+                <td class="group-header" colspan="4" fd-table-cell>
+                  <b>Add</b>
+                </td>
+              </tr>
+            }
+            @for (member of selectedMembers; track member.user.userId) {
+              <tr fd-table-row>
+                <td fd-table-cell>
+                  <iam-avatar size="s" [user]="member.user" />
+                </td>
+                <td fd-table-cell>
+                  <ul
+                    fd-list
+                    [byline]="true"
+                    [compact]="true"
+                    [noBorder]="true"
+                  >
+                    <li fd-list-item id="add-member-dialog-user-info">
+                      <div fd-list-content>
+                        <div fd-list-title>
+                          {{ member.user.firstName }}
+                          {{ member.user.lastName }}
+                          @if (!member.user.lastName) {
+                            <span>{{ member.user.userId }}</span>
+                          }
+                        </div>
+                        @if (member.user.lastName) {
+                          <div fd-list-byline>
+                            {{ member.user.userId }}
+                          </div>
+                        }
+                      </div>
+                    </li>
+                  </ul>
+                </td>
+                <td fd-table-cell>
+                  <!-- TODO remove $any -->
+                  <fd-multi-combobox
+                    displayKey="displayName"
+                    lookupKey="id"
+                    placeholder=""
+                    [attr.data-testid]="
+                      'app-iam-member-add-dialog-user-' +
+                      member.user.userId +
+                      '-role-select'
+                    "
+                    [dataSource]="availableRoles"
+                    [selectedItems]="member.roles"
+                    (selectionChange)="onRoleChange($event, member)"
+                  />
+                </td>
+                <td class="actions" fd-table-cell>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="sys-cancel"
+                    (click)="deleteMemberFromList(member.user.userId)"
+                  ></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        } @else {
+          <tbody fd-table-body>
+            <tr fd-table-row>
+              <td
+                colspan="4"
+                fd-table-cell
+                i18n="
+                  No new members added yet|text when no members are selected to
+                  be added
+                "
+                id="emptyTableMessage"
+              >
+                No new members added yet
+              </td>
+            </tr>
+          </tbody>
+        }
+      </ng-container>
+    </table>
+  </fd-dynamic-page-content>
+
+  <fd-dynamic-page-footer>
+    <div fd-bar>
+      <div fd-bar-right>
+        <fd-bar-element>
+          <button
+            data-testid="app-iam-member-add-dialog-add-button"
+            fd-button
+            fdType="emphasized"
+            label="Add"
+            i18n-label="add button|Add button text on the add member dialog"
+            (click)="addMembers()"
+          ></button>
+        </fd-bar-element>
+        <fd-bar-element>
+          <button
+            fd-button
+            fdType="transparent"
+            label="Cancel"
+            i18n-label="
+              cancel button|Cancel button text on the add member dialog
+            "
+            (click)="closeDialogError()"
+          ></button>
+        </fd-bar-element>
+      </div>
+    </div>
+  </fd-dynamic-page-footer>
+</fd-dynamic-page>

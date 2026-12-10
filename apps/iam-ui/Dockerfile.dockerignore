@@ -1,0 +1,19 @@
+## ignore everything
+**
+
+## positive list the workspace files the iam-ui build needs
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!tsconfig.angular.json
+!apps/iam-ui
+
+## leave out local installs and build output
+**/node_modules
+**/dist
+**/dist-lib
+**/dist-ui
+**/dist-wc
+**/.angular
+**/coverage

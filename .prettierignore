@@ -1,7 +1,9 @@
 pnpm-lock.yaml
 **/dist/
+**/dist-lib/
+**/dist-ui/
+**/dist-wc/
 **/coverage/
 **/.angular/
-**/dist-wc/
 **/storybook-static/
 apps/portal/frontend/src/assets/dependencies-versions.json

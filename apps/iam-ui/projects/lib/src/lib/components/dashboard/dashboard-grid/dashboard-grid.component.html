@@ -1,0 +1,22 @@
+<div class="gridContainer">
+  @for (section of sections; track section.id) {
+    <div>
+      <ng-container>
+        @if (showSection.get(section.id)) {
+          <h2>{{ section.displayName }}</h2>
+        }
+        <div class="grid grid-section">
+          <slot
+            class="slot"
+            [name]="section.id"
+            (slotchange)="sectionSlotchange($event, section.id)"
+          ></slot>
+        </div>
+      </ng-container>
+    </div>
+  }
+
+  <div class="grid">
+    <slot class="slot" name="content" (slotchange)="slotchange($event)"></slot>
+  </div>
+</div>

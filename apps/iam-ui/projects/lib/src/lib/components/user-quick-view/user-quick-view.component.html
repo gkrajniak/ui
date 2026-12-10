@@ -1,0 +1,97 @@
+<fd-popover
+  placement="bottom"
+  [focusAutoCapture]="true"
+  [noArrow]="false"
+  (isOpenChange)="isOpenChange($event)"
+>
+  <fd-popover-control>
+    <ng-content />
+  </fd-popover-control>
+  <ng-template fdPopoverBody>
+    @let userObj = user();
+    <div class="quick-view-card">
+      <fd-card cardType="quickView">
+        <fd-card-content>
+          <fd-quick-view>
+            <fd-quick-view-subheader>
+              <fd-avatar
+                alterIcon="content|default-icon"
+                size="s"
+                [circle]="true"
+                [image]="getUserAvatarImgUrl() | async"
+                >{{ getUserFullName() }}
+              </fd-avatar>
+              <fd-quick-view-subheader-title>
+                <a fd-link (click)="navigateToUserProfile(userObj.userId)">
+                  {{ getUserFullName() }}
+                </a>
+              </fd-quick-view-subheader-title>
+              <fd-quick-view-subheader-subtitle>
+                <span
+                  class="link"
+                  (click)="navigateToUserProfile(userObj.userId)"
+                >
+                  {{ userObj.userId }}
+                </span>
+              </fd-quick-view-subheader-subtitle>
+            </fd-quick-view-subheader>
+
+            @if (userObj.userId) {
+              <fd-quick-view-group class="group">
+                <div class="group-title">User Profiles</div>
+                <a fd-link target="_blank" [href]="getGithubURL()">
+                  GitHub Profile
+                  <fd-icon glyph="inspect" />
+                </a>
+              </fd-quick-view-group>
+            }
+
+            @if (userObj.email) {
+              <fd-quick-view-group class="group">
+                <div class="group-title next">Contact</div>
+                <div>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="email"
+                    name="email-button"
+                    title="Send email"
+                    i18n-title
+                    (click)="emailUser(userObj.email)"
+                  ></button>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="post"
+                    name="chat-button"
+                    title="Start a chat"
+                    i18n-title
+                    (click)="chatWithUserViaTeams(userObj.email)"
+                  ></button>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="call"
+                    name="call-button"
+                    title="Start an audio call"
+                    i18n-title
+                    (click)="callUserViaTeams(userObj.email)"
+                  ></button>
+                  <button
+                    fd-button
+                    fdType="transparent"
+                    glyph="video"
+                    name="video-button"
+                    title="Start a video call"
+                    i18n-title
+                    (click)="callUserViaTeams(userObj.email, true)"
+                  ></button>
+                </div>
+              </fd-quick-view-group>
+            }
+          </fd-quick-view>
+        </fd-card-content>
+      </fd-card>
+    </div>
+  </ng-template>
+</fd-popover>

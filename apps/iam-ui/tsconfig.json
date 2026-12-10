@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.angular.json",
+  "compileOnSave": false,
+  "compilerOptions": {
+    "paths": {
+      "@platform-mesh/iam-lib": ["./projects/lib/src/public-api.ts"]
+    },
+    "outDir": "./dist/out-tsc",
+    "isolatedModules": true,
+    "types": ["vitest/globals"]
+  },
+  "angularCompilerOptions": {
+    "strictStandalone": true
+  }
+}

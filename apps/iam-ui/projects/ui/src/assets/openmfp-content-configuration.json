@@ -1,0 +1,107 @@
+{
+  "name": "iam-ui",
+  "luigiConfigFragment": {
+    "data": {
+      "nodes": [
+        {
+          "pathSegment": "members",
+          "label": "{{members}}",
+          "icon": "company-view",
+          "entityType": "main",
+          "urlSuffix": "/#/organization/members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
+        },
+        {
+          "pathSegment": "add-members",
+          "entityType": "main",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/#/organization/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
+        },
+        {
+          "pathSegment": "members",
+          "label": "{{members}}",
+          "icon": "company-view",
+          "entityType": "main.core_platform-mesh_io_account",
+          "urlSuffix": "/#/:accountId/members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
+        },
+        {
+          "pathSegment": "add-members",
+          "entityType": "main.core_platform-mesh_io_account",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/#/:accountId/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
+        },
+        {
+          "pathSegment": "members",
+          "label": "{{members}}",
+          "icon": "company-view",
+          "entityType": "main.core_platform-mesh_io_account.namespace",
+          "urlSuffix": "/#/:accountId/members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Namespace",
+              "group": ""
+            }
+          }
+        },
+        {
+          "pathSegment": "add-members",
+          "entityType": "main.core_platform-mesh_io_account.namespace",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/#/:accountId/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Namespace",
+              "group": ""
+            }
+          }
+        }
+      ],
+      "texts": [
+        {
+          "locale": "",
+          "textDictionary": {
+            "members": "Members"
+          }
+        },
+        {
+          "locale": "en",
+          "textDictionary": {
+            "members": "Members"
+          }
+        },
+        {
+          "locale": "de",
+          "textDictionary": {
+            "members": "Mitglieder"
+          }
+        }
+      ]
+    }
+  }
+}

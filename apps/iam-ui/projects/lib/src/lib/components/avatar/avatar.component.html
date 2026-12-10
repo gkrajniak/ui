@@ -1,0 +1,45 @@
+@if (!disablePopover()) {
+  <app-user-quick-view [user]="user()">
+    <ng-container *ngTemplateOutlet="avatarTemplate" />
+  </app-user-quick-view>
+}
+
+@if (disablePopover()) {
+  <ng-container *ngTemplateOutlet="avatarTemplate" />
+}
+
+<ng-template #avatarTemplate>
+  @switch (avatarMode) {
+    @case (allAvatarModes.Image) {
+      <fd-avatar
+        [circle]="true"
+        [colorAccent]="6"
+        [image]="imageUrl"
+        [size]="size()"
+      />
+    }
+
+    @case (allAvatarModes.Name) {
+      <fd-avatar
+        [circle]="true"
+        [colorAccent]="6"
+        [label]="
+          (user().firstName?.toUpperCase() ?? '') +
+          ' ' +
+          (user().lastName?.toUpperCase() ?? '')
+        "
+        [size]="size()"
+      />
+    }
+
+    @case (allAvatarModes.GlyphIcon) {
+      <fd-avatar
+        glyph="person-placeholder"
+        [circle]="true"
+        [colorAccent]="6"
+        [placeholder]="true"
+        [size]="size()"
+      />
+    }
+  }
+</ng-template>
