@@ -49,6 +49,7 @@ import {
   ResourceSubscriptionResult,
 } from '@platform-mesh/portal-ui-lib/models';
 import {
+  AccessReviewService,
   ErrorHandlerService,
   ResourceNodeContext,
   ResourceService,
@@ -61,13 +62,17 @@ import {
   permissionKey,
   resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { Observable, Subscription, of } from 'rxjs';
+import { catchError, finalize, tap } from 'rxjs/operators';
 
 export interface ResourceTableReadFailure {
   code: number;
   retry: () => void;
 }
+
+/** Whether two lists of resources are the same resources in the same state. */
+const sameResources = (a: Resource[], b: Resource[]) =>
+  a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
 
 @Component({
   selector: 'pm-resource-table-card',
@@ -86,6 +91,7 @@ export interface ResourceTableReadFailure {
 })
 export class ResourceTableCard {
   private resourceService = inject(ResourceService);
+  private accessReviewService = inject(AccessReviewService);
   private errorHandlerService = inject(ErrorHandlerService);
   protected instancePermissionsStore = inject(InstancePermissionsStore);
   private destroyRef = inject(DestroyRef);
@@ -231,6 +237,9 @@ export class ResourceTableCard {
   private currentContinueToken: string | undefined = undefined;
   private listSubscription?: Subscription;
   private lastListWasInitialLoad = true;
+  // The context whose list came from the access review, not from its
+  // fallback: that list is kept up to date by watching the review.
+  private accessReviewListed = signal<ResourceNodeContext | null>(null);
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -261,6 +270,27 @@ export class ResourceTableCard {
             }
           : null,
       );
+    });
+
+    effect((onCleanup) => {
+      const context = this.accessReviewListed();
+      if (!context) return;
+      const sub = this.accessReviewService.watchAccounts(context).subscribe({
+        next: (items) => {
+          if (context !== untracked(this.context)) return;
+          // The subscription starts with the review as it is, which the list
+          // already shows.
+          if (sameResources(items, untracked(this.resources))) return;
+          this.resources.set(items);
+        },
+        error: (error) => {
+          if (context !== untracked(this.context)) return;
+          this.watchError.set(this.mapError(error));
+        },
+      });
+      onCleanup(() => {
+        sub.unsubscribe();
+      });
     });
 
     effect((onCleanup) => {
@@ -470,6 +500,8 @@ export class ResourceTableCard {
 
   private resetPagination() {
     this.currentContinueToken = undefined;
+    // A list from the access review is not paged: it is whole as it is.
+    if (this.accessReviewListed()) return;
     this.resources.update((v) => v.slice(0, this.paginationLimit()));
     this.hasMore.set(this.resources().length < this.totalItemsCount());
   }
@@ -485,11 +517,16 @@ export class ResourceTableCard {
   }
 
   list(isInitialLoad = false) {
-    if (!this.canDo('list')) return;
+    const fromAccessReview =
+      !!this.resourceDefinition()?.ui?.listView?.accessReview;
+    // A review only ever has what the user can access, so it needs no
+    // permission to list.
+    if (!fromAccessReview && !this.canDo('list')) return;
     if (untracked(this.loading)) return;
     this.lastListWasInitialLoad = isInitialLoad;
     this.listError.set(null);
     this.loading.set(true);
+    this.accessReviewListed.set(null);
 
     const fields = this.getListQueryFields();
     const resourceDefinition = this.getResourceDefinition();
@@ -500,13 +537,34 @@ export class ResourceTableCard {
       entity: resourceDefinition.entityCollection,
     }) as string;
 
-    this.listSubscription = this.resourceService
-      .list(queryOperation, fields, context, {
+    const listFromGateway = () =>
+      this.resourceService.list(queryOperation, fields, context, {
         pagination: {
           limit: this.paginationLimit(),
           continue: this.currentContinueToken,
         },
-      })
+      });
+    // Where the review is not served (yet) or fails, the list is what it was
+    // without it: the resources, or nothing where the user may not list them.
+    const source: Observable<ResourceListResult> = fromAccessReview
+      ? this.accessReviewService.listAccounts(context).pipe(
+          tap(() => {
+            this.accessReviewListed.set(context);
+          }),
+          catchError((error) => {
+            console.warn('The access review cannot be answered', error);
+            return this.canDo('list')
+              ? listFromGateway()
+              : of<ResourceListResult>({
+                  items: [],
+                  resourceVersion: '',
+                  continue: undefined,
+                });
+          }),
+        )
+      : listFromGateway();
+
+    this.listSubscription = source
       .pipe(
         finalize(() => {
           this.loading.set(false);
