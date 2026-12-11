@@ -103,6 +103,9 @@ jobs:
       - name: Check formatting
         run: pnpm exec prettier --check . '!apps/**' '!libs/**'
 
+      - name: Check single copies of shared Angular libraries
+        run: scripts/check-single-copy.sh @openmfp/portal-ui-lib
+
   package:
     name: ${{ matrix.package.name }}
     needs: affected
