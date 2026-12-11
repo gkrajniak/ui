@@ -1,11 +1,6 @@
 [changelog]
 header = ""
 body = """
-{% if version %}\
-    ## [{{ version | split(pat="/v") | last }}] - {{ timestamp | date(format="%Y-%m-%d") }}
-{% else %}\
-    ## [unreleased]
-{% endif %}\
 {% for group, commits in commits | group_by(attribute="group") %}
     ### {{ group | striptags | trim | upper_first }}
 
