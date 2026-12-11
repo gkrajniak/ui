@@ -247,13 +247,13 @@ Uses the httpbins node of `account-gamma` (`accountEntityConfigWithDashboardAndS
 
 **Mutation checks** (rebuild `dist-wc` before each consumer mutation; for the upstream mutation rebuild the `@openmfp/ngx` package in the `openmfp/webcomponents` checkout and republish it over the yalc link, then rebuild consumer `dist-wc`; restore + republish + rebuild after):
 
-| Mutation                                                                                                     | Fails on                                                                                               |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `ascending` param omitted from `buildParams` when sort is set (consumer `open-search.service.ts`)            | gear-button test: first row is httpbin-001 (server sorts ascending by default)                         |
-| `sort: sort?.property` → `sort: undefined` in nodeParams (consumer component `list()`)                       | sort-survives-page-2 test: URL loses `~sort`, re-mount requests unsorted                               |
-| `ascending` only sent when `ascending === true` (consumer service)                                           | gear-button test: descending request has no `ascending=false`, server sorts ascending                 |
-| `appliedSort.set(null)` removed from `onFilterTabSelect` (consumer component)                                | tab-switch test: `sort=metadata.name` still in request after tab switch                                |
-| the dialog version bump removed from the close handler (upstream `declarative-table.component.ts`)           | dialog-re-created test: the VSD element is reused after close+reopen and keeps the previous selection  |
+| Mutation                                                                                           | Fails on                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ascending` param omitted from `buildParams` when sort is set (consumer `open-search.service.ts`)  | gear-button test: first row is httpbin-001 (server sorts ascending by default)                        |
+| `sort: sort?.property` → `sort: undefined` in nodeParams (consumer component `list()`)             | sort-survives-page-2 test: URL loses `~sort`, re-mount requests unsorted                              |
+| `ascending` only sent when `ascending === true` (consumer service)                                 | gear-button test: descending request has no `ascending=false`, server sorts ascending                 |
+| `appliedSort.set(null)` removed from `onFilterTabSelect` (consumer component)                      | tab-switch test: `sort=metadata.name` still in request after tab switch                               |
+| the dialog version bump removed from the close handler (upstream `declarative-table.component.ts`) | dialog-re-created test: the VSD element is reused after close+reopen and keeps the previous selection |
 
 ### Error handling mutation checks
 

@@ -1,5 +1,5 @@
 import type { NavigationNode } from './portal-shell.ts';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 export class SearchListPage {
   static readonly viewName = 'search-list-dynamic-page';
@@ -101,7 +101,9 @@ export class SearchListPage {
   async isSortDialogOpen(): Promise<boolean> {
     const count = await this.sortDialog.count();
     if (!count) return false;
-    return this.sortDialog.first().evaluate((d) => !!(d as HTMLElement & Record<string, unknown>)['open']);
+    return this.sortDialog
+      .first()
+      .evaluate((d) => !!(d as HTMLElement & Record<string, unknown>)['open']);
   }
 
   /**

@@ -97,7 +97,7 @@
         [collapsed]="true"
         (ui5TabSelect)="onFilterTabSelect($event.detail.tabIndex)"
       >
-        @for (tab of filterTabs(); track tab.key; let i = $index) {
+        @for (tab of filterTabs(); track tab.key) {
           <ui5-tab
             [attr.data-testid]="'search-list-tab-' + $index"
             [selected]="tab.selected"

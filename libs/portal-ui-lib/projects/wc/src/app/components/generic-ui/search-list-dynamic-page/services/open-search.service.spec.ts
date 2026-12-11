@@ -319,7 +319,8 @@ describe('OpenSearchService', () => {
     });
   });
 
-  describe('expandDotNotation (via listResources)', () => {    it('preserves default-field description when filterable fields contain a nested spec', async () => {
+  describe('expandDotNotation (via listResources)', () => {
+    it('preserves default-field description when filterable fields contain a nested spec', async () => {
       const hit = {
         ...sampleHit,
         source: {

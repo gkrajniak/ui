@@ -208,7 +208,11 @@ export class SearchListDynamicPage {
       columns = [
         {
           ...readyCondition,
-          columnSettings: { ...readyCondition.columnSettings, width: '30px', sortable: false },
+          columnSettings: {
+            ...readyCondition.columnSettings,
+            width: '30px',
+            sortable: false,
+          },
           uiSettings: {
             ...readyCondition.uiSettings,
             displayAs: 'alert',
@@ -628,7 +632,10 @@ export class SearchListDynamicPage {
     const sortable = this.sortableProperties();
     this.appliedSort.set(
       params['sort'] && sortable.includes(params['sort'])
-        ? { property: params['sort'], ascending: params['ascending'] !== 'false' }
+        ? {
+            property: params['sort'],
+            ascending: params['ascending'] !== 'false',
+          }
         : null,
     );
   }
