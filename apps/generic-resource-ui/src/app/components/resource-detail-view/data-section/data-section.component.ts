@@ -6,8 +6,8 @@ import {
   signal,
 } from '@angular/core';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { Resource, ResourceDefinition } from 'models/index';
 import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
+import { Resource, ResourceDefinition } from 'models/index';
 
 interface DataEntry {
   key: string;
@@ -26,67 +26,104 @@ interface DataEntry {
  */
 @Component({
   selector: 'app-data-section',
-  imports: [
-    IconComponent,
-    CopyButtonComponent,
-  ],
+  imports: [IconComponent, CopyButtonComponent],
   template: `
     @if (hasData()) {
       <div class="data-section">
         <div class="section-header">
           <fd-icon glyph="documents" class="header-icon"></fd-icon>
           <h3 class="section-title">Data</h3>
-          <span class="entry-count">{{ dataEntries().length }} {{ dataEntries().length === 1 ? 'key' : 'keys' }}</span>
+          <span class="entry-count"
+            >{{ dataEntries().length }}
+            {{ dataEntries().length === 1 ? 'key' : 'keys' }}</span
+          >
         </div>
 
         <div class="data-entries">
           @for (entry of dataEntries(); track entry.key) {
-            <div class="data-entry" [class.expanded]="expandedKeys().has(entry.key)">
+            <div
+              class="data-entry"
+              [class.expanded]="expandedKeys().has(entry.key)"
+            >
               <div
                 class="entry-header"
                 role="button"
                 tabindex="0"
                 (click)="toggleEntry(entry.key)"
                 (keydown.enter)="toggleEntry(entry.key)"
-                (keydown.space)="toggleEntry(entry.key); $event.preventDefault()"
+                (keydown.space)="
+                  toggleEntry(entry.key); $event.preventDefault()
+                "
               >
                 <fd-icon
-                  [glyph]="expandedKeys().has(entry.key) ? 'navigation-down-arrow' : 'navigation-right-arrow'"
+                  [glyph]="
+                    expandedKeys().has(entry.key)
+                      ? 'navigation-down-arrow'
+                      : 'navigation-right-arrow'
+                  "
                   class="expand-icon"
                 ></fd-icon>
-                <fd-icon [glyph]="getFileIcon(entry.key)" class="file-icon"></fd-icon>
+                <fd-icon
+                  [glyph]="getFileIcon(entry.key)"
+                  class="file-icon"
+                ></fd-icon>
                 <span class="entry-key">{{ entry.key }}</span>
                 @if (entry.isBinary) {
                   <span class="binary-badge">binary</span>
                 }
-                <span class="entry-size">{{ formatSize(entry.rawValue.length) }}</span>
+                <span class="entry-size">{{
+                  formatSize(entry.rawValue.length)
+                }}</span>
                 @if (isSecret() && !entry.isBinary) {
                   <button
                     type="button"
                     class="reveal-button"
-                    [attr.aria-label]="revealedKeys().has(entry.key) ? 'Hide value' : 'Show value'"
-                    [title]="revealedKeys().has(entry.key) ? 'Hide value' : 'Show value'"
+                    [attr.aria-label]="
+                      revealedKeys().has(entry.key)
+                        ? 'Hide value'
+                        : 'Show value'
+                    "
+                    [title]="
+                      revealedKeys().has(entry.key)
+                        ? 'Hide value'
+                        : 'Show value'
+                    "
                     (click)="toggleReveal(entry.key); $event.stopPropagation()"
                   >
-                    <fd-icon [glyph]="revealedKeys().has(entry.key) ? 'hide' : 'show'"></fd-icon>
+                    <fd-icon
+                      [glyph]="revealedKeys().has(entry.key) ? 'hide' : 'show'"
+                    ></fd-icon>
                   </button>
                 }
-                <app-copy-button [value]="entry.value" [label]="entry.key"></app-copy-button>
+                <app-copy-button
+                  [value]="entry.value"
+                  [label]="entry.key"
+                ></app-copy-button>
               </div>
 
               @if (expandedKeys().has(entry.key)) {
                 <div class="entry-content">
                   @if (entry.isBinary) {
                     <div class="binary-preview">
-                      <span class="binary-message">Binary data ({{ formatSize(entry.rawValue.length) }})</span>
+                      <span class="binary-message"
+                        >Binary data ({{
+                          formatSize(entry.rawValue.length)
+                        }})</span
+                      >
                     </div>
                   } @else if (isSecret() && !revealedKeys().has(entry.key)) {
                     <div class="secret-hidden">
                       <fd-icon glyph="locked" class="secret-icon"></fd-icon>
-                      <span class="secret-message">Secret value hidden. Click the eye icon to reveal.</span>
+                      <span class="secret-message"
+                        >Secret value hidden. Click the eye icon to
+                        reveal.</span
+                      >
                     </div>
                   } @else {
-                    <pre class="code-block" [class]="'language-' + entry.language">{{ entry.value }}</pre>
+                    <pre
+                      class="code-block"
+                      [class]="'language-' + entry.language"
+                      >{{ entry.value }}</pre>
                   }
                 </div>
               }
@@ -197,7 +234,12 @@ interface DataEntry {
         padding: 1rem;
         background: var(--sapShell_Background, #1e1e1e);
         color: var(--sapShell_TextColor, #d4d4d4);
-        font-family: var(--sapFontMonospacedFamily, 'Consolas', 'Monaco', monospace);
+        font-family: var(
+          --sapFontMonospacedFamily,
+          'Consolas',
+          'Monaco',
+          monospace
+        );
         font-size: 0.8125rem;
         line-height: 1.5;
         overflow-x: auto;
@@ -225,11 +267,16 @@ interface DataEntry {
         border-radius: 4px;
         cursor: pointer;
         color: var(--sapContent_IconColor);
-        transition: background 0.15s ease, color 0.15s ease;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
       }
       .reveal-button:hover {
         background: var(--sapButton_Lite_Hover_Background);
-        color: var(--sapButton_Emphasized_TextColor, var(--sapContent_IconColor));
+        color: var(
+          --sapButton_Emphasized_TextColor,
+          var(--sapContent_IconColor)
+        );
       }
       .reveal-button fd-icon {
         font-size: 0.875rem;
@@ -278,8 +325,10 @@ export class DataSectionComponent {
     const res = this.resource();
     const data = (res as any).data;
     const binaryData = (res as any).binaryData;
-    return (data && Object.keys(data).length > 0) ||
-           (binaryData && Object.keys(binaryData).length > 0);
+    return (
+      (data && Object.keys(data).length > 0) ||
+      (binaryData && Object.keys(binaryData).length > 0)
+    );
   });
 
   protected readonly dataEntries = computed((): DataEntry[] => {
@@ -358,32 +407,36 @@ export class DataSectionComponent {
     const ext = filename.split('.').pop()?.toLowerCase() ?? '';
 
     const iconMap: Record<string, string> = {
-      'yaml': 'syntax',
-      'yml': 'syntax',
-      'json': 'syntax',
-      'xml': 'syntax',
-      'html': 'syntax',
-      'css': 'syntax',
-      'js': 'syntax',
-      'ts': 'syntax',
-      'sh': 'command-line-interfaces',
-      'bash': 'command-line-interfaces',
-      'py': 'syntax',
-      'go': 'syntax',
-      'conf': 'settings',
-      'cfg': 'settings',
-      'ini': 'settings',
-      'properties': 'settings',
-      'env': 'settings',
-      'crt': 'locked',
-      'pem': 'locked',
-      'key': 'locked',
-      'cert': 'locked',
-      'ca': 'locked',
+      yaml: 'syntax',
+      yml: 'syntax',
+      json: 'syntax',
+      xml: 'syntax',
+      html: 'syntax',
+      css: 'syntax',
+      js: 'syntax',
+      ts: 'syntax',
+      sh: 'command-line-interfaces',
+      bash: 'command-line-interfaces',
+      py: 'syntax',
+      go: 'syntax',
+      conf: 'settings',
+      cfg: 'settings',
+      ini: 'settings',
+      properties: 'settings',
+      env: 'settings',
+      crt: 'locked',
+      pem: 'locked',
+      key: 'locked',
+      cert: 'locked',
+      ca: 'locked',
     };
 
     // Check for certificate content
-    if (filename.includes('ca') || filename.includes('cert') || filename.includes('crt')) {
+    if (
+      filename.includes('ca') ||
+      filename.includes('cert') ||
+      filename.includes('crt')
+    ) {
       return 'locked';
     }
 
@@ -394,23 +447,23 @@ export class DataSectionComponent {
     const ext = filename.split('.').pop()?.toLowerCase() ?? '';
 
     const langMap: Record<string, string> = {
-      'yaml': 'yaml',
-      'yml': 'yaml',
-      'json': 'json',
-      'xml': 'xml',
-      'html': 'html',
-      'css': 'css',
-      'js': 'javascript',
-      'ts': 'typescript',
-      'sh': 'shell',
-      'bash': 'shell',
-      'py': 'python',
-      'go': 'go',
-      'conf': 'ini',
-      'cfg': 'ini',
-      'ini': 'ini',
-      'properties': 'properties',
-      'env': 'shell',
+      yaml: 'yaml',
+      yml: 'yaml',
+      json: 'json',
+      xml: 'xml',
+      html: 'html',
+      css: 'css',
+      js: 'javascript',
+      ts: 'typescript',
+      sh: 'shell',
+      bash: 'shell',
+      py: 'python',
+      go: 'go',
+      conf: 'ini',
+      cfg: 'ini',
+      ini: 'ini',
+      properties: 'properties',
+      env: 'shell',
     };
 
     if (langMap[ext]) {
@@ -424,7 +477,10 @@ export class DataSectionComponent {
     if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
       return 'json';
     }
-    if (content.includes(': ') && (content.includes('\n  ') || content.includes('\n-'))) {
+    if (
+      content.includes(': ') &&
+      (content.includes('\n  ') || content.includes('\n-'))
+    ) {
       return 'yaml';
     }
 

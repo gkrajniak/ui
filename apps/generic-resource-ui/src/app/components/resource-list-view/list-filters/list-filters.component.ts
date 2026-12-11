@@ -1,12 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '@fundamental-ngx/core/button';
-import { FormItemComponent, FormLabelComponent } from '@fundamental-ngx/core/form';
+import {
+  FormItemComponent,
+  FormLabelComponent,
+} from '@fundamental-ngx/core/form';
 import { InputGroupModule } from '@fundamental-ngx/core/input-group';
 import { Store } from '@ngrx/store';
 import { clearFilters, setSearchFilter } from 'state/ui/ui.actions';
@@ -28,10 +27,7 @@ import {
     <div class="filters-container">
       <div fd-form-item>
         <label fd-form-label for="search">Search</label>
-        <fd-input-group
-          glyph="search"
-          glyphAriaLabel="Search"
-        >
+        <fd-input-group glyph="search" glyphAriaLabel="Search">
           <input
             fd-input-group-input
             id="search"
@@ -71,12 +67,15 @@ import {
 export class ListFiltersComponent {
   private store = inject(Store);
 
-  protected readonly searchTerm = toSignal(this.store.select(selectSearchTerm), {
-    initialValue: '',
-  });
+  protected readonly searchTerm = toSignal(
+    this.store.select(selectSearchTerm),
+    {
+      initialValue: '',
+    },
+  );
   protected readonly hasActiveFilters = toSignal(
     this.store.select(selectHasActiveFilters),
-    { initialValue: false }
+    { initialValue: false },
   );
 
   onSearchChange(searchTerm: string): void {

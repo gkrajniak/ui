@@ -1,7 +1,7 @@
-import { firstValueFrom } from 'rxjs';
+import { MOCK_RESOURCE_MAP } from './mock-fixtures';
 import { MockGraphqlService } from './mock-graphql.service';
 import { CardResourceDefinition } from 'models/index';
-import { MOCK_RESOURCE_MAP } from './mock-fixtures';
+import { firstValueFrom } from 'rxjs';
 
 describe('MockGraphqlService', () => {
   let service: MockGraphqlService;
@@ -28,18 +28,25 @@ describe('MockGraphqlService', () => {
 
   describe('queryResources', () => {
     it('should return matching mock resources', async () => {
-      const result = await firstValueFrom(service.queryResources(shootResource));
+      const result = await firstValueFrom(
+        service.queryResources(shootResource),
+      );
       expect(result).toEqual(MOCK_RESOURCE_MAP['shoots']);
       expect(result.length).toBe(5);
     });
 
     it('should return empty array for unknown resource', async () => {
-      const result = await firstValueFrom(service.queryResources(unknownResource));
+      const result = await firstValueFrom(
+        service.queryResources(unknownResource),
+      );
       expect(result).toEqual([]);
     });
 
     it('should match plural case-insensitively', async () => {
-      const upper: CardResourceDefinition = { ...shootResource, plural: 'Shoots' };
+      const upper: CardResourceDefinition = {
+        ...shootResource,
+        plural: 'Shoots',
+      };
       const result = await firstValueFrom(service.queryResources(upper));
       expect(result.length).toBe(5);
     });
@@ -47,7 +54,9 @@ describe('MockGraphqlService', () => {
 
   describe('subscribeResources', () => {
     it('should emit resources immediately', async () => {
-      const result = await firstValueFrom(service.subscribeResources(shootResource));
+      const result = await firstValueFrom(
+        service.subscribeResources(shootResource),
+      );
       expect(result.length).toBe(5);
     });
   });

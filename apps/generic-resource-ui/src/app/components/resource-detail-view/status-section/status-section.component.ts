@@ -1,15 +1,20 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { TableModule } from '@fundamental-ngx/core/table';
-import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { Condition, DetailFieldType, FieldAnalysis, Resource } from 'models/index';
+import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
+import { TableModule } from '@fundamental-ngx/core/table';
 import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
+import {
+  Condition,
+  DetailFieldType,
+  FieldAnalysis,
+  Resource,
+} from 'models/index';
 import { humanizeFieldName } from 'utils/humanize';
 
 interface StatusField {
@@ -80,7 +85,8 @@ interface StatusField {
                 <tr fd-table-row>
                   <td fd-table-cell>{{ condition.type }}</td>
                   <td fd-table-cell>
-                    <span fd-object-status
+                    <span
+                      fd-object-status
                       [status]="getConditionStatus(condition)"
                       [label]="condition.status"
                     ></span>
@@ -198,7 +204,9 @@ export class StatusSectionComponent {
     const statusSchemaFields = analysis?.statusFields ?? [];
 
     return Object.entries(status)
-      .filter(([key]) => key !== 'conditions' && this.isScalarValue(status[key]))
+      .filter(
+        ([key]) => key !== 'conditions' && this.isScalarValue(status[key]),
+      )
       .map(([key, value]) => {
         const schemaField = statusSchemaFields.find((f) => f.name === key);
         return {
@@ -220,7 +228,7 @@ export class StatusSectionComponent {
   });
 
   protected getConditionStatus(
-    condition: Condition
+    condition: Condition,
   ): 'positive' | 'negative' | 'informative' {
     switch (condition.status) {
       case 'True':

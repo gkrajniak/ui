@@ -4,8 +4,8 @@ import {
   loadSchemaFailure,
   loadSchemaSuccess,
 } from './schema.actions';
-import { FieldAnalysis, IntrospectionType } from 'models/index';
 import { createReducer, on } from '@ngrx/store';
+import { FieldAnalysis, IntrospectionType } from 'models/index';
 
 export interface SchemaState {
   resourceType: IntrospectionType | null;
@@ -39,12 +39,12 @@ export const schemaReducer = createReducer(
       fieldAnalysis,
       loading: false,
       error: null,
-    })
+    }),
   ),
   on(loadSchemaFailure, (state, { error }): SchemaState => ({
     ...state,
     loading: false,
     error,
   })),
-  on(clearSchema, (): SchemaState => initialState)
+  on(clearSchema, (): SchemaState => initialState),
 );

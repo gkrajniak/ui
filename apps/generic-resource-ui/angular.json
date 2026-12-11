@@ -22,10 +22,7 @@
               "browser": ""
             },
             "index": "src/index.html",
-            "polyfills": [
-              "zone.js",
-              "@angular/localize/init"
-            ],
+            "polyfills": ["zone.js", "@angular/localize/init"],
             "tsConfig": "tsconfig.app.json",
             "aot": true,
             "assets": [
@@ -151,9 +148,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "buildTarget": "generic-resource-ui:build:development",
-            "setupFiles": [
-              "test-setup.ts"
-            ],
+            "setupFiles": ["test-setup.ts"],
             "runnerConfig": "vitest.config.ts"
           },
           "configurations": {

@@ -1,17 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  OnInit,
+  computed,
   inject,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from '@fundamental-ngx/core/card';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
+import { CardModule } from '@fundamental-ngx/core/card';
 import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
+import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
 import {
   CardData,
   DashboardCardSpec,
@@ -19,9 +20,8 @@ import {
   Resource,
   ResourceNodeContext,
 } from 'models/index';
-import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
 import { CardDataService } from 'services/dashboard/card-data.service';
+import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 
 interface ListItem {
   name: string;
@@ -30,7 +30,12 @@ interface ListItem {
 
 @Component({
   selector: 'app-list-card',
-  imports: [CardModule, BusyIndicatorModule, ObjectStatusModule, ReadyStatusBadgeComponent],
+  imports: [
+    CardModule,
+    BusyIndicatorModule,
+    ObjectStatusModule,
+    ReadyStatusBadgeComponent,
+  ],
   template: `
     <fd-card>
       <fd-card-header>
@@ -41,9 +46,16 @@ interface ListItem {
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator [loading]="true" label="Loading..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading..."
+          ></fd-busy-indicator>
         } @else if (cardData().error) {
-          <span fd-object-status status="negative" [label]="cardData().error!"></span>
+          <span
+            fd-object-status
+            status="negative"
+            [label]="cardData().error!"
+          ></span>
         } @else if (visibleItems().length === 0) {
           <p class="empty-message">No resources found.</p>
         } @else {
@@ -52,7 +64,9 @@ interface ListItem {
               <li class="list-item">
                 <span class="item-name">{{ item.name }}</span>
                 <app-ready-status-badge
-                  [status]="readyStatusDetector.detectReadyStatus(item.resource)"
+                  [status]="
+                    readyStatusDetector.detectReadyStatus(item.resource)
+                  "
                 ></app-ready-status-badge>
               </li>
             }
@@ -114,14 +128,20 @@ export class ListCardComponent implements OnInit {
   private readonly cardDataService = inject(CardDataService);
   protected readonly readyStatusDetector = inject(ReadyStatusDetectorService);
 
-  protected readonly cardData = signal<CardData>({ resources: [], loading: true, error: null });
+  protected readonly cardData = signal<CardData>({
+    resources: [],
+    loading: true,
+    error: null,
+  });
 
   protected readonly config = computed<ListCardConfig>(() => {
     return (this.spec().config as ListCardConfig) ?? {};
   });
 
   private readonly maxItems = computed(() => this.config().maxItems ?? 5);
-  private readonly nameField = computed(() => this.config().nameField ?? 'metadata.name');
+  private readonly nameField = computed(
+    () => this.config().nameField ?? 'metadata.name',
+  );
 
   private readonly allItems = computed<ListItem[]>(() =>
     this.cardData().resources.map((r) => ({

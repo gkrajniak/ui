@@ -1,5 +1,5 @@
-import { contextInitialized, contextUpdated } from './context.actions';
 import { loadSchema } from '../schema/schema.actions';
+import { contextInitialized, contextUpdated } from './context.actions';
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { filter, map, tap } from 'rxjs/operators';
@@ -13,13 +13,16 @@ export class ContextEffects {
       ofType(contextInitialized),
       tap(({ context }) => {
         console.log('[ContextEffects] contextInitialized received:', context);
-        console.log('[ContextEffects] resourceDefinition:', context.resourceDefinition);
+        console.log(
+          '[ContextEffects] resourceDefinition:',
+          context.resourceDefinition,
+        );
         console.log('[ContextEffects] portalContext:', context.portalContext);
       }),
       map(({ context }) =>
-        loadSchema({ resourceDefinition: context.resourceDefinition })
-      )
-    )
+        loadSchema({ resourceDefinition: context.resourceDefinition }),
+      ),
+    ),
   );
 
   contextUpdated$ = createEffect(() =>
@@ -27,13 +30,16 @@ export class ContextEffects {
       ofType(contextUpdated),
       tap(({ context }) => {
         console.log('[ContextEffects] contextUpdated received:', context);
-        console.log('[ContextEffects] resourceDefinition:', context.resourceDefinition);
+        console.log(
+          '[ContextEffects] resourceDefinition:',
+          context.resourceDefinition,
+        );
         console.log('[ContextEffects] portalContext:', context.portalContext);
       }),
       filter(({ context }) => !!context.resourceDefinition),
       map(({ context }) =>
-        loadSchema({ resourceDefinition: context.resourceDefinition })
-      )
-    )
+        loadSchema({ resourceDefinition: context.resourceDefinition }),
+      ),
+    ),
   );
 }

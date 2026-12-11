@@ -7,6 +7,7 @@ This directory contains Playwright e2e tests for the generic-resource-ui.
 ### Online Mode (requires gateway)
 
 1. **Start the dev server** (in terminal 1):
+
    ```bash
    task dev CONFIG_NAME=accountinfo
    ```
@@ -32,25 +33,25 @@ task fixtures:capture RESOURCE_NAME=accountinfo
 
 ## Task Commands
 
-| Command | Description |
-|---------|-------------|
-| `task screenshots` | Take screenshots of current config |
-| `task screenshots:multi` | Take screenshots for all configs in src/assets/configs/ |
-| `task screenshots:offline` | Take screenshots with mocked GraphQL (no gateway) |
-| `task screenshots:open` | Open screenshots folder |
-| `task screenshots:clean` | Remove all screenshots |
-| `task fixtures:capture` | Capture live data to fixture files |
-| `task test:e2e` | Run all e2e tests |
-| `task test:e2e:headed` | Run tests with browser visible |
-| `task test:e2e:ui` | Open Playwright UI mode |
+| Command                    | Description                                             |
+| -------------------------- | ------------------------------------------------------- |
+| `task screenshots`         | Take screenshots of current config                      |
+| `task screenshots:multi`   | Take screenshots for all configs in src/assets/configs/ |
+| `task screenshots:offline` | Take screenshots with mocked GraphQL (no gateway)       |
+| `task screenshots:open`    | Open screenshots folder                                 |
+| `task screenshots:clean`   | Remove all screenshots                                  |
+| `task fixtures:capture`    | Capture live data to fixture files                      |
+| `task test:e2e`            | Run all e2e tests                                       |
+| `task test:e2e:headed`     | Run tests with browser visible                          |
+| `task test:e2e:ui`         | Open Playwright UI mode                                 |
 
 ## Test Files
 
-| File | Description |
-|------|-------------|
-| `visual-layout.spec.ts` | Single resource screenshots (uses active config) |
+| File                                 | Description                                        |
+| ------------------------------------ | -------------------------------------------------- |
+| `visual-layout.spec.ts`              | Single resource screenshots (uses active config)   |
 | `multi-resource-screenshots.spec.ts` | Screenshots for all configs in src/assets/configs/ |
-| `offline-screenshots.spec.ts` | Screenshots using mocked GraphQL responses |
+| `offline-screenshots.spec.ts`        | Screenshots using mocked GraphQL responses         |
 
 ## Fixtures
 
@@ -64,6 +65,7 @@ e2e/fixtures/
 ```
 
 Each fixture contains:
+
 - `listResponse`: Response for list queries
 - `detailResponse`: Response for single-resource queries
 - `schema` (optional): GraphQL schema for introspection

@@ -1,9 +1,9 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, delay, map, of, startWith } from 'rxjs';
-import { DashboardCard, ResourceNodeContext } from 'models/index';
-import { ApolloFactory } from 'services/resource/apollo-factory';
-import { gql } from '@apollo/client/core';
 import { MOCK_DASHBOARD_CARDS } from './mock-dashboard-cards';
+import { Injectable, inject } from '@angular/core';
+import { gql } from '@apollo/client/core';
+import { DashboardCard, ResourceNodeContext } from 'models/index';
+import { Observable, catchError, delay, map, of, startWith } from 'rxjs';
+import { ApolloFactory } from 'services/resource/apollo-factory';
 
 const DASHBOARD_CARDS_QUERY = gql`
   query ListDashboardCards {
@@ -75,7 +75,10 @@ export class DashboardService {
   }
 
   private extractCards(data: Record<string, any>): DashboardCard[] {
-    const items: any[] = data?.['ui_platform_mesh_io']?.['v1alpha1']?.['DashboardCards']?.['items'] ?? [];
+    const items: any[] =
+      data?.['ui_platform_mesh_io']?.['v1alpha1']?.['DashboardCards']?.[
+        'items'
+      ] ?? [];
     return items.map((item) => ({
       ...item,
       spec: {
@@ -143,14 +146,23 @@ export class DashboardService {
   }
 
   /** Extract the next token (map[...], [...], or plain value) starting at pos. */
-  private parseGoToken(str: string, pos: number): { value: string; end: number } {
+  private parseGoToken(
+    str: string,
+    pos: number,
+  ): { value: string; end: number } {
     if (str.startsWith('map[', pos) || str[pos] === '[') {
       // Bracketed value — find matching close
       let depth = 0;
       let j = pos;
       for (; j < str.length; j++) {
         if (str[j] === '[') depth++;
-        if (str[j] === ']') { depth--; if (depth === 0) { j++; break; } }
+        if (str[j] === ']') {
+          depth--;
+          if (depth === 0) {
+            j++;
+            break;
+          }
+        }
       }
       return { value: str.slice(pos, j), end: j };
     }

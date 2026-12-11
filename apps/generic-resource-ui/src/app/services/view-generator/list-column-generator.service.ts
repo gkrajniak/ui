@@ -16,7 +16,7 @@ import { humanizeFieldName } from 'utils/humanize';
 export class ListColumnGeneratorService {
   generateColumns(
     fieldAnalysis: FieldAnalysis,
-    config: ListColumnConfig = DEFAULT_LIST_COLUMN_CONFIG
+    config: ListColumnConfig = DEFAULT_LIST_COLUMN_CONFIG,
   ): ListColumn[] {
     const columns: ListColumn[] = [];
 
@@ -28,12 +28,14 @@ export class ListColumnGeneratorService {
 
     const specColumns = this.generateSpecColumns(
       fieldAnalysis.scalarSpecFields,
-      config.maxColumns - columns.length - (config.includeStatus ? 1 : 0)
+      config.maxColumns - columns.length - (config.includeStatus ? 1 : 0),
     );
     columns.push(...specColumns);
 
     if (config.includeStatus && fieldAnalysis.statusFields.length > 0) {
-      const statusColumn = this.generateStatusColumn(fieldAnalysis.statusFields);
+      const statusColumn = this.generateStatusColumn(
+        fieldAnalysis.statusFields,
+      );
       if (statusColumn) {
         columns.push(statusColumn);
       }
@@ -66,7 +68,7 @@ export class ListColumnGeneratorService {
 
   private generateSpecColumns(
     specFields: SchemaField[],
-    maxColumns: number
+    maxColumns: number,
   ): ListColumn[] {
     const prioritizedFields = this.prioritizeFields(specFields);
     const selectedFields = prioritizedFields.slice(0, Math.max(0, maxColumns));
@@ -83,7 +85,7 @@ export class ListColumnGeneratorService {
 
   private generateStatusColumn(statusFields: SchemaField[]): ListColumn | null {
     const priorityField = statusFields.find((f) =>
-      ['phase', 'state', 'status', 'ready'].includes(f.name.toLowerCase())
+      ['phase', 'state', 'status', 'ready'].includes(f.name.toLowerCase()),
     );
 
     if (priorityField) {
@@ -123,7 +125,7 @@ export class ListColumnGeneratorService {
   private getFieldPriority(fieldName: string): number {
     const lowerName = fieldName.toLowerCase();
     const index = PRIORITY_DISPLAY_FIELDS.findIndex(
-      (f) => f.toLowerCase() === lowerName
+      (f) => f.toLowerCase() === lowerName,
     );
     return index >= 0 ? index : PRIORITY_DISPLAY_FIELDS.length;
   }

@@ -1,16 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  OnInit,
+  computed,
   inject,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from '@fundamental-ngx/core/card';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
+import { CardModule } from '@fundamental-ngx/core/card';
 import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
 import {
   BarChartConfig,
@@ -51,9 +51,16 @@ const BAR_COLORS = [
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator [loading]="true" label="Loading..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading..."
+          ></fd-busy-indicator>
         } @else if (cardData().error) {
-          <span fd-object-status status="negative" [label]="cardData().error!"></span>
+          <span
+            fd-object-status
+            status="negative"
+            [label]="cardData().error!"
+          ></span>
         } @else if (bars().length === 0) {
           <p class="empty-message">No data available.</p>
         } @else {
@@ -137,7 +144,11 @@ export class BarChartCardComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cardDataService = inject(CardDataService);
 
-  protected readonly cardData = signal<CardData>({ resources: [], loading: true, error: null });
+  protected readonly cardData = signal<CardData>({
+    resources: [],
+    loading: true,
+    error: null,
+  });
 
   protected readonly config = computed<BarChartConfig>(() => {
     return (this.spec().config as BarChartConfig) ?? {};

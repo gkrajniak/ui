@@ -1,10 +1,14 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { CardHostComponent } from './card-host.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  DashboardCardSpec,
+  DashboardCardType,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { DashboardCardSpec, DashboardCardType, ResourceNodeContext } from 'models/index';
 
 describe('CardHostComponent', () => {
   let component: CardHostComponent;
@@ -12,12 +16,21 @@ describe('CardHostComponent', () => {
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
   const mockCardDataService = {
-    fetchCardData: jest.fn().mockReturnValue(of({ resources: [], loading: false, error: null })),
+    fetchCardData: jest
+      .fn()
+      .mockReturnValue(of({ resources: [], loading: false, error: null })),
   };
 
   beforeEach(async () => {
@@ -32,14 +45,26 @@ describe('CardHostComponent', () => {
     }).compileComponents();
   });
 
-  const cardTypes: DashboardCardType[] = ['count-card', 'list', 'status-summary', 'status-table', 'bar-chart'];
+  const cardTypes: DashboardCardType[] = [
+    'count-card',
+    'list',
+    'status-summary',
+    'status-table',
+    'bar-chart',
+  ];
 
   cardTypes.forEach((type) => {
     it(`should render without error for type "${type}"`, () => {
       const spec: DashboardCardSpec = {
         type,
         title: `Test ${type}`,
-        resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+        resource: {
+          group: 'test',
+          version: 'v1',
+          kind: 'Test',
+          plural: 'tests',
+          scope: 'Cluster',
+        },
       };
 
       fixture = TestBed.createComponent(CardHostComponent);

@@ -1,24 +1,24 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ButtonComponent } from '@fundamental-ngx/core/button';
+import { FormsModule } from '@angular/forms';
 import { BarModule } from '@fundamental-ngx/core/bar';
-import { FormItemComponent, FormLabelComponent, FormControlComponent } from '@fundamental-ngx/core/form';
-import { MessageStripComponent } from '@fundamental-ngx/core/message-strip';
 import { BusyIndicatorComponent } from '@fundamental-ngx/core/busy-indicator';
+import { ButtonComponent } from '@fundamental-ngx/core/button';
+import {
+  FormControlComponent,
+  FormItemComponent,
+  FormLabelComponent,
+} from '@fundamental-ngx/core/form';
+import { MessageStripComponent } from '@fundamental-ngx/core/message-strip';
 import { Store } from '@ngrx/store';
 import { deleteResource } from 'state/resources/resources.actions';
 import { selectDeleting } from 'state/resources/resources.selectors';
+import { closeDeleteConfirmation } from 'state/ui/ui.actions';
 import {
   selectDeleteConfirmationOpen,
   selectDeletingResourceName,
   selectDeletingResourceNamespace,
 } from 'state/ui/ui.selectors';
-import { closeDeleteConfirmation } from 'state/ui/ui.actions';
 
 @Component({
   selector: 'app-delete-confirmation-modal',
@@ -68,11 +68,9 @@ import { closeDeleteConfirmation } from 'state/ui/ui.actions';
 
         <div fd-bar barDesign="footer" class="dialog-footer">
           <div fd-bar-element>
-            <button
-              fd-button
-              fdType="transparent"
-              (click)="onCancel()"
-            >Cancel</button>
+            <button fd-button fdType="transparent" (click)="onCancel()">
+              Cancel
+            </button>
           </div>
           <div fd-bar-element>
             <button
@@ -80,7 +78,9 @@ import { closeDeleteConfirmation } from 'state/ui/ui.actions';
               fdType="negative"
               [disabled]="!canDelete()"
               (click)="onDelete()"
-            >Delete</button>
+            >
+              Delete
+            </button>
           </div>
         </div>
       </div>
@@ -141,14 +141,14 @@ export class DeleteConfirmationModalComponent {
 
   protected readonly isOpen = toSignal(
     this.store.select(selectDeleteConfirmationOpen),
-    { initialValue: false }
+    { initialValue: false },
   );
   protected readonly resourceName = toSignal(
     this.store.select(selectDeletingResourceName),
-    { initialValue: '' }
+    { initialValue: '' },
   );
   protected readonly resourceNamespace = toSignal(
-    this.store.select(selectDeletingResourceNamespace)
+    this.store.select(selectDeletingResourceNamespace),
   );
   protected readonly deleting = toSignal(this.store.select(selectDeleting), {
     initialValue: false,
@@ -168,10 +168,12 @@ export class DeleteConfirmationModalComponent {
   protected onDelete(): void {
     const name = this.resourceName();
     if (name && this.canDelete()) {
-      this.store.dispatch(deleteResource({
-        resourceName: name,
-        resourceNamespace: this.resourceNamespace() ?? undefined,
-      }));
+      this.store.dispatch(
+        deleteResource({
+          resourceName: name,
+          resourceNamespace: this.resourceNamespace() ?? undefined,
+        }),
+      );
       this.confirmationInput = '';
       this.store.dispatch(closeDeleteConfirmation());
     }

@@ -1,9 +1,13 @@
-import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, lastValueFrom, of, throwError, toArray } from 'rxjs';
 import { CardDataService } from './card-data.service';
 import { MockGraphqlService } from './mock-graphql.service';
+import { TestBed } from '@angular/core/testing';
+import {
+  CardResourceDefinition,
+  DashboardCardSpec,
+  ResourceNodeContext,
+} from 'models/index';
+import { firstValueFrom, lastValueFrom, of, throwError, toArray } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
-import { DashboardCardSpec, ResourceNodeContext, CardResourceDefinition } from 'models/index';
 
 describe('CardDataService', () => {
   const mockResource: CardResourceDefinition = {
@@ -35,10 +39,16 @@ describe('CardDataService', () => {
 
   describe('mock mode', () => {
     let service: CardDataService;
-    let mockGraphqlService: { queryResources: jest.Mock; subscribeResources: jest.Mock };
+    let mockGraphqlService: {
+      queryResources: jest.Mock;
+      subscribeResources: jest.Mock;
+    };
 
     beforeEach(() => {
-      mockGraphqlService = { queryResources: jest.fn(), subscribeResources: jest.fn() };
+      mockGraphqlService = {
+        queryResources: jest.fn(),
+        subscribeResources: jest.fn(),
+      };
 
       TestBed.configureTestingModule({
         providers: [
@@ -53,7 +63,10 @@ describe('CardDataService', () => {
     });
 
     it('should emit loading then data', async () => {
-      const fakeResources = [{ metadata: { name: 'a' } }, { metadata: { name: 'b' } }];
+      const fakeResources = [
+        { metadata: { name: 'a' } },
+        { metadata: { name: 'b' } },
+      ];
       mockGraphqlService.queryResources.mockReturnValue(of(fakeResources));
 
       const emissions = await lastValueFrom(
@@ -102,8 +115,13 @@ describe('CardDataService', () => {
     });
 
     it('should return error when no dataQuery is configured', async () => {
-      const specNoQuery: DashboardCardSpec = { type: 'count-card', title: 'Test' };
-      const result = await firstValueFrom(service.fetchCardData(specNoQuery, mockContext));
+      const specNoQuery: DashboardCardSpec = {
+        type: 'count-card',
+        title: 'Test',
+      };
+      const result = await firstValueFrom(
+        service.fetchCardData(specNoQuery, mockContext),
+      );
 
       expect(result.loading).toBe(false);
       expect(result.error).toBe('No dataQuery configured');

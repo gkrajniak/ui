@@ -11,7 +11,12 @@ import { ReadyStatus, ReadyStatusType } from 'models/index';
   selector: 'app-ready-status-badge',
   imports: [ObjectStatusModule],
   template: `
-    <span fd-object-status [status]="fdStatus()" [inverted]="inverted()" [label]="displayLabel()"></span>
+    <span
+      fd-object-status
+      [status]="fdStatus()"
+      [inverted]="inverted()"
+      [label]="displayLabel()"
+    ></span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,7 +48,7 @@ export class ReadyStatusBadgeComponent {
   });
 
   private mapStatusToFd(
-    statusType: ReadyStatusType
+    statusType: ReadyStatusType,
   ): 'positive' | 'negative' | 'critical' | 'informative' {
     switch (statusType) {
       case 'ready':

@@ -16,11 +16,11 @@ The Generic Resource UI is designed as a Luigi microfrontend. It integrates with
 
 The UI uses hash-based routing:
 
-| Route | View | Description |
-|-------|------|-------------|
-| `/#/` | List | Resource list view |
+| Route            | View   | Description          |
+| ---------------- | ------ | -------------------- |
+| `/#/`            | List   | Resource list view   |
 | `/#/:resourceId` | Detail | Resource detail view |
-| `/#/create` | Create | Create resource page |
+| `/#/create`      | Create | Create resource page |
 
 ### Navigation Flow
 
@@ -100,9 +100,26 @@ query ListResources($namespace: String) {
       MyResources(namespace: $namespace) {
         resourceVersion
         items {
-          metadata { name namespace uid creationTimestamp labels }
-          spec { field1 field2 }
-          status { conditions { type status reason message lastTransitionTime } }
+          metadata {
+            name
+            namespace
+            uid
+            creationTimestamp
+            labels
+          }
+          spec {
+            field1
+            field2
+          }
+          status {
+            conditions {
+              type
+              status
+              reason
+              message
+              lastTransitionTime
+            }
+          }
         }
       }
     }
@@ -143,7 +160,11 @@ mutation CreateResource($object: MyResourceInput!) {
 #### Update Mutation
 
 ```graphql
-mutation UpdateResource($name: String!, $namespace: String, $object: MyResourceInput!) {
+mutation UpdateResource(
+  $name: String!
+  $namespace: String
+  $object: MyResourceInput!
+) {
   example_com {
     v1 {
       updateMyResource(name: $name, namespace: $namespace, object: $object) {
@@ -196,6 +217,7 @@ subscription WatchResources($resourceVersion: String!, $namespace: String) {
 ```
 
 Event types:
+
 - `ADDED`: New resource created
 - `MODIFIED`: Resource updated
 - `DELETED`: Resource deleted
@@ -230,11 +252,11 @@ query IntrospectType($typeName: String!) {
 
 The UI constructs GraphQL type names from the resource definition:
 
-| Resource | GraphQL Type |
-|----------|-------------|
+| Resource                                 | GraphQL Type                        |
+| ---------------------------------------- | ----------------------------------- |
 | `core.platform-mesh.io/v1alpha1/Account` | `CorePlatformMeshIoV1alpha1Account` |
-| `apis.kcp.io/v1alpha2/APIBinding` | `ApisKcpIoV1alpha2APIBinding` |
-| Core API `v1/ConfigMap` | `ConfigMap` |
+| `apis.kcp.io/v1alpha2/APIBinding`        | `ApisKcpIoV1alpha2APIBinding`       |
+| Core API `v1/ConfigMap`                  | `ConfigMap`                         |
 
 ### Authentication
 
@@ -274,6 +296,7 @@ Some resources (like AccountInfo) live in a parent workspace. Set `readFromParen
 ```
 
 This strips the last segment from the KCP path:
+
 - Original: `root:orgs:sap:workspaces:my-workspace`
 - Parent: `root:orgs:sap`
 
@@ -285,24 +308,26 @@ This strips the last segment from the KCP path:
 // HTTP for queries and mutations
 const httpLink = createHttpLink({
   uri: gatewayUrl,
-  headers: { Authorization: `Bearer ${token}` }
+  headers: { Authorization: `Bearer ${token}` },
 });
 
 // SSE for subscriptions
 const sseLink = new SSELink({
   uri: gatewayUrl,
-  headers: { Authorization: `Bearer ${token}` }
+  headers: { Authorization: `Bearer ${token}` },
 });
 
 // Split based on operation type
 const link = split(
   ({ query }) => {
     const definition = getMainDefinition(query);
-    return definition.kind === 'OperationDefinition' &&
-           definition.operation === 'subscription';
+    return (
+      definition.kind === 'OperationDefinition' &&
+      definition.operation === 'subscription'
+    );
   },
   sseLink,
-  httpLink
+  httpLink,
 );
 ```
 
@@ -314,7 +339,7 @@ GraphQL errors are caught and displayed as toasts:
 catchError((error: ApolloError) => {
   console.error('GraphQL error:', error.message);
   return throwError(() => error);
-})
+});
 ```
 
 ## Service Integration Points
@@ -355,7 +380,13 @@ resourceService.readResource(resourceDefinition, context, name, namespace);
 resourceService.createResource(resourceDefinition, context, resource);
 
 // Update resource
-resourceService.updateResource(resourceDefinition, context, name, resource, namespace);
+resourceService.updateResource(
+  resourceDefinition,
+  context,
+  name,
+  resource,
+  namespace,
+);
 
 // Delete resource
 resourceService.deleteResource(resourceDefinition, context, name, namespace);

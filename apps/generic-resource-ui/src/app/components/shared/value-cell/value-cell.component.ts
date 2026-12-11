@@ -1,10 +1,10 @@
+import { DatePipe, JsonPipe, NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
 } from '@angular/core';
-import { DatePipe, JsonPipe, NgClass } from '@angular/common';
 import { IconComponent } from '@fundamental-ngx/core/icon';
 import { DetailFieldType } from 'models/index';
 import { formatRelativeTime } from 'utils/humanize';
@@ -122,22 +122,64 @@ export class ValueCellComponent {
     const val = String(this.value() ?? '').toLowerCase();
 
     // Positive statuses (green)
-    if (['ready', 'active', 'running', 'succeeded', 'healthy', 'available', 'bound', 'complete', 'completed', 'true'].includes(val)) {
+    if (
+      [
+        'ready',
+        'active',
+        'running',
+        'succeeded',
+        'healthy',
+        'available',
+        'bound',
+        'complete',
+        'completed',
+        'true',
+      ].includes(val)
+    ) {
       return 'fd-color--positive status-text';
     }
 
     // Negative statuses (red)
-    if (['failed', 'error', 'terminated', 'unhealthy', 'unavailable', 'false', 'crashloopbackoff', 'imagepullbackoff', 'errimagepull'].includes(val)) {
+    if (
+      [
+        'failed',
+        'error',
+        'terminated',
+        'unhealthy',
+        'unavailable',
+        'false',
+        'crashloopbackoff',
+        'imagepullbackoff',
+        'errimagepull',
+      ].includes(val)
+    ) {
       return 'fd-color--negative status-text';
     }
 
     // Warning statuses (yellow/orange)
-    if (['pending', 'waiting', 'terminating', 'unknown', 'warning', 'degraded'].includes(val)) {
+    if (
+      [
+        'pending',
+        'waiting',
+        'terminating',
+        'unknown',
+        'warning',
+        'degraded',
+      ].includes(val)
+    ) {
       return 'fd-color--warning status-text';
     }
 
     // Informative statuses (blue)
-    if (['creating', 'updating', 'provisioning', 'scaling', 'initializing'].includes(val)) {
+    if (
+      [
+        'creating',
+        'updating',
+        'provisioning',
+        'scaling',
+        'initializing',
+      ].includes(val)
+    ) {
       return 'fd-color--informative status-text';
     }
 

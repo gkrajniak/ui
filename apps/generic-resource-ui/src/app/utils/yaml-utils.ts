@@ -9,7 +9,10 @@ export const HIDDEN_ANNOTATION_PREFIXES = [
   'app.kubernetes.io/managed-by',
 ];
 
-export function resourceToYaml(resource: Resource, hideAnnotations = false): string {
+export function resourceToYaml(
+  resource: Resource,
+  hideAnnotations = false,
+): string {
   let cleanResource = stripTypename(stripManagedFields(resource));
   if (hideAnnotations) {
     cleanResource = stripHiddenAnnotations(cleanResource);
@@ -46,7 +49,7 @@ export function stripHiddenAnnotations(resource: Resource): Resource {
 
     for (const [key, value] of Object.entries(annotations)) {
       const shouldHide = HIDDEN_ANNOTATION_PREFIXES.some(
-        (prefix) => key === prefix || key.startsWith(prefix)
+        (prefix) => key === prefix || key.startsWith(prefix),
       );
       if (!shouldHide) {
         filteredAnnotations[key] = value;
@@ -70,8 +73,8 @@ export function countHiddenAnnotations(resource: Resource): number {
 
   return Object.keys(resource.metadata.annotations).filter((key) =>
     HIDDEN_ANNOTATION_PREFIXES.some(
-      (prefix) => key === prefix || key.startsWith(prefix)
-    )
+      (prefix) => key === prefix || key.startsWith(prefix),
+    ),
   ).length;
 }
 

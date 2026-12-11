@@ -8,7 +8,11 @@ describe('DetailSectionGeneratorService', () => {
     service = new DetailSectionGeneratorService();
   });
 
-  function createField(name: string, typeName = 'String', options: Partial<SchemaField> = {}): SchemaField {
+  function createField(
+    name: string,
+    typeName = 'String',
+    options: Partial<SchemaField> = {},
+  ): SchemaField {
     return {
       name,
       typeName,
@@ -21,7 +25,9 @@ describe('DetailSectionGeneratorService', () => {
     };
   }
 
-  function createFieldAnalysis(overrides: Partial<FieldAnalysis> = {}): FieldAnalysis {
+  function createFieldAnalysis(
+    overrides: Partial<FieldAnalysis> = {},
+  ): FieldAnalysis {
     return {
       coreFields: [],
       scalarSpecFields: [],
@@ -67,7 +73,10 @@ describe('DetailSectionGeneratorService', () => {
 
     it('should generate spec section when scalarSpecFields exist', () => {
       const analysis = createFieldAnalysis({
-        scalarSpecFields: [createField('displayName'), createField('replicas', 'Int')],
+        scalarSpecFields: [
+          createField('displayName'),
+          createField('replicas', 'Int'),
+        ],
       });
       const sections = service.generateSections(analysis);
 
@@ -102,7 +111,10 @@ describe('DetailSectionGeneratorService', () => {
 
     it('should generate conditions section when conditionsField exists', () => {
       const analysis = createFieldAnalysis({
-        conditionsField: createField('conditions', 'Condition', { isList: true, isScalar: false }),
+        conditionsField: createField('conditions', 'Condition', {
+          isList: true,
+          isScalar: false,
+        }),
       });
       const sections = service.generateSections(analysis);
 
@@ -161,7 +173,9 @@ describe('DetailSectionGeneratorService', () => {
       const sections = service.generateSections(analysis);
 
       const specSection = sections.find((s) => s.id === 'spec');
-      const replicasField = specSection?.fields.find((f) => f.key === 'replicas');
+      const replicasField = specSection?.fields.find(
+        (f) => f.key === 'replicas',
+      );
       expect(replicasField?.type).toBe('number');
     });
 
@@ -194,14 +208,19 @@ describe('DetailSectionGeneratorService', () => {
       const sections = service.generateSections(analysis);
 
       const specSection = sections.find((s) => s.id === 'spec');
-      const descField = specSection?.fields.find((f) => f.key === 'description');
+      const descField = specSection?.fields.find(
+        (f) => f.key === 'description',
+      );
       expect(descField?.type).toBe('text');
     });
 
     it('should map complex fields to object', () => {
       const analysis = createFieldAnalysis({
         complexSpecFields: [
-          createField('config', 'ConfigSpec', { kind: 'OBJECT', isScalar: false }),
+          createField('config', 'ConfigSpec', {
+            kind: 'OBJECT',
+            isScalar: false,
+          }),
         ],
       });
       const sections = service.generateSections(analysis);
@@ -214,7 +233,11 @@ describe('DetailSectionGeneratorService', () => {
     it('should map complex list fields to array', () => {
       const analysis = createFieldAnalysis({
         complexSpecFields: [
-          createField('items', 'Item', { kind: 'OBJECT', isScalar: false, isList: true }),
+          createField('items', 'Item', {
+            kind: 'OBJECT',
+            isScalar: false,
+            isList: true,
+          }),
         ],
       });
       const sections = service.generateSections(analysis);

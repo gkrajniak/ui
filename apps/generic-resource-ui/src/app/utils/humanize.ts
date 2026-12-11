@@ -1,5 +1,22 @@
 // Known acronyms that should stay uppercase
-const KNOWN_ACRONYMS = ['OIDC', 'URL', 'ID', 'CA', 'DNS', 'API', 'UI', 'UID', 'FGA', 'SSO', 'SAML', 'JWT', 'TLS', 'SSL', 'HTTP', 'HTTPS'];
+const KNOWN_ACRONYMS = [
+  'OIDC',
+  'URL',
+  'ID',
+  'CA',
+  'DNS',
+  'API',
+  'UI',
+  'UID',
+  'FGA',
+  'SSO',
+  'SAML',
+  'JWT',
+  'TLS',
+  'SSL',
+  'HTTP',
+  'HTTPS',
+];
 
 export function humanizeFieldName(fieldName: string): string {
   const withSpaces = fieldName.replace(/([A-Z])/g, ' $1').trim();

@@ -16,17 +16,31 @@ export class DashboardPreferencesService {
   getPreferences(workspace: string): DashboardPreferences {
     const raw = localStorage.getItem(this.key(workspace));
     if (!raw) {
-      return { ...EMPTY_PREFS, hiddenCards: [], cardOrder: [], pinnedCards: [] };
+      return {
+        ...EMPTY_PREFS,
+        hiddenCards: [],
+        cardOrder: [],
+        pinnedCards: [],
+      };
     }
     try {
       const parsed = JSON.parse(raw);
       return {
-        hiddenCards: Array.isArray(parsed.hiddenCards) ? parsed.hiddenCards : [],
+        hiddenCards: Array.isArray(parsed.hiddenCards)
+          ? parsed.hiddenCards
+          : [],
         cardOrder: Array.isArray(parsed.cardOrder) ? parsed.cardOrder : [],
-        pinnedCards: Array.isArray(parsed.pinnedCards) ? parsed.pinnedCards : [],
+        pinnedCards: Array.isArray(parsed.pinnedCards)
+          ? parsed.pinnedCards
+          : [],
       };
     } catch {
-      return { ...EMPTY_PREFS, hiddenCards: [], cardOrder: [], pinnedCards: [] };
+      return {
+        ...EMPTY_PREFS,
+        hiddenCards: [],
+        cardOrder: [],
+        pinnedCards: [],
+      };
     }
   }
 

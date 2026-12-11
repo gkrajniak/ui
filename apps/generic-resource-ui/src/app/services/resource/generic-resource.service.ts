@@ -1,6 +1,7 @@
 import { ApolloFactory } from './apollo-factory';
 import { buildGraphQLInputTypeName } from './graphql-type-naming';
 import { Injectable, inject } from '@angular/core';
+import { gql } from 'apollo-angular';
 import {
   FieldAnalysis,
   NestedFieldInfo,
@@ -11,7 +12,6 @@ import {
   ResourceOperationTypeMap,
   ResourceSubscriptionResult,
 } from 'models/index';
-import { gql } from 'apollo-angular';
 import { Observable, throwError } from 'rxjs';
 import { catchError, filter, map, startWith, switchMap } from 'rxjs/operators';
 
@@ -24,7 +24,7 @@ export class GenericResourceService {
   list(
     resourceDefinition: ResourceDefinition,
     fieldAnalysis: FieldAnalysis,
-    context: ResourceNodeContext
+    context: ResourceNodeContext,
   ): Observable<Resource[]> {
     const fieldsSelection = this.buildListFieldsSelection(fieldAnalysis);
     const group = this.normalizeGroupName(resourceDefinition.group);
@@ -76,14 +76,18 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .query({
-        query: gql`${listQuery}`,
+        query: gql`
+          ${listQuery}
+        `,
         variables,
         fetchPolicy: 'no-cache',
         errorPolicy: 'all',
       })
       .pipe(
         map((res: any): ResourceListResult => {
-          const path = group ? `${group}.${version}.${kind}` : `${version}.${kind}`;
+          const path = group
+            ? `${group}.${version}.${kind}`
+            : `${version}.${kind}`;
           return this.getValueByPath(res.data, path);
         }),
         switchMap((listResult: ResourceListResult) => {
@@ -99,7 +103,8 @@ export class GenericResourceService {
 
           if (isNamespaced && context.namespaceId) {
             subVariablesDef = '($resourceVersion: String!, $namespace: String)';
-            subArgs = '(resourceVersion: $resourceVersion, namespace: $namespace)';
+            subArgs =
+              '(resourceVersion: $resourceVersion, namespace: $namespace)';
             subVariables['namespace'] = context.namespaceId;
           }
 
@@ -113,16 +118,21 @@ export class GenericResourceService {
               }
             }
           `;
-          console.log('[GenericResourceService] Subscription query:', subscriptionQuery);
+          console.log(
+            '[GenericResourceService] Subscription query:',
+            subscriptionQuery,
+          );
 
           const result = new Map<string, Resource>(
-            items.map((item) => [item.metadata.uid!, item])
+            items.map((item) => [item.metadata.uid!, item]),
           );
 
           return this.apolloFactory
             .apollo(context)
             .subscribe({
-              query: gql`${subscriptionQuery}`,
+              query: gql`
+                ${subscriptionQuery}
+              `,
               variables: subVariables,
             })
             .pipe(
@@ -145,13 +155,13 @@ export class GenericResourceService {
 
                 return Array.from(result.values());
               }),
-              startWith(Array.from(result.values()))
+              startWith(Array.from(result.values())),
             );
         }),
         catchError((error) => {
           console.error('Error listing resources', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
@@ -160,7 +170,7 @@ export class GenericResourceService {
     resourceDefinition: ResourceDefinition,
     fieldAnalysis: FieldAnalysis,
     context: ResourceNodeContext,
-    readFromParentKcpPath = false
+    readFromParentKcpPath = false,
   ): Observable<Resource> {
     const fieldsSelection = this.buildDetailFieldsSelection(fieldAnalysis);
     const group = this.normalizeGroupName(resourceDefinition.group);
@@ -203,20 +213,24 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context, readFromParentKcpPath)
       .query({
-        query: gql`${readQuery}`,
+        query: gql`
+          ${readQuery}
+        `,
         variables,
         fetchPolicy: 'no-cache',
         errorPolicy: 'all',
       })
       .pipe(
         map((res: any): Resource => {
-          const path = group ? `${group}.${version}.${kind}` : `${version}.${kind}`;
+          const path = group
+            ? `${group}.${version}.${kind}`
+            : `${version}.${kind}`;
           return this.getValueByPath(res.data, path);
         }),
         catchError((error) => {
           console.error('Error reading resource', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
@@ -225,7 +239,7 @@ export class GenericResourceService {
     resourceDefinition: ResourceDefinition,
     fieldAnalysis: FieldAnalysis,
     context: ResourceNodeContext,
-    readFromParentKcpPath = false
+    readFromParentKcpPath = false,
   ): Observable<Resource> {
     const fieldsSelection = this.buildDetailFieldsSelection(fieldAnalysis);
     const group = this.normalizeGroupName(resourceDefinition.group);
@@ -268,14 +282,18 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context, readFromParentKcpPath)
       .query({
-        query: gql`${readQuery}`,
+        query: gql`
+          ${readQuery}
+        `,
         variables,
         fetchPolicy: 'no-cache',
         errorPolicy: 'all',
       })
       .pipe(
         map((res: any): Resource => {
-          const path = group ? `${group}.${version}.${kind}` : `${version}.${kind}`;
+          const path = group
+            ? `${group}.${version}.${kind}`
+            : `${version}.${kind}`;
           return this.getValueByPath(res.data, path);
         }),
         switchMap((resource: Resource) => {
@@ -290,7 +308,8 @@ export class GenericResourceService {
 
           if (isNamespaced && context.namespaceId) {
             subVariablesDef = '($resourceVersion: String!, $namespace: String)';
-            subArgs = '(resourceVersion: $resourceVersion, namespace: $namespace)';
+            subArgs =
+              '(resourceVersion: $resourceVersion, namespace: $namespace)';
             subVariables['namespace'] = context.namespaceId;
           }
 
@@ -304,14 +323,19 @@ export class GenericResourceService {
               }
             }
           `;
-          console.log('[GenericResourceService] Detail subscription query:', subscriptionQuery);
+          console.log(
+            '[GenericResourceService] Detail subscription query:',
+            subscriptionQuery,
+          );
 
           let currentResource = resource;
 
           return this.apolloFactory
             .apollo(context)
             .subscribe({
-              query: gql`${subscriptionQuery}`,
+              query: gql`
+                ${subscriptionQuery}
+              `,
               variables: subVariables,
             })
             .pipe(
@@ -339,13 +363,13 @@ export class GenericResourceService {
                 return currentResource;
               }),
               filter((resource): resource is Resource => resource !== null),
-              startWith(currentResource)
+              startWith(currentResource),
             );
         }),
         catchError((error) => {
           console.error('Error watching resource', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
@@ -353,7 +377,7 @@ export class GenericResourceService {
     resource: Resource,
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
-    dryRun = false
+    dryRun = false,
   ): Observable<any> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
@@ -402,7 +426,9 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .mutate({
-        mutation: gql`${createMutation}`,
+        mutation: gql`
+          ${createMutation}
+        `,
         variables,
         fetchPolicy: 'no-cache',
       })
@@ -410,7 +436,7 @@ export class GenericResourceService {
         catchError((error) => {
           console.error('Error creating resource', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
@@ -418,7 +444,7 @@ export class GenericResourceService {
     resource: Resource,
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
-    dryRun = false
+    dryRun = false,
   ): Observable<any> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
@@ -472,7 +498,9 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .mutate({
-        mutation: gql`${updateMutation}`,
+        mutation: gql`
+          ${updateMutation}
+        `,
         variables,
         fetchPolicy: 'no-cache',
       })
@@ -480,14 +508,14 @@ export class GenericResourceService {
         catchError((error) => {
           console.error('Error updating resource', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
   readYaml(
     resourceName: string,
     resourceDefinition: ResourceDefinition,
-    context: ResourceNodeContext
+    context: ResourceNodeContext,
   ): Observable<string> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
@@ -527,26 +555,30 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .query({
-        query: gql`${yamlQuery}`,
+        query: gql`
+          ${yamlQuery}
+        `,
         variables,
         fetchPolicy: 'no-cache',
       })
       .pipe(
         map((res: any): string => {
-          const path = group ? `${group}.${version}.${kind}Yaml` : `${version}.${kind}Yaml`;
+          const path = group
+            ? `${group}.${version}.${kind}Yaml`
+            : `${version}.${kind}Yaml`;
           return this.getValueByPath(res.data, path);
         }),
         catchError((error) => {
           console.error('Error reading resource YAML', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
   delete(
     resourceName: string,
     resourceDefinition: ResourceDefinition,
-    context: ResourceNodeContext
+    context: ResourceNodeContext,
   ): Observable<any> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
@@ -583,21 +615,20 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .mutate({
-        mutation: gql`${deleteMutation}`,
+        mutation: gql`
+          ${deleteMutation}
+        `,
         variables,
       })
       .pipe(
         catchError((error) => {
           console.error('Error deleting resource', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
-  applyYaml(
-    yaml: string,
-    context: ResourceNodeContext
-  ): Observable<string> {
+  applyYaml(yaml: string, context: ResourceNodeContext): Observable<string> {
     const applyMutation = `
       mutation ApplyYaml($yaml: String!) {
         applyYaml(yaml: $yaml)
@@ -609,7 +640,9 @@ export class GenericResourceService {
     return this.apolloFactory
       .apollo(context)
       .mutate({
-        mutation: gql`${applyMutation}`,
+        mutation: gql`
+          ${applyMutation}
+        `,
         variables: { yaml },
         fetchPolicy: 'no-cache',
       })
@@ -618,12 +651,18 @@ export class GenericResourceService {
         catchError((error) => {
           console.error('Error applying YAML', error);
           return throwError(() => error);
-        })
+        }),
       );
   }
 
   private buildListFieldsSelection(fieldAnalysis: FieldAnalysis): string {
-    const metadataFields = ['name', 'namespace', 'uid', 'creationTimestamp', 'labels'];
+    const metadataFields = [
+      'name',
+      'namespace',
+      'uid',
+      'creationTimestamp',
+      'labels',
+    ];
     const specFields = fieldAnalysis.scalarSpecFields
       .slice(0, 5)
       .map((f) => f.name);
@@ -633,15 +672,12 @@ export class GenericResourceService {
 
     const nestedSpecSelection = this.buildNestedFieldSelection(
       fieldAnalysis.nestedSpecFields.slice(0, 2),
-      1
+      1,
     );
 
     let selection = `metadata { ${metadataFields.join(' ')} }`;
 
-    const specSelections = [
-      ...specFields,
-      nestedSpecSelection,
-    ].filter(Boolean);
+    const specSelections = [...specFields, nestedSpecSelection].filter(Boolean);
 
     if (specSelections.length > 0) {
       selection += `\nspec { ${specSelections.join(' ')} }`;
@@ -650,7 +686,8 @@ export class GenericResourceService {
     if (statusFields.length > 0 || fieldAnalysis.conditionsField) {
       let statusSelection = statusFields.join(' ');
       if (fieldAnalysis.conditionsField) {
-        statusSelection += ' conditions { type status reason message lastTransitionTime }';
+        statusSelection +=
+          ' conditions { type status reason message lastTransitionTime }';
       }
       if (statusSelection.trim()) {
         selection += `\nstatus { ${statusSelection} }`;
@@ -682,46 +719,47 @@ export class GenericResourceService {
 
     const nestedSpecSelection = this.buildNestedFieldSelection(
       fieldAnalysis.nestedSpecFields,
-      3
+      3,
     );
     const nestedStatusSelection = this.buildNestedFieldSelection(
       fieldAnalysis.nestedStatusFields,
-      3
+      3,
     );
 
     let selection = `metadata { ${metadataFields.join(' ')} }`;
 
     // Add root-level fields (for ConfigMap, Secret, etc.)
-    const scalarRootLevelFields = fieldAnalysis.rootLevelFields
-      ?.filter((f) => f.isScalar)
-      .map((f) => f.name) ?? [];
+    const scalarRootLevelFields =
+      fieldAnalysis.rootLevelFields
+        ?.filter((f) => f.isScalar)
+        .map((f) => f.name) ?? [];
     const nestedRootLevelSelection = this.buildNestedFieldSelection(
       fieldAnalysis.nestedRootLevelFields ?? [],
-      3
+      3,
     );
-    const rootLevelSelections = [...scalarRootLevelFields, nestedRootLevelSelection].filter(Boolean);
+    const rootLevelSelections = [
+      ...scalarRootLevelFields,
+      nestedRootLevelSelection,
+    ].filter(Boolean);
     if (rootLevelSelections.length > 0) {
       selection += `\n${rootLevelSelections.join(' ')}`;
     }
 
-    const specSelections = [
-      ...specFields,
-      nestedSpecSelection,
-    ].filter(Boolean);
+    const specSelections = [...specFields, nestedSpecSelection].filter(Boolean);
 
     if (specSelections.length > 0) {
       selection += `\nspec { ${specSelections.join(' ')} }`;
     }
 
-    const statusSelections = [
-      ...statusFields,
-      nestedStatusSelection,
-    ].filter(Boolean);
+    const statusSelections = [...statusFields, nestedStatusSelection].filter(
+      Boolean,
+    );
 
     if (statusSelections.length > 0 || fieldAnalysis.conditionsField) {
       let statusSelection = statusSelections.join(' ');
       if (fieldAnalysis.conditionsField) {
-        statusSelection += ' conditions { type status reason message lastTransitionTime }';
+        statusSelection +=
+          ' conditions { type status reason message lastTransitionTime }';
       }
       if (statusSelection.trim()) {
         selection += `\nstatus { ${statusSelection} }`;
@@ -731,17 +769,18 @@ export class GenericResourceService {
     return selection;
   }
 
-
   private buildNestedFieldSelection(
     nestedFields: NestedFieldInfo[],
-    maxDepth: number
+    maxDepth: number,
   ): string {
     if (!nestedFields || nestedFields.length === 0) {
       return '';
     }
 
     return nestedFields
-      .map((nested) => this.buildNestedFieldSelectionRecursive(nested, 0, maxDepth))
+      .map((nested) =>
+        this.buildNestedFieldSelectionRecursive(nested, 0, maxDepth),
+      )
       .filter(Boolean)
       .join(' ');
   }
@@ -749,7 +788,7 @@ export class GenericResourceService {
   private buildNestedFieldSelectionRecursive(
     nestedInfo: NestedFieldInfo,
     currentDepth: number,
-    maxDepth: number
+    maxDepth: number,
   ): string {
     if (currentDepth >= maxDepth) {
       return '';
@@ -760,7 +799,11 @@ export class GenericResourceService {
 
     const nestedSelections = nestedInfo.nestedChildren
       .map((child) =>
-        this.buildNestedFieldSelectionRecursive(child, currentDepth + 1, maxDepth)
+        this.buildNestedFieldSelectionRecursive(
+          child,
+          currentDepth + 1,
+          maxDepth,
+        ),
       )
       .filter(Boolean);
 
@@ -781,23 +824,23 @@ export class GenericResourceService {
     // Handle compound words like "serviceaccounts" -> "ServiceAccounts"
     // Check for common compound patterns
     const compoundPatterns: Record<string, string> = {
-      'serviceaccounts': 'ServiceAccounts',
-      'configmaps': 'ConfigMaps',
-      'replicasets': 'ReplicaSets',
-      'daemonsets': 'DaemonSets',
-      'statefulsets': 'StatefulSets',
-      'persistentvolumes': 'PersistentVolumes',
-      'persistentvolumeclaims': 'PersistentVolumeClaims',
-      'storageclasses': 'StorageClasses',
-      'resourcequotas': 'ResourceQuotas',
-      'limitranges': 'LimitRanges',
-      'horizontalpodautoscalers': 'HorizontalPodAutoscalers',
-      'poddisruptionbudgets': 'PodDisruptionBudgets',
-      'networkpolicies': 'NetworkPolicies',
-      'ingresses': 'Ingresses',
-      'clusterroles': 'ClusterRoles',
-      'clusterrolebindings': 'ClusterRoleBindings',
-      'rolebindings': 'RoleBindings',
+      serviceaccounts: 'ServiceAccounts',
+      configmaps: 'ConfigMaps',
+      replicasets: 'ReplicaSets',
+      daemonsets: 'DaemonSets',
+      statefulsets: 'StatefulSets',
+      persistentvolumes: 'PersistentVolumes',
+      persistentvolumeclaims: 'PersistentVolumeClaims',
+      storageclasses: 'StorageClasses',
+      resourcequotas: 'ResourceQuotas',
+      limitranges: 'LimitRanges',
+      horizontalpodautoscalers: 'HorizontalPodAutoscalers',
+      poddisruptionbudgets: 'PodDisruptionBudgets',
+      networkpolicies: 'NetworkPolicies',
+      ingresses: 'Ingresses',
+      clusterroles: 'ClusterRoles',
+      clusterrolebindings: 'ClusterRoleBindings',
+      rolebindings: 'RoleBindings',
     };
 
     const lower = str.toLowerCase();

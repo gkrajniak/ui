@@ -9,13 +9,7 @@ export interface ListColumn {
 }
 
 export type ColumnType =
-  | 'text'
-  | 'date'
-  | 'boolean'
-  | 'number'
-  | 'status'
-  | 'labels'
-  | 'link';
+  'text' | 'date' | 'boolean' | 'number' | 'status' | 'labels' | 'link';
 
 export interface ListColumnConfig {
   maxColumns: number;

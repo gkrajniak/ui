@@ -2,11 +2,7 @@ import { Resource } from './resource';
 
 // Card types matching DashboardCardSpec.Type enum from extension-manager-operator
 export type DashboardCardType =
-  | 'status-table'
-  | 'count-card'
-  | 'status-summary'
-  | 'list'
-  | 'bar-chart';
+  'status-table' | 'count-card' | 'status-summary' | 'list' | 'bar-chart';
 
 // Mirrors ResourceDefinition from dashboardcard_types.go
 export interface CardResourceDefinition {
@@ -27,7 +23,12 @@ export interface DashboardCardSpec {
   resource?: CardResourceDefinition;
   dataQuery?: string;
   subscriptionQuery?: string;
-  config?: StatusTableConfig | CountCardConfig | StatusSummaryConfig | ListCardConfig | BarChartConfig;
+  config?:
+    | StatusTableConfig
+    | CountCardConfig
+    | StatusSummaryConfig
+    | ListCardConfig
+    | BarChartConfig;
 }
 
 // Per-type config interfaces
@@ -74,9 +75,9 @@ export interface DashboardCard {
 
 // User preferences for card visibility and ordering, stored in localStorage
 export interface DashboardPreferences {
-  hiddenCards: string[];   // card-id label values
-  cardOrder: string[];     // card-id label values
-  pinnedCards: string[];   // card-id label values
+  hiddenCards: string[]; // card-id label values
+  cardOrder: string[]; // card-id label values
+  pinnedCards: string[]; // card-id label values
 }
 
 // Runtime state for card data

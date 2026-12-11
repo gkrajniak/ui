@@ -14,13 +14,7 @@ export interface FormFieldConfig {
 }
 
 export type FormFieldType =
-  | 'text'
-  | 'number'
-  | 'boolean'
-  | 'select'
-  | 'textarea'
-  | 'json'
-  | 'yaml';
+  'text' | 'number' | 'boolean' | 'select' | 'textarea' | 'json' | 'yaml';
 
 export interface FormFieldValidator {
   type: 'required' | 'minLength' | 'maxLength' | 'pattern' | 'min' | 'max';
@@ -34,7 +28,7 @@ export interface FormFieldValidator {
 export class FormFieldGeneratorService {
   generateFormFields(
     requiredFields: SchemaField[],
-    allSpecFields: SchemaField[]
+    allSpecFields: SchemaField[],
   ): FormFieldConfig[] {
     const formFields: FormFieldConfig[] = [];
 
@@ -69,7 +63,7 @@ export class FormFieldGeneratorService {
 
   private convertSchemaFieldToFormField(
     schemaField: SchemaField,
-    required: boolean
+    required: boolean,
   ): FormFieldConfig {
     const baseConfig: FormFieldConfig = {
       key: schemaField.name,

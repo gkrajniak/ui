@@ -1,5 +1,5 @@
-import { FormControl } from '@angular/forms';
 import { k8sNameValidator } from './k8s-name-validator';
+import { FormControl } from '@angular/forms';
 
 describe('k8sNameValidator', () => {
   function validate(value: string) {
@@ -104,7 +104,8 @@ describe('k8sNameValidator', () => {
       const result = validate('Invalid_Name');
       expect(result).toEqual({
         k8sNameInvalid: {
-          message: 'Name must be lowercase, start and end with alphanumeric, contain only letters, numbers, and hyphens (max 63 characters)',
+          message:
+            'Name must be lowercase, start and end with alphanumeric, contain only letters, numbers, and hyphens (max 63 characters)',
         },
       });
     });

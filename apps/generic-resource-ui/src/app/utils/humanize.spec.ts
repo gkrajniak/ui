@@ -1,4 +1,4 @@
-import { humanizeFieldName, formatRelativeTime } from './humanize';
+import { formatRelativeTime, humanizeFieldName } from './humanize';
 
 describe('humanize utilities', () => {
   describe('humanizeFieldName', () => {
@@ -38,12 +38,16 @@ describe('humanize utilities', () => {
     });
 
     it('should return hours ago', () => {
-      const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+      const threeHoursAgo = new Date(
+        Date.now() - 3 * 60 * 60 * 1000,
+      ).toISOString();
       expect(formatRelativeTime(threeHoursAgo)).toBe('3h ago');
     });
 
     it('should return days ago', () => {
-      const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+      const twoDaysAgo = new Date(
+        Date.now() - 2 * 24 * 60 * 60 * 1000,
+      ).toISOString();
       expect(formatRelativeTime(twoDaysAgo)).toBe('2d ago');
     });
   });

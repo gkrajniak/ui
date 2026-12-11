@@ -7,9 +7,9 @@ import {
 } from '@angular/core';
 import { CardModule } from '@fundamental-ngx/core/card';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { DetailFieldType, NestedFieldInfo } from 'models/index';
-import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
 import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
+import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
+import { DetailFieldType, NestedFieldInfo } from 'models/index';
 import { humanizeFieldName } from 'utils/humanize';
 
 interface ScalarFieldEntry {
@@ -37,12 +37,7 @@ interface NestedFieldEntry {
  */
 @Component({
   selector: 'app-nested-object-section',
-  imports: [
-    CardModule,
-    IconComponent,
-    ValueCellComponent,
-    CopyButtonComponent,
-  ],
+  imports: [CardModule, IconComponent, ValueCellComponent, CopyButtonComponent],
   template: `
     @if (hasData()) {
       <div class="nested-section" [class.is-root]="depth() === 0">
@@ -62,7 +57,11 @@ interface NestedFieldEntry {
           <h4 class="section-title">{{ displayTitle() }}</h4>
           @if (isCollapsible()) {
             <fd-icon
-              [glyph]="isCollapsed() ? 'navigation-right-arrow' : 'navigation-down-arrow'"
+              [glyph]="
+                isCollapsed()
+                  ? 'navigation-right-arrow'
+                  : 'navigation-down-arrow'
+              "
               class="collapse-icon"
             ></fd-icon>
           }
@@ -76,14 +75,30 @@ interface NestedFieldEntry {
                 @for (field of allDisplayFields(); track field.key) {
                   <div class="field-row">
                     <div class="field-label">{{ field.label }}</div>
-                    <div class="field-value" [class.long-value]="isLongValue(field.value)">
+                    <div
+                      class="field-value"
+                      [class.long-value]="isLongValue(field.value)"
+                    >
                       @if (field.isUrl) {
                         <span class="value-with-copy">
-                          <a [href]="field.value" target="_blank" rel="noopener noreferrer" class="url-link">
-                            <fd-icon glyph="chain-link" class="url-icon"></fd-icon>
-                            <span class="url-text" [title]="field.value">{{ field.displayValue }}</span>
+                          <a
+                            [href]="field.value"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="url-link"
+                          >
+                            <fd-icon
+                              glyph="chain-link"
+                              class="url-icon"
+                            ></fd-icon>
+                            <span class="url-text" [title]="field.value">{{
+                              field.displayValue
+                            }}</span>
                           </a>
-                          <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
                         </span>
                         @if (isUrlTruncated(field.value, field.displayValue)) {
                           <button
@@ -91,7 +106,11 @@ interface NestedFieldEntry {
                             class="show-url-btn"
                             (click)="toggleUrl($event, field.key)"
                           >
-                            {{ expandedUrls().has(field.key) ? 'Hide' : 'Show full URL' }}
+                            {{
+                              expandedUrls().has(field.key)
+                                ? 'Hide'
+                                : 'Show full URL'
+                            }}
                           </button>
                           @if (expandedUrls().has(field.key)) {
                             <pre class="full-url">{{ field.value }}</pre>
@@ -99,8 +118,13 @@ interface NestedFieldEntry {
                         }
                       } @else if (field.isPath) {
                         <span class="value-with-copy">
-                          <span class="path-breadcrumb">{{ field.displayValue }}</span>
-                          <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
+                          <span class="path-breadcrumb">{{
+                            field.displayValue
+                          }}</span>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
                         </span>
                       } @else if (isLongValue(field.value)) {
                         <details class="expandable-value">
@@ -113,7 +137,10 @@ interface NestedFieldEntry {
                             [value]="field.displayValue"
                             [type]="field.type"
                           ></app-value-cell>
-                          <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
                         </span>
                       } @else {
                         <app-value-cell
@@ -322,7 +349,13 @@ export class NestedObjectSectionComponent {
 
   private readonly HIDDEN_FIELDS = ['__typename', '_typename', 'typeName'];
   private readonly URL_MIN_LENGTH_FOR_TRUNCATION = 50;
-  private readonly COPYABLE_FIELD_PATTERNS = ['id', 'uid', 'clusterId', 'clusterid', 'name'];
+  private readonly COPYABLE_FIELD_PATTERNS = [
+    'id',
+    'uid',
+    'clusterId',
+    'clusterid',
+    'name',
+  ];
   private readonly PATH_FIELD_NAMES = ['path'];
 
   protected readonly hasData = computed(() => {
@@ -338,7 +371,9 @@ export class NestedObjectSectionComponent {
       return false;
     }
 
-    const visibleKeys = Object.keys(d).filter((k) => !this.HIDDEN_FIELDS.includes(k));
+    const visibleKeys = Object.keys(d).filter(
+      (k) => !this.HIDDEN_FIELDS.includes(k),
+    );
     if (visibleKeys.length === 0) {
       return false;
     }
@@ -347,7 +382,10 @@ export class NestedObjectSectionComponent {
     if (this.isEffectivelyEmpty(d)) return false;
 
     // Also check if we would actually render any content
-    return this.scalarFieldEntries().length > 0 || this.nestedFieldEntries().length > 0;
+    return (
+      this.scalarFieldEntries().length > 0 ||
+      this.nestedFieldEntries().length > 0
+    );
   });
 
   protected readonly icon = computed(() => this.fieldInfo().icon);
@@ -422,7 +460,10 @@ export class NestedObjectSectionComponent {
     }
   }
 
-  private extractFieldsFromData(d: Record<string, any>, info: NestedFieldInfo): ScalarFieldEntry[] {
+  private extractFieldsFromData(
+    d: Record<string, any>,
+    info: NestedFieldInfo,
+  ): ScalarFieldEntry[] {
     if (info.scalarChildren.length > 0) {
       return info.scalarChildren
         .filter((f) => !this.HIDDEN_FIELDS.includes(f.name))
@@ -434,11 +475,17 @@ export class NestedObjectSectionComponent {
     return Object.entries(d)
       .filter(([key]) => !this.HIDDEN_FIELDS.includes(key))
       .filter(([, value]) => this.isScalarValue(value))
-      .filter(([, value]) => value !== null && value !== undefined && value !== '')
+      .filter(
+        ([, value]) => value !== null && value !== undefined && value !== '',
+      )
       .map(([key, value]) => this.createFieldEntry(key, value));
   }
 
-  private createFieldEntry(key: string, value: any, description?: string): ScalarFieldEntry {
+  private createFieldEntry(
+    key: string,
+    value: any,
+    description?: string,
+  ): ScalarFieldEntry {
     const isUrl = this.isUrlValue(value);
     const isPath = this.isPathField(key, value);
     const isCopyable = this.isCopyableField(key, value);
@@ -502,7 +549,10 @@ export class NestedObjectSectionComponent {
     if (typeof value === 'number') {
       return 'number';
     }
-    if (value instanceof Date || (typeof value === 'string' && this.isDateString(value))) {
+    if (
+      value instanceof Date ||
+      (typeof value === 'string' && this.isDateString(value))
+    ) {
       return 'date';
     }
     return 'text';
@@ -515,7 +565,9 @@ export class NestedObjectSectionComponent {
 
   protected isLongValue(value: any): boolean {
     if (typeof value !== 'string') return false;
-    return value.length > 60 || value.includes('\n') || value.startsWith('-----');
+    return (
+      value.length > 60 || value.includes('\n') || value.startsWith('-----')
+    );
   }
 
   protected truncateValue(value: string): string {
@@ -563,7 +615,10 @@ export class NestedObjectSectionComponent {
     if (displayValue.includes('...') || displayValue.includes('\u200B')) {
       return true;
     }
-    return displayValue.length > 28 || originalUrl.length > this.URL_MIN_LENGTH_FOR_TRUNCATION;
+    return (
+      displayValue.length > 28 ||
+      originalUrl.length > this.URL_MIN_LENGTH_FOR_TRUNCATION
+    );
   }
 
   private getDisplayValue(key: string, value: any): string {
@@ -590,10 +645,18 @@ export class NestedObjectSectionComponent {
   private isPathField(key: string, value: any): boolean {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
-    if (this.PATH_FIELD_NAMES.some(p => keyLower === p || keyLower.endsWith('path'))) {
+    if (
+      this.PATH_FIELD_NAMES.some(
+        (p) => keyLower === p || keyLower.endsWith('path'),
+      )
+    ) {
       return true;
     }
-    if (value.includes(':') && !value.startsWith('http') && value.split(':').length >= 3) {
+    if (
+      value.includes(':') &&
+      !value.startsWith('http') &&
+      value.split(':').length >= 3
+    ) {
       return true;
     }
     return false;
@@ -602,11 +665,12 @@ export class NestedObjectSectionComponent {
   private isCopyableField(key: string, value: any): boolean {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
-    return this.COPYABLE_FIELD_PATTERNS.some(pattern =>
-      keyLower === pattern ||
-      keyLower.endsWith(pattern) ||
-      keyLower.includes('id') ||
-      keyLower.includes('uuid')
+    return this.COPYABLE_FIELD_PATTERNS.some(
+      (pattern) =>
+        keyLower === pattern ||
+        keyLower.endsWith(pattern) ||
+        keyLower.includes('id') ||
+        keyLower.includes('uuid'),
     );
   }
 
@@ -625,11 +689,7 @@ export class NestedObjectSectionComponent {
   }
 
   private isNestedObject(value: any): boolean {
-    return (
-      value !== null &&
-      typeof value === 'object' &&
-      !Array.isArray(value)
-    );
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 
   private isEffectivelyEmpty(value: unknown): boolean {
@@ -638,7 +698,7 @@ export class NestedObjectSectionComponent {
     }
     if (typeof value === 'object' && !Array.isArray(value)) {
       const keys = Object.keys(value as object).filter(
-        (k) => !this.HIDDEN_FIELDS.includes(k)
+        (k) => !this.HIDDEN_FIELDS.includes(k),
       );
       if (keys.length === 0) {
         return true;

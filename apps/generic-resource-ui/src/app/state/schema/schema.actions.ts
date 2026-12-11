@@ -1,13 +1,13 @@
+import { createAction, props } from '@ngrx/store';
 import {
   FieldAnalysis,
   IntrospectionType,
   ResourceDefinition,
 } from 'models/index';
-import { createAction, props } from '@ngrx/store';
 
 export const loadSchema = createAction(
   '[Schema] Load',
-  props<{ resourceDefinition: ResourceDefinition }>()
+  props<{ resourceDefinition: ResourceDefinition }>(),
 );
 
 export const loadSchemaSuccess = createAction(
@@ -16,12 +16,12 @@ export const loadSchemaSuccess = createAction(
     resourceType: IntrospectionType;
     inputType: IntrospectionType | null;
     fieldAnalysis: FieldAnalysis;
-  }>()
+  }>(),
 );
 
 export const loadSchemaFailure = createAction(
   '[Schema] Load Failure',
-  props<{ error: string }>()
+  props<{ error: string }>(),
 );
 
 export const clearSchema = createAction('[Schema] Clear');

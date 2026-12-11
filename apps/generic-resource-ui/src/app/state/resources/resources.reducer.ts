@@ -1,3 +1,4 @@
+import { loadSchema } from '../schema/schema.actions';
 import {
   clearResources,
   clearSelectedResource,
@@ -20,9 +21,8 @@ import {
   updateResourceFailure,
   updateResourceSuccess,
 } from './resources.actions';
-import { loadSchema } from '../schema/schema.actions';
-import { Resource } from 'models/index';
 import { createReducer, on } from '@ngrx/store';
+import { Resource } from 'models/index';
 
 export interface ResourcesState {
   resources: Resource[];
@@ -69,7 +69,7 @@ export const resourcesReducer = createReducer(
     let updatedSelectedResource = state.selectedResource;
     if (state.selectedResource) {
       const updated = resources.find(
-        (r) => r.metadata.uid === state.selectedResource?.metadata.uid
+        (r) => r.metadata.uid === state.selectedResource?.metadata.uid,
       );
       if (updated) {
         updatedSelectedResource = updated;
@@ -167,5 +167,5 @@ export const resourcesReducer = createReducer(
   on(loadSchema, (state): ResourcesState => ({
     ...initialState,
     selectedResourceName: state.selectedResourceName,
-  }))
+  })),
 );

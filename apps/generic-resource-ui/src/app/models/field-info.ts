@@ -47,7 +47,13 @@ export const CORE_METADATA_FIELDS = [
   'managedFields',
 ] as const;
 
-export const SCALAR_TYPES = ['String', 'Int', 'Float', 'Boolean', 'ID'] as const;
+export const SCALAR_TYPES = [
+  'String',
+  'Int',
+  'Float',
+  'Boolean',
+  'ID',
+] as const;
 
 export const PRIORITY_DISPLAY_FIELDS = [
   'displayName',

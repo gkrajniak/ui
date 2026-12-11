@@ -1,24 +1,27 @@
 import {
+  CdkDragDrop,
+  DragDropModule,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
+import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
-  inject,
   OnInit,
+  computed,
+  inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
 import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { PopoverModule } from '@fundamental-ngx/core/popover';
 import { ListModule } from '@fundamental-ngx/core/list';
+import { PopoverModule } from '@fundamental-ngx/core/popover';
 import {
   ILuigiContextTypes,
   LuigiContextServiceImpl,
 } from '@luigi-project/client-support-angular';
-import { timer, take, filter } from 'rxjs';
 import { CardHostComponent } from 'components/dashboard-cards/card-host/card-host.component';
 import {
   DashboardCard,
@@ -26,16 +29,23 @@ import {
   NodeContext,
   ResourceNodeContext,
 } from 'models/index';
+import { filter, take, timer } from 'rxjs';
 import { ConfigService } from 'services/config/config.service';
-import { DashboardService } from 'services/dashboard/dashboard.service';
 import { DashboardPreferencesService } from 'services/dashboard/dashboard-preferences.service';
+import { DashboardService } from 'services/dashboard/dashboard.service';
 
 function getCardId(card: DashboardCard): string {
-  return card.metadata.labels?.['ui.platform-mesh.io/card-id'] ?? card.metadata.name;
+  return (
+    card.metadata.labels?.['ui.platform-mesh.io/card-id'] ?? card.metadata.name
+  );
 }
 
 function getCategory(card: DashboardCard): string {
-  return card.spec.category ?? card.metadata.labels?.['ui.platform-mesh.io/category'] ?? 'general';
+  return (
+    card.spec.category ??
+    card.metadata.labels?.['ui.platform-mesh.io/category'] ??
+    'general'
+  );
 }
 
 function formatCategory(category: string): string {
@@ -77,7 +87,10 @@ interface CategoryGroup {
 
       @if (loading()) {
         <div class="dashboard-loading">
-          <fd-busy-indicator [loading]="true" label="Loading dashboard..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading dashboard..."
+          ></fd-busy-indicator>
         </div>
       } @else if (error()) {
         <div class="dashboard-error">
@@ -93,14 +106,28 @@ interface CategoryGroup {
         @for (group of cardsByCategory(); track group.name) {
           <section class="category-section">
             <h3 class="category-title">{{ group.displayName }}</h3>
-            <div class="card-grid" cdkDropList [cdkDropListData]="group.name" (cdkDropListDropped)="onDrop($event)">
+            <div
+              class="card-grid"
+              cdkDropList
+              [cdkDropListData]="group.name"
+              (cdkDropListDropped)="onDrop($event)"
+            >
               @for (card of group.cards; track getCardId(card)) {
-                <div class="card-wrapper" [class.card-pinned]="isPinned(card)" [class.card-hidden-style]="isHidden(card)" [class.card-wide]="isWide(card)" cdkDrag>
+                <div
+                  class="card-wrapper"
+                  [class.card-pinned]="isPinned(card)"
+                  [class.card-hidden-style]="isHidden(card)"
+                  [class.card-wide]="isWide(card)"
+                  cdkDrag
+                >
                   <div class="card-drag-placeholder" *cdkDragPlaceholder></div>
                   <div class="card-inner">
                     <div class="card-overlay-actions">
                       @if (isPinned(card)) {
-                        <fd-icon glyph="pushpin-on" class="pin-indicator"></fd-icon>
+                        <fd-icon
+                          glyph="pushpin-on"
+                          class="pin-indicator"
+                        ></fd-icon>
                       }
                       <div class="card-action-buttons">
                         <fd-popover [noArrow]="true" [placement]="'bottom-end'">
@@ -137,7 +164,10 @@ interface CategoryGroup {
                         </fd-popover>
                       </div>
                     </div>
-                    <app-card-host [spec]="card.spec" [context]="context()!"></app-card-host>
+                    <app-card-host
+                      [spec]="card.spec"
+                      [context]="context()!"
+                    ></app-card-host>
                   </div>
                 </div>
               }
@@ -295,7 +325,8 @@ interface CategoryGroup {
         min-height: 120px;
         transition: transform 200ms ease;
       }
-      .card-grid.cdk-drop-list-dragging .card-wrapper:not(.cdk-drag-placeholder) {
+      .card-grid.cdk-drop-list-dragging
+        .card-wrapper:not(.cdk-drag-placeholder) {
         transition: transform 200ms ease;
       }
     `,
@@ -374,10 +405,10 @@ export class DashboardComponent implements OnInit {
         filter(
           (msg) =>
             msg.contextType === ILuigiContextTypes.INIT ||
-            msg.contextType === ILuigiContextTypes.UPDATE
+            msg.contextType === ILuigiContextTypes.UPDATE,
         ),
         take(1),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((msg) => {
         this.luigiInitialized = true;
@@ -407,7 +438,9 @@ export class DashboardComponent implements OnInit {
             .loadConfig()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((config) => {
-              this.initDashboard(this.configService.toResourceNodeContext(config));
+              this.initDashboard(
+                this.configService.toResourceNodeContext(config),
+              );
             });
         }
       });
@@ -491,7 +524,10 @@ export class DashboardComponent implements OnInit {
     this.preferences.set(this.preferencesService.getPreferences(workspace));
   }
 
-  private sortCards(cards: DashboardCard[], prefs: DashboardPreferences): DashboardCard[] {
+  private sortCards(
+    cards: DashboardCard[],
+    prefs: DashboardPreferences,
+  ): DashboardCard[] {
     return [...cards].sort((a, b) => {
       const aId = getCardId(a);
       const bId = getCardId(b);

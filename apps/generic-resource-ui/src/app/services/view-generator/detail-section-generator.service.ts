@@ -115,7 +115,7 @@ export class DetailSectionGeneratorService {
 
   private generateStatusSection(fieldAnalysis: FieldAnalysis): DetailSection {
     const fields: DetailField[] = fieldAnalysis.statusFields.map((field) =>
-      this.convertSchemaFieldToDetailField(field, 'status')
+      this.convertSchemaFieldToDetailField(field, 'status'),
     );
 
     return {
@@ -146,7 +146,7 @@ export class DetailSectionGeneratorService {
 
   private convertSchemaFieldToDetailField(
     schemaField: SchemaField,
-    section: string
+    section: string,
   ): DetailField {
     return {
       key: schemaField.name,
@@ -169,7 +169,10 @@ export class DetailSectionGeneratorService {
       case 'Float':
         return 'number';
       default:
-        if (schemaField.kind === 'OBJECT' || schemaField.kind === 'INPUT_OBJECT') {
+        if (
+          schemaField.kind === 'OBJECT' ||
+          schemaField.kind === 'INPUT_OBJECT'
+        ) {
           return 'object';
         }
         return 'text';

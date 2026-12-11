@@ -400,76 +400,358 @@
               "name": "automation",
               "type": {
                 "fields": [
-                  { "name": "baseDomain", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "isGithubEnterprise", "type": { "kind": "SCALAR", "name": "Boolean", "ofType": null } },
-                  { "name": "login", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "metadataFile", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "path", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "refName", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "repo", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "repoUrl", "type": { "kind": "SCALAR", "name": "String", "ofType": null } }
+                  {
+                    "name": "baseDomain",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "isGithubEnterprise",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "Boolean",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "login",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "metadataFile",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "path",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "refName",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "repo",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "repoUrl",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  }
                 ],
                 "kind": "OBJECT",
                 "name": "Componentspecspecautomation",
                 "ofType": null
               }
             },
-            { "description": "", "name": "boundedContext", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "componentType", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "dependsOn", "type": { "fields": null, "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
-            { "description": "", "name": "description", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "displayName", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "exposes", "type": { "fields": null, "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
+            {
+              "description": "",
+              "name": "boundedContext",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "componentType",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "dependsOn",
+              "type": {
+                "fields": null,
+                "kind": "LIST",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "String" }
+              }
+            },
+            {
+              "description": "",
+              "name": "description",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "displayName",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "exposes",
+              "type": {
+                "fields": null,
+                "kind": "LIST",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "String" }
+              }
+            },
             {
               "description": "",
               "name": "extensions",
               "type": {
                 "fields": [
-                  { "name": "ci", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsci", "ofType": null } },
-                  { "name": "contributors", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionscontributors", "ofType": null } },
-                  { "name": "docs", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsdocs", "ofType": null } },
-                  { "name": "dora", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsdora", "ofType": null } },
-                  { "name": "issues", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsissues", "ofType": null } },
-                  { "name": "jira", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsjira", "ofType": null } },
-                  { "name": "languages", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionslanguages", "ofType": null } },
-                  { "name": "links", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionslinks", "ofType": null } },
-                  { "name": "piper", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionspiper", "ofType": null } },
-                  { "name": "repository", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsrepository", "ofType": null } },
-                  { "name": "team", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsteam", "ofType": null } },
-                  { "name": "teams", "type": { "kind": "LIST", "name": null, "ofType": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionsteams" } } },
-                  { "name": "template", "type": { "kind": "OBJECT", "name": "Componentspecspecextensionsspecextensionstemplate", "ofType": null } },
-                  { "name": "toolProbabilities", "type": { "kind": "OBJECT", "name": "ComponentspecspecextensionsspecextensionstoolProbabilities", "ofType": null } },
-                  { "name": "vulnerabilityExtension", "type": { "kind": "OBJECT", "name": "ComponentspecspecextensionsspecextensionsvulnerabilityExtension", "ofType": null } }
+                  {
+                    "name": "ci",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsci",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "contributors",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionscontributors",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "docs",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsdocs",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "dora",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsdora",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "issues",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsissues",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "jira",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsjira",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "languages",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionslanguages",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "links",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionslinks",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "piper",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionspiper",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "repository",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsrepository",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "team",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionsteam",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "teams",
+                    "type": {
+                      "kind": "LIST",
+                      "name": null,
+                      "ofType": {
+                        "kind": "OBJECT",
+                        "name": "Componentspecspecextensionsspecextensionsteams"
+                      }
+                    }
+                  },
+                  {
+                    "name": "template",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "Componentspecspecextensionsspecextensionstemplate",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "toolProbabilities",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "ComponentspecspecextensionsspecextensionstoolProbabilities",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "vulnerabilityExtension",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "ComponentspecspecextensionsspecextensionsvulnerabilityExtension",
+                      "ofType": null
+                    }
+                  }
                 ],
                 "kind": "OBJECT",
                 "name": "Componentspecspecextensions",
                 "ofType": null
               }
             },
-            { "description": "", "name": "id", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "labels", "type": { "fields": null, "kind": "SCALAR", "name": "StringMapInput", "ofType": null } },
+            {
+              "description": "",
+              "name": "id",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "labels",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "StringMapInput",
+                "ofType": null
+              }
+            },
             {
               "description": "",
               "name": "logo",
               "type": {
                 "fields": [
-                  { "name": "defaultImage", "type": { "kind": "OBJECT", "name": "ComponentspecspeclogospeclogodefaultImage", "ofType": null } }
+                  {
+                    "name": "defaultImage",
+                    "type": {
+                      "kind": "OBJECT",
+                      "name": "ComponentspecspeclogospeclogodefaultImage",
+                      "ofType": null
+                    }
+                  }
                 ],
                 "kind": "OBJECT",
                 "name": "Componentspecspeclogo",
                 "ofType": null
               }
             },
-            { "description": "", "name": "longDescription", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "tags", "type": { "fields": null, "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
+            {
+              "description": "",
+              "name": "longDescription",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "tags",
+              "type": {
+                "fields": null,
+                "kind": "LIST",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "String" }
+              }
+            },
             {
               "description": "",
               "name": "type",
               "type": {
                 "fields": [
-                  { "name": "categories", "type": { "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
-                  { "name": "lifecycle", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                  { "name": "name", "type": { "kind": "SCALAR", "name": "String", "ofType": null } }
+                  {
+                    "name": "categories",
+                    "type": {
+                      "kind": "LIST",
+                      "name": null,
+                      "ofType": { "kind": "SCALAR", "name": "String" }
+                    }
+                  },
+                  {
+                    "name": "lifecycle",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "type": {
+                      "kind": "SCALAR",
+                      "name": "String",
+                      "ofType": null
+                    }
+                  }
                 ],
                 "kind": "OBJECT",
                 "name": "Componentspecspectype",
@@ -496,22 +778,100 @@
                 "name": null,
                 "ofType": {
                   "fields": [
-                    { "name": "lastTransitionTime", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                    { "name": "message", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                    { "name": "observedGeneration", "type": { "kind": "SCALAR", "name": "Int", "ofType": null } },
-                    { "name": "reason", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                    { "name": "status", "type": { "kind": "SCALAR", "name": "String", "ofType": null } },
-                    { "name": "type", "type": { "kind": "SCALAR", "name": "String", "ofType": null } }
+                    {
+                      "name": "lastTransitionTime",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "String",
+                        "ofType": null
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "String",
+                        "ofType": null
+                      }
+                    },
+                    {
+                      "name": "observedGeneration",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "Int",
+                        "ofType": null
+                      }
+                    },
+                    {
+                      "name": "reason",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "String",
+                        "ofType": null
+                      }
+                    },
+                    {
+                      "name": "status",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "String",
+                        "ofType": null
+                      }
+                    },
+                    {
+                      "name": "type",
+                      "type": {
+                        "kind": "SCALAR",
+                        "name": "String",
+                        "ofType": null
+                      }
+                    }
                   ],
                   "kind": "OBJECT",
                   "name": "Componentstatusstatusconditions"
                 }
               }
             },
-            { "description": "", "name": "eventingLastUpdateTime", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "eventingObservedGeneration", "type": { "fields": null, "kind": "SCALAR", "name": "Int", "ofType": null } },
-            { "description": "", "name": "nextReconcileTime", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "observedGeneration", "type": { "fields": null, "kind": "SCALAR", "name": "Int", "ofType": null } }
+            {
+              "description": "",
+              "name": "eventingLastUpdateTime",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "eventingObservedGeneration",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "Int",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "nextReconcileTime",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "observedGeneration",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "Int",
+                "ofType": null
+              }
+            }
           ],
           "inputFields": null,
           "kind": "OBJECT",
@@ -523,14 +883,86 @@
       "data": {
         "__type": {
           "fields": [
-            { "description": "", "name": "baseDomain", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "isGithubEnterprise", "type": { "fields": null, "kind": "SCALAR", "name": "Boolean", "ofType": null } },
-            { "description": "", "name": "login", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "metadataFile", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "path", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "refName", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "repo", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "repoUrl", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } }
+            {
+              "description": "",
+              "name": "baseDomain",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "isGithubEnterprise",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "Boolean",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "login",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "metadataFile",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "path",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "refName",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "repo",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "repoUrl",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            }
           ],
           "inputFields": null,
           "kind": "OBJECT",
@@ -542,9 +974,36 @@
       "data": {
         "__type": {
           "fields": [
-            { "description": "", "name": "categories", "type": { "fields": null, "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
-            { "description": "", "name": "lifecycle", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } },
-            { "description": "", "name": "name", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } }
+            {
+              "description": "",
+              "name": "categories",
+              "type": {
+                "fields": null,
+                "kind": "LIST",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "String" }
+              }
+            },
+            {
+              "description": "",
+              "name": "lifecycle",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            {
+              "description": "",
+              "name": "name",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            }
           ],
           "inputFields": null,
           "kind": "OBJECT",
@@ -556,7 +1015,16 @@
       "data": {
         "__type": {
           "fields": [
-            { "description": "", "name": "url", "type": { "fields": null, "kind": "SCALAR", "name": "String", "ofType": null } }
+            {
+              "description": "",
+              "name": "url",
+              "type": {
+                "fields": null,
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            }
           ],
           "inputFields": null,
           "kind": "OBJECT",

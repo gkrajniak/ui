@@ -20,7 +20,9 @@ export class ReadyStatusDetectorService {
       return this.createUnknownStatus();
     }
 
-    const conditionsStatus = this.checkConditions(status['conditions'] as Condition[] | undefined);
+    const conditionsStatus = this.checkConditions(
+      status['conditions'] as Condition[] | undefined,
+    );
     if (conditionsStatus) {
       return conditionsStatus;
     }
@@ -30,7 +32,9 @@ export class ReadyStatusDetectorService {
       return phaseStatus;
     }
 
-    const readyFieldStatus = this.checkReadyField(status['ready'] as boolean | undefined);
+    const readyFieldStatus = this.checkReadyField(
+      status['ready'] as boolean | undefined,
+    );
     if (readyFieldStatus) {
       return readyFieldStatus;
     }
@@ -43,13 +47,15 @@ export class ReadyStatusDetectorService {
     return this.createUnknownStatus();
   }
 
-  private checkConditions(conditions: Condition[] | undefined): ReadyStatus | null {
+  private checkConditions(
+    conditions: Condition[] | undefined,
+  ): ReadyStatus | null {
     if (!conditions || !Array.isArray(conditions)) {
       return null;
     }
 
     const readyCondition = conditions.find(
-      (c) => c.type?.toLowerCase() === 'ready'
+      (c) => c.type?.toLowerCase() === 'ready',
     );
 
     if (readyCondition) {
@@ -63,7 +69,7 @@ export class ReadyStatusDetectorService {
     }
 
     const availableCondition = conditions.find(
-      (c) => c.type?.toLowerCase() === 'available'
+      (c) => c.type?.toLowerCase() === 'available',
     );
 
     if (availableCondition) {
@@ -163,7 +169,7 @@ export class ReadyStatusDetectorService {
   }
 
   private conditionStatusToReadyStatus(
-    status: 'True' | 'False' | 'Unknown'
+    status: 'True' | 'False' | 'Unknown',
   ): ReadyStatusType {
     switch (status) {
       case 'True':

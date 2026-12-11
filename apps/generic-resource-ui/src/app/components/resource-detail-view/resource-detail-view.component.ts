@@ -1,11 +1,7 @@
+import { DataSectionComponent } from './data-section/data-section.component';
 import { SpecSectionComponent } from './spec-section/spec-section.component';
 import { StatusSectionComponent } from './status-section/status-section.component';
-import { DataSectionComponent } from './data-section/data-section.component';
 import { YamlPanelComponent } from './yaml-panel/yaml-panel.component';
-import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
-import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
-import { LabelsDisplayComponent } from 'components/shared/labels-display/labels-display.component';
-import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,24 +23,44 @@ import { ObjectStatusComponent } from '@fundamental-ngx/core/object-status';
 import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
 import {
   DynamicPageComponent,
-  DynamicPageTitleComponent,
+  DynamicPageContentComponent,
   DynamicPageGlobalActionsComponent,
   DynamicPageHeaderComponent,
-  DynamicPageContentComponent,
+  DynamicPageTitleComponent,
 } from '@fundamental-ngx/platform/dynamic-page';
 import { Store } from '@ngrx/store';
-import { combineLatest, distinctUntilChanged, filter, map, switchMap, take } from 'rxjs';
+import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
+import { LabelsDisplayComponent } from 'components/shared/labels-display/labels-display.component';
+import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
+import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
+import {
+  combineLatest,
+  distinctUntilChanged,
+  filter,
+  map,
+  switchMap,
+  take,
+} from 'rxjs';
 import { ContextService } from 'services/context/context.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { selectIsContextInitialized, selectNamespaceId, selectResourceDefinition, selectResourceId } from 'state/context/context.selectors';
 import { setNamespace } from 'state/context/context.actions';
+import {
+  selectIsContextInitialized,
+  selectNamespaceId,
+  selectResourceDefinition,
+  selectResourceId,
+} from 'state/context/context.selectors';
 import { loadResourceDetail } from 'state/resources/resources.actions';
 import {
   selectDetailLoading,
   selectSelectedResource,
 } from 'state/resources/resources.selectors';
 import { selectFieldAnalysis } from 'state/schema/schema.selectors';
-import { openDeleteConfirmation, openEditModal, toggleYamlPanel } from 'state/ui/ui.actions';
+import {
+  openDeleteConfirmation,
+  openEditModal,
+  toggleYamlPanel,
+} from 'state/ui/ui.actions';
 import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
 
 @Component({
@@ -74,7 +90,11 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
   template: `
     <fd-busy-indicator [loading]="loading()" size="m" [block]="true">
       @if (resource()) {
-        <fdp-dynamic-page ariaLabel="Resource Detail" size="large" [autoResponsive]="false">
+        <fdp-dynamic-page
+          ariaLabel="Resource Detail"
+          size="large"
+          [autoResponsive]="false"
+        >
           <fdp-dynamic-page-title
             [title]="resource()!.metadata.name"
             [subtitle]="subtitle()"
@@ -123,7 +143,10 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
               @if (resource()!.metadata.namespace) {
                 <fd-facet type="key-value">
                   <label fd-form-label [colon]="true">Namespace</label>
-                  <span fd-object-status [label]="resource()!.metadata.namespace"></span>
+                  <span
+                    fd-object-status
+                    [label]="resource()!.metadata.namespace"
+                  ></span>
                 </fd-facet>
               }
 
@@ -151,26 +174,34 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
 
               <fd-facet type="custom" class="more-link-facet">
                 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-                <span
-                  class="show-more-link"
-                  (click)="toggleExtendedMetadata()"
-                >
+                <span class="show-more-link" (click)="toggleExtendedMetadata()">
                   {{ showExtendedMetadata() ? 'Show less' : 'More...' }}
                 </span>
               </fd-facet>
             </fd-facet-group>
 
             @if (showExtendedMetadata()) {
-              <fd-facet-group ariaLabel="Extended Metadata" class="extended-metadata">
+              <fd-facet-group
+                ariaLabel="Extended Metadata"
+                class="extended-metadata"
+              >
                 <fd-facet type="key-value">
                   <label fd-form-label [colon]="true">Resource Version</label>
-                  <span fd-object-status [label]="resource()!.metadata.resourceVersion"></span>
+                  <span
+                    fd-object-status
+                    [label]="resource()!.metadata.resourceVersion"
+                  ></span>
                 </fd-facet>
 
                 @if (resource()!.metadata.generation) {
                   <fd-facet type="key-value">
                     <label fd-form-label [colon]="true">Generation</label>
-                    <span fd-object-status [label]="resource()!.metadata.generation?.toString() ?? ''"></span>
+                    <span
+                      fd-object-status
+                      [label]="
+                        resource()!.metadata.generation?.toString() ?? ''
+                      "
+                    ></span>
                   </fd-facet>
                 }
 
@@ -180,7 +211,10 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                     <span class="uid-text">
                       {{ resource()!.metadata.uid }}
                     </span>
-                    <app-copy-button [value]="resource()!.metadata.uid ?? ''" label="UID"></app-copy-button>
+                    <app-copy-button
+                      [value]="resource()!.metadata.uid ?? ''"
+                      label="UID"
+                    ></app-copy-button>
                   </span>
                 </fd-facet>
 
@@ -202,7 +236,10 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                     <div class="facet-labels-section">
                       <label fd-form-label [colon]="true">Finalizers</label>
                       <div class="finalizers-list">
-                        @for (finalizer of resource()!.metadata.finalizers; track finalizer) {
+                        @for (
+                          finalizer of resource()!.metadata.finalizers;
+                          track finalizer
+                        ) {
                           <span class="finalizer-tag">{{ finalizer }}</span>
                         }
                       </div>
@@ -213,9 +250,14 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                 @if (hasOwnerReferences()) {
                   <fd-facet type="custom" class="labels-facet">
                     <div class="facet-labels-section">
-                      <label fd-form-label [colon]="true">Owner References</label>
+                      <label fd-form-label [colon]="true"
+                        >Owner References</label
+                      >
                       <div class="owner-refs-list">
-                        @for (owner of resource()!.metadata.ownerReferences; track owner.uid) {
+                        @for (
+                          owner of resource()!.metadata.ownerReferences;
+                          track owner.uid
+                        ) {
                           <span class="owner-ref-tag" [title]="owner.uid">
                             {{ owner.kind }}/{{ owner.name }}
                           </span>
@@ -363,20 +405,23 @@ export class ResourceDetailViewComponent implements OnInit {
   private readyStatusDetector = inject(ReadyStatusDetectorService);
 
   protected readonly resource = toSignal(
-    this.store.select(selectSelectedResource)
+    this.store.select(selectSelectedResource),
   );
   protected readonly resourceDefinition = toSignal(
-    this.store.select(selectResourceDefinition)
+    this.store.select(selectResourceDefinition),
   );
   protected readonly fieldAnalysis = toSignal(
-    this.store.select(selectFieldAnalysis)
+    this.store.select(selectFieldAnalysis),
   );
-  protected readonly loading = toSignal(this.store.select(selectDetailLoading), {
-    initialValue: false,
-  });
+  protected readonly loading = toSignal(
+    this.store.select(selectDetailLoading),
+    {
+      initialValue: false,
+    },
+  );
   protected readonly yamlPanelOpen = toSignal(
     this.store.select(selectYamlPanelOpen),
-    { initialValue: false }
+    { initialValue: false },
   );
 
   protected readonly readyStatus = computed(() => {
@@ -396,7 +441,10 @@ export class ResourceDetailViewComponent implements OnInit {
 
   protected readonly hasAnnotations = computed(() => {
     const res = this.resource();
-    return res?.metadata?.annotations && Object.keys(res.metadata.annotations).length > 0;
+    return (
+      res?.metadata?.annotations &&
+      Object.keys(res.metadata.annotations).length > 0
+    );
   });
 
   protected readonly hasFinalizers = computed(() => {
@@ -406,7 +454,9 @@ export class ResourceDetailViewComponent implements OnInit {
 
   protected readonly hasOwnerReferences = computed(() => {
     const res = this.resource();
-    return res?.metadata?.ownerReferences && res.metadata.ownerReferences.length > 0;
+    return (
+      res?.metadata?.ownerReferences && res.metadata.ownerReferences.length > 0
+    );
   });
 
   protected readonly hasStatus = computed(() => {
@@ -415,7 +465,12 @@ export class ResourceDetailViewComponent implements OnInit {
   });
 
   protected readonly hasExtendedMetadata = computed(() => {
-    return this.hasLabels() || this.hasAnnotations() || this.hasFinalizers() || this.hasOwnerReferences();
+    return (
+      this.hasLabels() ||
+      this.hasAnnotations() ||
+      this.hasFinalizers() ||
+      this.hasOwnerReferences()
+    );
   });
 
   protected readonly showExtendedMetadata = signal(false);
@@ -461,11 +516,18 @@ export class ResourceDetailViewComponent implements OnInit {
         }),
         map(([, , resourceDef, routeName, contextResourceId]) => ({
           // Include resource definition key to detect context/schema changes
-          contextKey: resourceDef ? `${resourceDef.group}/${resourceDef.kind}` : '',
+          contextKey: resourceDef
+            ? `${resourceDef.group}/${resourceDef.kind}`
+            : '',
           name: routeName || contextResourceId,
         })),
-        filter((data): data is { contextKey: string; name: string } => !!data.name),
-        distinctUntilChanged((prev, curr) => prev.name === curr.name && prev.contextKey === curr.contextKey)
+        filter(
+          (data): data is { contextKey: string; name: string } => !!data.name,
+        ),
+        distinctUntilChanged(
+          (prev, curr) =>
+            prev.name === curr.name && prev.contextKey === curr.contextKey,
+        ),
       )
       .subscribe(({ name }) => {
         this.store.dispatch(loadResourceDetail({ resourceName: name }));
@@ -486,10 +548,12 @@ export class ResourceDetailViewComponent implements OnInit {
   onDelete(): void {
     const res = this.resource();
     if (res) {
-      this.store.dispatch(openDeleteConfirmation({
-        resourceName: res.metadata.name,
-        resourceNamespace: res.metadata.namespace,
-      }));
+      this.store.dispatch(
+        openDeleteConfirmation({
+          resourceName: res.metadata.name,
+          resourceNamespace: res.metadata.namespace,
+        }),
+      );
     }
   }
 

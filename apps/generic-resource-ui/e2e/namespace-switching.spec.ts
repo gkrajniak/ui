@@ -1,6 +1,6 @@
-import { test, expect, Page, Route } from 'playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Page, Route, expect, test } from 'playwright/test';
 
 /**
  * Namespace Switching E2E Test Suite
@@ -25,12 +25,18 @@ interface ServiceAccountFixture {
 }
 
 function loadFixture(): ServiceAccountFixture {
-  const fixturePath = path.join(process.cwd(), 'e2e/fixtures/serviceaccounts.fixture.json');
+  const fixturePath = path.join(
+    process.cwd(),
+    'e2e/fixtures/serviceaccounts.fixture.json',
+  );
   return JSON.parse(fs.readFileSync(fixturePath, 'utf-8'));
 }
 
 function activateServiceAccountConfig() {
-  const configPath = path.join(process.cwd(), 'src/assets/configs/serviceaccounts.json');
+  const configPath = path.join(
+    process.cwd(),
+    'src/assets/configs/serviceaccounts.json',
+  );
   const targetPath = path.join(process.cwd(), 'src/assets/config.json');
 
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -41,15 +47,27 @@ function activateServiceAccountConfig() {
   fs.writeFileSync(targetPath, JSON.stringify(config, null, 2));
 }
 
-async function setupGraphQLMock(page: Page, fixture: ServiceAccountFixture, currentNamespace: string | null) {
+async function setupGraphQLMock(
+  page: Page,
+  fixture: ServiceAccountFixture,
+  currentNamespace: string | null,
+) {
   await page.route('**/graphql', async (route: Route) => {
     const request = route.request();
     const postData = request.postDataJSON();
     const query = postData?.query || '';
     const variables = postData?.variables || {};
 
-    const shortQuery = query.substring(0, 100).replace(/\n/g, ' ').replace(/\s+/g, ' ');
-    console.log('  [Mock] GraphQL:', shortQuery, 'namespace:', variables.namespace);
+    const shortQuery = query
+      .substring(0, 100)
+      .replace(/\n/g, ' ')
+      .replace(/\s+/g, ' ');
+    console.log(
+      '  [Mock] GraphQL:',
+      shortQuery,
+      'namespace:',
+      variables.namespace,
+    );
 
     // Handle introspection queries
     if (query.includes('__type(name:') || query.includes('__type (name:')) {
@@ -136,7 +154,10 @@ async function setupGraphQLMock(page: Page, fixture: ServiceAccountFixture, curr
     }
 
     // Handle detail queries
-    if (query.includes('GetResource') || (query.includes('ServiceAccount') && query.includes('(name:'))) {
+    if (
+      query.includes('GetResource') ||
+      (query.includes('ServiceAccount') && query.includes('(name:'))
+    ) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -168,9 +189,12 @@ async function setupGraphQLMock(page: Page, fixture: ServiceAccountFixture, curr
 async function waitForAppReady(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   await page
-    .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state, .loading', {
-      timeout: 15000,
-    })
+    .waitForSelector(
+      'fd-table tbody tr, app-resource-detail-view, .empty-state, .loading',
+      {
+        timeout: 15000,
+      },
+    )
     .catch(() => {});
   await page.waitForTimeout(1500);
 }
@@ -186,13 +210,17 @@ test.describe('Namespace Switching', () => {
     activateServiceAccountConfig();
   });
 
-  test('should display namespace selector for namespaced resources', async ({ page }) => {
+  test('should display namespace selector for namespaced resources', async ({
+    page,
+  }) => {
     await setupGraphQLMock(page, fixture, null);
     await page.goto(`${STANDALONE_BASE}/#/`);
     await waitForAppReady(page);
 
     // Check that the namespace selector is present
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox[placeholder*="namespace" i]');
+    const namespaceSelector = page.locator(
+      '[test-id="namespace-selector"], .namespace-selector, fd-combobox[placeholder*="namespace" i]',
+    );
     await expect(namespaceSelector).toBeVisible({ timeout: 10000 });
 
     await page.screenshot({
@@ -207,12 +235,18 @@ test.describe('Namespace Switching', () => {
     await waitForAppReady(page);
 
     // Open the namespace selector dropdown
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
     // Check for "All Namespaces" option
-    const allNamespacesOption = page.locator('fd-option:has-text("All Namespaces"), li:has-text("All Namespaces"), .fd-list__item:has-text("All Namespaces")');
+    const allNamespacesOption = page.locator(
+      'fd-option:has-text("All Namespaces"), li:has-text("All Namespaces"), .fd-list__item:has-text("All Namespaces")',
+    );
     await expect(allNamespacesOption).toBeVisible({ timeout: 5000 });
 
     await page.screenshot({
@@ -227,13 +261,19 @@ test.describe('Namespace Switching', () => {
     await waitForAppReady(page);
 
     // Open the namespace selector dropdown
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
     // Verify expected namespaces are in the dropdown
     for (const ns of ['default', 'kube-system', 'production', 'staging']) {
-      const nsOption = page.locator(`fd-option:has-text("${ns}"), li:has-text("${ns}"), .fd-list__item:has-text("${ns}")`);
+      const nsOption = page.locator(
+        `fd-option:has-text("${ns}"), li:has-text("${ns}"), .fd-list__item:has-text("${ns}")`,
+      );
       await expect(nsOption).toBeVisible({ timeout: 3000 });
     }
 
@@ -243,17 +283,25 @@ test.describe('Namespace Switching', () => {
     });
   });
 
-  test('should switch to specific namespace and show filtered resources', async ({ page }) => {
+  test('should switch to specific namespace and show filtered resources', async ({
+    page,
+  }) => {
     await setupGraphQLMock(page, fixture, 'production');
     await page.goto(`${STANDALONE_BASE}/#/`);
     await waitForAppReady(page);
 
     // Open the namespace selector and select "production"
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
-    const productionOption = page.locator('fd-option:has-text("production"), li:has-text("production")').first();
+    const productionOption = page
+      .locator('fd-option:has-text("production"), li:has-text("production")')
+      .first();
     await productionOption.click();
     await page.waitForTimeout(1000);
 
@@ -262,7 +310,9 @@ test.describe('Namespace Switching', () => {
     await expect(tableRows).toHaveCount(3); // default, api-server-sa, worker-sa
 
     // Verify namespace column shows "production"
-    const namespaceCell = page.locator('fd-table tbody tr:first-child td:has-text("production")');
+    const namespaceCell = page.locator(
+      'fd-table tbody tr:first-child td:has-text("production")',
+    );
     await expect(namespaceCell).toBeVisible();
 
     await page.screenshot({
@@ -271,17 +321,27 @@ test.describe('Namespace Switching', () => {
     });
   });
 
-  test('should show all resources when "All Namespaces" is selected', async ({ page }) => {
+  test('should show all resources when "All Namespaces" is selected', async ({
+    page,
+  }) => {
     await setupGraphQLMock(page, fixture, null);
     await page.goto(`${STANDALONE_BASE}/#/`);
     await waitForAppReady(page);
 
     // Open the namespace selector and select "All Namespaces"
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
-    const allNamespacesOption = page.locator('fd-option:has-text("All Namespaces"), li:has-text("All Namespaces")').first();
+    const allNamespacesOption = page
+      .locator(
+        'fd-option:has-text("All Namespaces"), li:has-text("All Namespaces")',
+      )
+      .first();
     await allNamespacesOption.click();
     await page.waitForTimeout(1000);
 
@@ -290,10 +350,18 @@ test.describe('Namespace Switching', () => {
     await expect(tableRows).toHaveCount(10);
 
     // Verify resources from different namespaces are present
-    await expect(page.locator('fd-table tbody tr td:has-text("default")')).toBeVisible();
-    await expect(page.locator('fd-table tbody tr td:has-text("kube-system")')).toBeVisible();
-    await expect(page.locator('fd-table tbody tr td:has-text("production")')).toBeVisible();
-    await expect(page.locator('fd-table tbody tr td:has-text("staging")')).toBeVisible();
+    await expect(
+      page.locator('fd-table tbody tr td:has-text("default")'),
+    ).toBeVisible();
+    await expect(
+      page.locator('fd-table tbody tr td:has-text("kube-system")'),
+    ).toBeVisible();
+    await expect(
+      page.locator('fd-table tbody tr td:has-text("production")'),
+    ).toBeVisible();
+    await expect(
+      page.locator('fd-table tbody tr td:has-text("staging")'),
+    ).toBeVisible();
 
     await page.screenshot({
       path: `${SCREENSHOT_DIR}/05-all-namespaces-view.png`,
@@ -307,11 +375,17 @@ test.describe('Namespace Switching', () => {
     await waitForAppReady(page);
 
     // Select "staging" namespace
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
-    const stagingOption = page.locator('fd-option:has-text("staging"), li:has-text("staging")').first();
+    const stagingOption = page
+      .locator('fd-option:has-text("staging"), li:has-text("staging")')
+      .first();
     await stagingOption.click();
     await page.waitForTimeout(1000);
 
@@ -328,7 +402,9 @@ test.describe('Namespace Switching', () => {
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
-    const kubeSystemOption = page.locator('fd-option:has-text("kube-system"), li:has-text("kube-system")').first();
+    const kubeSystemOption = page
+      .locator('fd-option:has-text("kube-system"), li:has-text("kube-system")')
+      .first();
     await kubeSystemOption.click();
     await page.waitForTimeout(1000);
 
@@ -341,13 +417,19 @@ test.describe('Namespace Switching', () => {
     });
   });
 
-  test('namespace selector should be positioned in the top right', async ({ page }) => {
+  test('namespace selector should be positioned in the top right', async ({
+    page,
+  }) => {
     await setupGraphQLMock(page, fixture, null);
     await page.goto(`${STANDALONE_BASE}/#/`);
     await waitForAppReady(page);
 
     // Check selector is in the header/toolbar area
-    const selector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const selector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     const selectorBox = await selector.boundingBox();
 
     // Selector should be in the top portion (header) and right side
@@ -371,21 +453,33 @@ test.describe('Namespace Switching', () => {
     await waitForAppReady(page);
 
     // Select production namespace
-    const namespaceSelector = page.locator('[test-id="namespace-selector"], .namespace-selector, fd-combobox').first();
+    const namespaceSelector = page
+      .locator(
+        '[test-id="namespace-selector"], .namespace-selector, fd-combobox',
+      )
+      .first();
     await namespaceSelector.click();
     await page.waitForTimeout(500);
 
-    const productionOption = page.locator('fd-option:has-text("production"), li:has-text("production")').first();
+    const productionOption = page
+      .locator('fd-option:has-text("production"), li:has-text("production")')
+      .first();
     await productionOption.click();
     await page.waitForTimeout(1000);
 
     // Navigate to a detail view
-    const firstLink = page.locator('fd-table tbody tr .fd-link, fd-table tbody tr a').first();
-    const hasLink = await firstLink.isVisible({ timeout: 3000 }).catch(() => false);
+    const firstLink = page
+      .locator('fd-table tbody tr .fd-link, fd-table tbody tr a')
+      .first();
+    const hasLink = await firstLink
+      .isVisible({ timeout: 3000 })
+      .catch(() => false);
 
     if (hasLink) {
       await firstLink.click();
-      await page.waitForSelector('app-resource-detail-view', { timeout: 10000 }).catch(() => {});
+      await page
+        .waitForSelector('app-resource-detail-view', { timeout: 10000 })
+        .catch(() => {});
       await page.waitForTimeout(1000);
 
       // Go back to list view
@@ -393,7 +487,11 @@ test.describe('Namespace Switching', () => {
       await waitForAppReady(page);
 
       // Verify namespace is still "production"
-      const selectorInput = page.locator('[test-id="namespace-selector"] input, .namespace-selector input, fd-combobox input').first();
+      const selectorInput = page
+        .locator(
+          '[test-id="namespace-selector"] input, .namespace-selector input, fd-combobox input',
+        )
+        .first();
       const value = await selectorInput.inputValue();
       expect(value).toContain('production');
     }

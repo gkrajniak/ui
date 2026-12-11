@@ -34,7 +34,10 @@ interface LabelEntry {
         }
         @if (showHidden()) {
           @for (label of hiddenEntries(); track label.key) {
-            <span class="label-tag hidden-tag" [title]="label.key + '=' + label.value">
+            <span
+              class="label-tag hidden-tag"
+              [title]="label.key + '=' + label.value"
+            >
               <span class="label-key">{{ label.key }}</span>
               <span class="label-value">{{ truncateValue(label.value) }}</span>
             </span>
@@ -144,7 +147,7 @@ export class LabelsDisplayComponent {
 
   private shouldHideAnnotation(key: string): boolean {
     return HIDDEN_ANNOTATION_PREFIXES.some(
-      (prefix) => key === prefix || key.startsWith(prefix)
+      (prefix) => key === prefix || key.startsWith(prefix),
     );
   }
 }

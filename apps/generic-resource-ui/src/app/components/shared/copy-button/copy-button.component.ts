@@ -19,7 +19,10 @@ import { MessageToastService } from '@fundamental-ngx/core/message-toast';
       [title]="copied() ? 'Copied!' : 'Copy to clipboard'"
       (click)="onCopy($event)"
     >
-      <fd-icon [glyph]="copied() ? 'accept' : 'copy'" class="copy-icon"></fd-icon>
+      <fd-icon
+        [glyph]="copied() ? 'accept' : 'copy'"
+        class="copy-icon"
+      ></fd-icon>
     </button>
   `,
   styles: [
@@ -34,7 +37,9 @@ import { MessageToastService } from '@fundamental-ngx/core/message-toast';
         border-radius: 4px;
         cursor: pointer;
         opacity: 0.5;
-        transition: opacity 0.15s ease, background 0.15s ease;
+        transition:
+          opacity 0.15s ease,
+          background 0.15s ease;
       }
       .copy-btn:hover {
         opacity: 1;

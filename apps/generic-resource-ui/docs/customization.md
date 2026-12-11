@@ -21,14 +21,14 @@ Pass UI configuration via Luigi context:
 
 ### Available Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `title` | string | Resource kind | Custom page title |
-| `showCreateButton` | boolean | true | Show/hide create button |
-| `showDeleteButton` | boolean | true | Show/hide delete button |
-| `showEditButton` | boolean | true | Show/hide edit button |
-| `showYamlPanel` | boolean | true | Show/hide YAML panel toggle |
-| `defaultPageSize` | number | 10 | Rows per page in list view |
+| Option             | Type    | Default       | Description                 |
+| ------------------ | ------- | ------------- | --------------------------- |
+| `title`            | string  | Resource kind | Custom page title           |
+| `showCreateButton` | boolean | true          | Show/hide create button     |
+| `showDeleteButton` | boolean | true          | Show/hide delete button     |
+| `showEditButton`   | boolean | true          | Show/hide edit button       |
+| `showYamlPanel`    | boolean | true          | Show/hide YAML panel toggle |
+| `defaultPageSize`  | number  | 10            | Rows per page in list view  |
 
 ### Example: Read-Only View
 
@@ -59,20 +59,23 @@ The UI automatically detects resource ready status from multiple patterns.
 ### Supported Patterns
 
 1. **Conditions Pattern**
+
    ```yaml
    status:
      conditions:
        - type: Ready
-         status: "True"
+         status: 'True'
    ```
 
 2. **Phase Pattern**
+
    ```yaml
    status:
      phase: Running
    ```
 
 3. **Ready Field Pattern**
+
    ```yaml
    status:
      ready: true
@@ -86,12 +89,12 @@ The UI automatically detects resource ready status from multiple patterns.
 
 ### Ready Status Values
 
-| Category | Values |
-|----------|--------|
-| Ready (Green) | ready, active, running, succeeded, healthy, available, bound, complete, completed, true |
-| Not Ready (Red) | failed, error, terminated, unhealthy, unavailable, false, crashloopbackoff, imagepullbackoff |
-| In Progress (Yellow) | pending, waiting, terminating, unknown, warning, degraded |
-| Informative (Blue) | creating, updating, provisioning, scaling, initializing |
+| Category             | Values                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Ready (Green)        | ready, active, running, succeeded, healthy, available, bound, complete, completed, true      |
+| Not Ready (Red)      | failed, error, terminated, unhealthy, unavailable, false, crashloopbackoff, imagepullbackoff |
+| In Progress (Yellow) | pending, waiting, terminating, unknown, warning, degraded                                    |
+| Informative (Blue)   | creating, updating, provisioning, scaling, initializing                                      |
 
 ## List View Column Priority
 
@@ -100,6 +103,7 @@ The UI automatically selects columns based on field priority.
 ### Spec Field Priority
 
 Fields are prioritized in this order:
+
 1. `displayName`
 2. `type`
 3. `status`
@@ -119,32 +123,33 @@ Up to 3 status fields are shown, plus conditions if available.
 
 Icons are auto-mapped based on field names:
 
-| Field Pattern | Icon |
-|---------------|------|
-| account, user | employee |
-| organization, org | org-chart |
-| cluster | it-host |
-| namespace, ns | folder |
-| spec, config | settings |
-| status | status-in-process |
-| conditions | process |
-| reference, ref | chain-link |
-| binding | connected |
-| export | upload |
-| permission | permission |
-| security, auth | locked |
-| network, endpoint | cloud |
-| storage, volume | database |
-| secret | key |
-| certificate, cert | shield |
-| webhook | notification-2 |
-| default | detail-view |
+| Field Pattern     | Icon              |
+| ----------------- | ----------------- |
+| account, user     | employee          |
+| organization, org | org-chart         |
+| cluster           | it-host           |
+| namespace, ns     | folder            |
+| spec, config      | settings          |
+| status            | status-in-process |
+| conditions        | process           |
+| reference, ref    | chain-link        |
+| binding           | connected         |
+| export            | upload            |
+| permission        | permission        |
+| security, auth    | locked            |
+| network, endpoint | cloud             |
+| storage, volume   | database          |
+| secret            | key               |
+| certificate, cert | shield            |
+| webhook           | notification-2    |
+| default           | detail-view       |
 
 ## Field Display Formatting
 
 ### URL Detection
 
 Fields containing URLs are automatically:
+
 - Made clickable with chain-link icon
 - Truncated with "Show full URL" expansion
 - Copyable via copy button
@@ -152,12 +157,14 @@ Fields containing URLs are automatically:
 ### Path Detection
 
 Fields named `path` or ending with `path` are:
+
 - Formatted as breadcrumbs (colons/slashes → arrows)
 - Copyable via copy button
 
 ### Long Value Handling
 
 Values over 60 characters or containing newlines:
+
 - Displayed as expandable details
 - Click to expand full content
 - Special handling for certificates and JSON
@@ -165,6 +172,7 @@ Values over 60 characters or containing newlines:
 ### Copyable Fields
 
 Fields matching these patterns get copy buttons:
+
 - Contains `id`, `uid`, `uuid`
 - Named `name`, `clusterId`
 
@@ -173,6 +181,7 @@ Fields matching these patterns get copy buttons:
 ### Default Behavior
 
 Empty nested objects are hidden by default:
+
 - Objects with only null/undefined values
 - Objects with empty nested children
 - Empty arrays
@@ -180,6 +189,7 @@ Empty nested objects are hidden by default:
 ### Show Hidden Fields
 
 Click "Show X hidden empty fields" in section headers to reveal:
+
 - Empty optional nested objects
 - Fields with null values
 - Preserves structure for reference
@@ -189,6 +199,7 @@ Click "Show X hidden empty fields" in section headers to reveal:
 ### Required Fields
 
 Fields are marked required based on GraphQL schema:
+
 - `NonNull` types become required
 - `name` is always required
 - `namespace` required for namespaced resources
@@ -196,6 +207,7 @@ Fields are marked required based on GraphQL schema:
 ### Optional Fields Auto-Included
 
 These fields are automatically added if present in schema:
+
 - `displayName`
 - `description`
 - `type`
@@ -203,6 +215,7 @@ These fields are automatically added if present in schema:
 ### Form vs YAML Mode
 
 Users can toggle between:
+
 - **Form Mode**: Structured input fields
 - **YAML Mode**: Raw YAML editor with syntax highlighting
 
@@ -218,16 +231,17 @@ When creating resources, a YAML template is generated:
 apiVersion: example.com/v1
 kind: MyResource
 metadata:
-  name: ""
+  name: ''
   # namespace: default  # For namespaced resources
 spec:
   # Required fields listed here
-  requiredField: ""
+  requiredField: ''
 ```
 
 ### Template Customization
 
 The template includes:
+
 - apiVersion and kind from resourceDefinition
 - metadata.name (required)
 - metadata.namespace (if namespaced)
@@ -285,6 +299,7 @@ Components use scoped styles with `:host` selector:
 ### Priority Order
 
 Namespace is resolved in this order:
+
 1. URL query parameter (`?namespace=kube-system`)
 2. Luigi context `namespaceId`
 3. Config file `namespaceId`
@@ -292,6 +307,7 @@ Namespace is resolved in this order:
 ### URL Override
 
 Override namespace via URL:
+
 ```
 https://portal.example.com/ui/generic-resource/#/?namespace=kube-system
 ```
@@ -311,11 +327,13 @@ For entity resources in parent workspaces:
 ```
 
 This strips the last KCP path segment when querying:
+
 - `root:orgs:sap:workspaces:my-workspace` → `root:orgs:sap`
 
 ### Use Case
 
 AccountInfo and similar resources that:
+
 - Are created at organization level
 - Need to be viewed from child workspaces
 - Reference the parent workspace's data

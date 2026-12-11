@@ -1,5 +1,5 @@
-import { TestBed } from '@angular/core/testing';
 import { DashboardPreferencesService } from './dashboard-preferences.service';
+import { TestBed } from '@angular/core/testing';
 
 describe('DashboardPreferencesService', () => {
   let service: DashboardPreferencesService;
@@ -36,7 +36,11 @@ describe('DashboardPreferencesService', () => {
   });
 
   it('should persist and retrieve preferences', () => {
-    const prefs = { hiddenCards: ['a'], cardOrder: ['b', 'a'], pinnedCards: ['b'] };
+    const prefs = {
+      hiddenCards: ['a'],
+      cardOrder: ['b', 'a'],
+      pinnedCards: ['b'],
+    };
     service.savePreferences('ws1', prefs);
     expect(service.getPreferences('ws1')).toEqual(prefs);
   });

@@ -12,13 +12,13 @@ The core configuration that tells the UI which Kubernetes resource to display:
 
 ```typescript
 interface ResourceDefinition {
-  group: string;              // API group (e.g., "core.platform-mesh.io", "" for core API)
-  version: string;            // API version (e.g., "v1alpha1", "v1")
-  kind: string;               // Resource kind (e.g., "Account", "ConfigMap")
-  plural: string;             // Plural name (e.g., "accounts", "configmaps")
-  singular: string;           // Singular name (e.g., "account", "configmap")
-  scope: 'Cluster' | 'Namespaced';  // Resource scope
-  readFromParentKcpPath?: boolean;  // Query parent KCP workspace (optional)
+  group: string; // API group (e.g., "core.platform-mesh.io", "" for core API)
+  version: string; // API version (e.g., "v1alpha1", "v1")
+  kind: string; // Resource kind (e.g., "Account", "ConfigMap")
+  plural: string; // Plural name (e.g., "accounts", "configmaps")
+  singular: string; // Singular name (e.g., "account", "configmap")
+  scope: 'Cluster' | 'Namespaced'; // Resource scope
+  readFromParentKcpPath?: boolean; // Query parent KCP workspace (optional)
 }
 ```
 
@@ -28,9 +28,9 @@ Connection details for the GraphQL gateway:
 
 ```typescript
 interface PortalContext {
-  crdGatewayApiUrl: string;   // GraphQL gateway URL
-  kcpWorkspaceUrl?: string;   // KCP workspace URL (optional)
-  kcpPath?: string;           // KCP path for multi-workspace (optional)
+  crdGatewayApiUrl: string; // GraphQL gateway URL
+  kcpWorkspaceUrl?: string; // KCP workspace URL (optional)
+  kcpPath?: string; // KCP path for multi-workspace (optional)
 }
 ```
 
@@ -40,12 +40,12 @@ Optional UI customization:
 
 ```typescript
 interface UiConfig {
-  title?: string;             // Custom title for resource type
+  title?: string; // Custom title for resource type
   showCreateButton?: boolean; // Show/hide create button (default: true)
   showDeleteButton?: boolean; // Show/hide delete button (default: true)
-  showEditButton?: boolean;   // Show/hide edit button (default: true)
-  showYamlPanel?: boolean;    // Show/hide YAML panel toggle (default: true)
-  defaultPageSize?: number;   // Pagination size (default: 10)
+  showEditButton?: boolean; // Show/hide edit button (default: true)
+  showYamlPanel?: boolean; // Show/hide YAML panel toggle (default: true)
+  defaultPageSize?: number; // Pagination size (default: 10)
 }
 ```
 
@@ -55,15 +55,15 @@ Full context object passed to the UI:
 
 ```typescript
 interface ResourceNodeContext {
-  token: string;              // JWT bearer token for GraphQL API
+  token: string; // JWT bearer token for GraphQL API
   resourceDefinition: ResourceDefinition;
   portalContext: PortalContext;
-  namespaceId?: string;       // Current namespace (from Luigi or URL)
-  accountId?: string;         // Account context
-  resourceId?: string;        // Resource ID for detail view
-  entityType?: string;        // Entity type context
-  entityName?: string;        // Entity name context
-  ui?: UiConfig;              // UI customization
+  namespaceId?: string; // Current namespace (from Luigi or URL)
+  accountId?: string; // Account context
+  resourceId?: string; // Resource ID for detail view
+  entityType?: string; // Entity type context
+  entityName?: string; // Entity name context
+  ui?: UiConfig; // UI customization
 }
 ```
 
@@ -246,8 +246,8 @@ spec:
 
 The UI supports the following URL query parameters:
 
-| Parameter | Description | Example |
-|-----------|-------------|---------|
+| Parameter   | Description                     | Example                  |
+| ----------- | ------------------------------- | ------------------------ |
 | `namespace` | Override namespace from context | `?namespace=kube-system` |
 
 ## Fallback Configuration
@@ -280,15 +280,15 @@ Create `src/assets/config.json`:
 
 The project includes several pre-configured config files:
 
-| File | Description |
-|------|-------------|
-| `config.kind.json` | Kind cluster (localhost:8443) |
-| `config.local.json` | Local development |
-| `config.accountinfo.json` | AccountInfo resource |
-| `config.configmaps.json` | ConfigMaps |
-| `config.deployments.json` | Deployments |
-| `config.namespaces.json` | Namespaces |
-| `config.components.json` | Custom Component resources |
+| File                      | Description                   |
+| ------------------------- | ----------------------------- |
+| `config.kind.json`        | Kind cluster (localhost:8443) |
+| `config.local.json`       | Local development             |
+| `config.accountinfo.json` | AccountInfo resource          |
+| `config.configmaps.json`  | ConfigMaps                    |
+| `config.deployments.json` | Deployments                   |
+| `config.namespaces.json`  | Namespaces                    |
+| `config.components.json`  | Custom Component resources    |
 
 Copy the desired config to `config.json` for local development:
 

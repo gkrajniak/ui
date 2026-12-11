@@ -1,14 +1,21 @@
-import { test, expect, Page, FrameLocator } from 'playwright/test';
+import { FrameLocator, Page, expect, test } from 'playwright/test';
 
 const LOCAL_DEV_SETTINGS = {
   isActive: true,
-  configs: [{ url: 'https://localhost:4200/ui/generic-resource/assets/config.accounts.json' }],
+  configs: [
+    {
+      url: 'https://localhost:4200/ui/generic-resource/assets/config.accounts.json',
+    },
+  ],
   serviceProviderConfig: {},
 };
 
 async function setupLocalStorage(page: Page) {
   await page.addInitScript((settings) => {
-    localStorage.setItem('openmfp.settings.localDevelopmentSettings', JSON.stringify(settings));
+    localStorage.setItem(
+      'openmfp.settings.localDevelopmentSettings',
+      JSON.stringify(settings),
+    );
   }, LOCAL_DEV_SETTINGS);
 }
 
@@ -18,11 +25,15 @@ async function login(page: Page) {
 
   // Check if Sign In button is visible (indicates login page)
   const signInButton = page.getByRole('button', { name: 'Sign In' });
-  const isLoginPage = await signInButton.isVisible({ timeout: 3000 }).catch(() => false);
+  const isLoginPage = await signInButton
+    .isVisible({ timeout: 3000 })
+    .catch(() => false);
 
   if (isLoginPage) {
     // Fill credentials using role-based selectors
-    await page.getByRole('textbox', { name: 'Email' }).fill('bastian.echterhoelter@sap.com');
+    await page
+      .getByRole('textbox', { name: 'Email' })
+      .fill('bastian.echterhoelter@sap.com');
     await page.getByRole('textbox', { name: 'Password' }).fill('aa');
     await page.getByRole('button', { name: 'Sign In' }).click();
 
@@ -99,18 +110,22 @@ test.describe('Create/Edit Modal', () => {
     await page.waitForTimeout(3000);
   });
 
-  test('should open create modal when clicking Create button', async ({ page }) => {
+  test('should open create modal when clicking Create button', async ({
+    page,
+  }) => {
     // The app runs inside a Luigi iframe - get the frame
     const frame = await getAppFrame(page);
 
     // Find and click the Create button - check both iframe and main page
     let createButton;
     if (frame) {
-      createButton = frame.locator('[test-id="generic-list-view-create-button"]')
+      createButton = frame
+        .locator('[test-id="generic-list-view-create-button"]')
         .or(frame.getByRole('button', { name: 'Create' }))
         .first();
     } else {
-      createButton = page.locator('[test-id="generic-list-view-create-button"]')
+      createButton = page
+        .locator('[test-id="generic-list-view-create-button"]')
         .or(page.getByRole('button', { name: 'Create' }))
         .first();
     }
@@ -133,7 +148,9 @@ test.describe('Create/Edit Modal', () => {
 
     // Check for Luigi modal backdrop (indicates modal is open)
     const luigiBackdrop = page.locator('.lui-backdrop, [class*="backdrop"]');
-    const hasBackdrop = await luigiBackdrop.isVisible({ timeout: 5000 }).catch(() => false);
+    const hasBackdrop = await luigiBackdrop
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
 
     if (modalFrame) {
       // Modal is in iframe - check for Monaco YAML editor
@@ -158,9 +175,13 @@ test.describe('Create/Edit Modal', () => {
     // Click Create button
     let createButton;
     if (frame) {
-      createButton = frame.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = frame
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     } else {
-      createButton = page.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = page
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     }
     await createButton.click();
 
@@ -175,22 +196,30 @@ test.describe('Create/Edit Modal', () => {
       await expect(monacoEditor).toBeVisible({ timeout: 10000 });
 
       // Verify no Form/YAML toggle buttons exist
-      const formButton = modalFrame.locator('button').filter({ hasText: 'Form' });
+      const formButton = modalFrame
+        .locator('button')
+        .filter({ hasText: 'Form' });
       await expect(formButton).toHaveCount(0);
     }
 
     await page.screenshot({ path: 'test-results/modal-yaml-mode.png' });
   });
 
-  test('should pre-populate YAML with resource template in create mode', async ({ page }) => {
+  test('should pre-populate YAML with resource template in create mode', async ({
+    page,
+  }) => {
     const frame = await getAppFrame(page);
 
     // Click Create button
     let createButton;
     if (frame) {
-      createButton = frame.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = frame
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     } else {
-      createButton = page.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = page
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     }
     await createButton.click();
 
@@ -222,9 +251,13 @@ test.describe('Create/Edit Modal', () => {
     // Click Create button
     let createButton;
     if (frame) {
-      createButton = frame.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = frame
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     } else {
-      createButton = page.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = page
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     }
     await createButton.click();
 
@@ -234,11 +267,14 @@ test.describe('Create/Edit Modal', () => {
 
     if (modalFrame) {
       // Check for Cancel button
-      const cancelButton = modalFrame.locator('button').filter({ hasText: 'Cancel' });
+      const cancelButton = modalFrame
+        .locator('button')
+        .filter({ hasText: 'Cancel' });
       await expect(cancelButton).toBeVisible({ timeout: 10000 });
 
       // Check for Create/Submit button
-      const submitButton = modalFrame.locator('[test-id="create-resource-submit"]')
+      const submitButton = modalFrame
+        .locator('[test-id="create-resource-submit"]')
         .or(modalFrame.locator('button').filter({ hasText: 'Create' }).last());
       await expect(submitButton).toBeVisible();
     }
@@ -250,9 +286,13 @@ test.describe('Create/Edit Modal', () => {
     // Click Create button
     let createButton;
     if (frame) {
-      createButton = frame.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = frame
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     } else {
-      createButton = page.locator('[test-id="generic-list-view-create-button"]').first();
+      createButton = page
+        .locator('[test-id="generic-list-view-create-button"]')
+        .first();
     }
     await createButton.click();
 
@@ -262,7 +302,9 @@ test.describe('Create/Edit Modal', () => {
 
     if (modalFrame) {
       // Click Cancel button
-      const cancelButton = modalFrame.locator('button').filter({ hasText: 'Cancel' });
+      const cancelButton = modalFrame
+        .locator('button')
+        .filter({ hasText: 'Cancel' });
       await cancelButton.click();
 
       // Wait for modal to close
@@ -272,8 +314,12 @@ test.describe('Create/Edit Modal', () => {
       const modalIframe = page.locator('iframe[src*="create"]');
       const backdrop = page.locator('.lui-backdrop');
 
-      const isModalVisible = await modalIframe.isVisible({ timeout: 1000 }).catch(() => false);
-      const isBackdropVisible = await backdrop.isVisible({ timeout: 1000 }).catch(() => false);
+      const isModalVisible = await modalIframe
+        .isVisible({ timeout: 1000 })
+        .catch(() => false);
+      const isBackdropVisible = await backdrop
+        .isVisible({ timeout: 1000 })
+        .catch(() => false);
 
       expect(isModalVisible || isBackdropVisible).toBe(false);
     }

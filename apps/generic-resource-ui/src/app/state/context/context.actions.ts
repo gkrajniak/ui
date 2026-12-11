@@ -1,19 +1,19 @@
-import { ResourceNodeContext } from 'models/index';
 import { createAction, props } from '@ngrx/store';
+import { ResourceNodeContext } from 'models/index';
 
 export const contextInitialized = createAction(
   '[Context] Initialized',
-  props<{ context: ResourceNodeContext }>()
+  props<{ context: ResourceNodeContext }>(),
 );
 
 export const contextUpdated = createAction(
   '[Context] Updated',
-  props<{ context: ResourceNodeContext }>()
+  props<{ context: ResourceNodeContext }>(),
 );
 
 export const contextCleared = createAction('[Context] Cleared');
 
 export const setNamespace = createAction(
   '[Context] Set Namespace',
-  props<{ namespaceId: string | undefined }>()
+  props<{ namespaceId: string | undefined }>(),
 );

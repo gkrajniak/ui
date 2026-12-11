@@ -1,18 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  OnInit,
+  computed,
   inject,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from '@fundamental-ngx/core/card';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
+import { CardModule } from '@fundamental-ngx/core/card';
 import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
 import { TableModule } from '@fundamental-ngx/core/table';
+import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
 import {
   CardData,
   DashboardCardSpec,
@@ -20,9 +21,8 @@ import {
   StatusTableColumn,
   StatusTableConfig,
 } from 'models/index';
-import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
 import { CardDataService } from 'services/dashboard/card-data.service';
+import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import { humanizeFieldName } from 'utils/humanize';
 
 interface TableRow {
@@ -32,7 +32,13 @@ interface TableRow {
 
 @Component({
   selector: 'app-status-table-card',
-  imports: [CardModule, BusyIndicatorModule, ObjectStatusModule, TableModule, ReadyStatusBadgeComponent],
+  imports: [
+    CardModule,
+    BusyIndicatorModule,
+    ObjectStatusModule,
+    TableModule,
+    ReadyStatusBadgeComponent,
+  ],
   template: `
     <fd-card>
       <fd-card-header>
@@ -43,9 +49,16 @@ interface TableRow {
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator [loading]="true" label="Loading..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading..."
+          ></fd-busy-indicator>
         } @else if (cardData().error) {
-          <span fd-object-status status="negative" [label]="cardData().error!"></span>
+          <span
+            fd-object-status
+            status="negative"
+            [label]="cardData().error!"
+          ></span>
         } @else if (rows().length === 0) {
           <p class="empty-message">No resources found.</p>
         } @else {
@@ -66,7 +79,9 @@ interface TableRow {
                   }
                   <td fd-table-cell>
                     <app-ready-status-badge
-                      [status]="readyStatusDetector.detectReadyStatus(row.resource)"
+                      [status]="
+                        readyStatusDetector.detectReadyStatus(row.resource)
+                      "
                     ></app-ready-status-badge>
                   </td>
                 </tr>
@@ -101,7 +116,11 @@ export class StatusTableCardComponent implements OnInit {
   private readonly cardDataService = inject(CardDataService);
   protected readonly readyStatusDetector = inject(ReadyStatusDetectorService);
 
-  protected readonly cardData = signal<CardData>({ resources: [], loading: true, error: null });
+  protected readonly cardData = signal<CardData>({
+    resources: [],
+    loading: true,
+    error: null,
+  });
 
   protected readonly config = computed<StatusTableConfig>(() => {
     return (this.spec().config as StatusTableConfig) ?? {};
@@ -119,7 +138,9 @@ export class StatusTableCardComponent implements OnInit {
     const resources = this.cardData().resources;
     const cols = this.columns();
     return resources.map((r) => ({
-      cells: Object.fromEntries(cols.map((col) => [col.key, this.resolveField(r, col.path)])),
+      cells: Object.fromEntries(
+        cols.map((col) => [col.key, this.resolveField(r, col.path)]),
+      ),
       resource: r,
     }));
   });
@@ -141,13 +162,20 @@ export class StatusTableCardComponent implements OnInit {
 
     const first = resources[0];
     if (first.metadata?.namespace) {
-      columns.push({ key: 'namespace', label: 'Namespace', path: 'metadata.namespace', type: 'text' });
+      columns.push({
+        key: 'namespace',
+        label: 'Namespace',
+        path: 'metadata.namespace',
+        type: 'text',
+      });
     }
 
     // Add top-level spec scalar fields (up to 3)
     if (first.spec) {
       const specKeys = Object.keys(first.spec).filter(
-        (k) => typeof first.spec![k] === 'string' || typeof first.spec![k] === 'number',
+        (k) =>
+          typeof first.spec![k] === 'string' ||
+          typeof first.spec![k] === 'number',
       );
       for (const key of specKeys.slice(0, 3)) {
         columns.push({

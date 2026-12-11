@@ -1,9 +1,14 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { BarChartCardComponent } from './bar-chart-card.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
-import { CardData, DashboardCardSpec, ResourceNodeContext, Resource } from 'models/index';
 
 describe('BarChartCardComponent', () => {
   let component: BarChartCardComponent;
@@ -12,7 +17,14 @@ describe('BarChartCardComponent', () => {
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
@@ -50,7 +62,13 @@ describe('BarChartCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'bar-chart',
       title: 'Phase Distribution',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -67,14 +85,24 @@ describe('BarChartCardComponent', () => {
       type: 'bar-chart',
       title: 'By Provider',
       config: { groupBy: 'spec.provider' },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     const providerResources: Resource[] = [
       { metadata: { name: 'r1' }, spec: { provider: 'aws' } },
       { metadata: { name: 'r2' }, spec: { provider: 'aws' } },
       { metadata: { name: 'r3' }, spec: { provider: 'gcp' } },
     ];
-    createComponent(spec, { resources: providerResources, loading: false, error: null });
+    createComponent(spec, {
+      resources: providerResources,
+      loading: false,
+      error: null,
+    });
 
     const bars = component['bars']();
     expect(bars.length).toBe(2);
@@ -86,7 +114,13 @@ describe('BarChartCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'bar-chart',
       title: 'Distribution',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -101,7 +135,13 @@ describe('BarChartCardComponent', () => {
       type: 'bar-chart',
       title: 'Distribution',
       config: { groupBy: 'spec.missing' },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -115,7 +155,13 @@ describe('BarChartCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'bar-chart',
       title: 'Distribution',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources: [], loading: false, error: null });
     expect(component['bars']()).toEqual([]);
@@ -125,7 +171,13 @@ describe('BarChartCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'bar-chart',
       title: 'Distribution',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources: [], loading: true, error: null });
     expect(component['cardData']().loading).toBe(true);
@@ -135,7 +187,13 @@ describe('BarChartCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'bar-chart',
       title: 'Distribution',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 

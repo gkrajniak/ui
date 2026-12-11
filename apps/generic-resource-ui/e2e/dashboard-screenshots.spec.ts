@@ -1,5 +1,5 @@
-import { test, Page } from 'playwright/test';
 import * as fs from 'fs';
+import { Page, test } from 'playwright/test';
 
 /**
  * Dashboard Visual Snapshot Tests
@@ -18,9 +18,12 @@ async function waitForDashboardReady(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   // Wait for either cards to render or empty/error state
   await page
-    .waitForSelector('.category-section, .dashboard-empty, .dashboard-error, .dashboard-loading', {
-      timeout: 15000,
-    })
+    .waitForSelector(
+      '.category-section, .dashboard-empty, .dashboard-error, .dashboard-loading',
+      {
+        timeout: 15000,
+      },
+    )
     .catch(() => {});
   // Wait for cards to finish loading (busy indicator disappears)
   await page
@@ -125,7 +128,10 @@ test.describe('Dashboard Screenshots', () => {
     for (let i = 0; i < sectionCount; i++) {
       const section = sections.nth(i);
       if (await section.isVisible()) {
-        const title = await section.locator('.category-title').textContent().catch(() => `section-${i + 1}`);
+        const title = await section
+          .locator('.category-title')
+          .textContent()
+          .catch(() => `section-${i + 1}`);
         const safeName = (title ?? `section-${i + 1}`)
           .toLowerCase()
           .trim()

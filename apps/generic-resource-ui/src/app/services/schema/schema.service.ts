@@ -1,6 +1,10 @@
 import { INTROSPECT_TYPE_QUERY } from './introspection.queries';
 import { Injectable, inject } from '@angular/core';
-import { IntrospectionResult, IntrospectionType, ResourceNodeContext } from 'models/index';
+import {
+  IntrospectionResult,
+  IntrospectionType,
+  ResourceNodeContext,
+} from 'models/index';
 import { Observable, map } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
 
@@ -13,7 +17,7 @@ export class SchemaService {
   introspectType(
     typeName: string,
     context: ResourceNodeContext,
-    readFromParentKcpPath = false
+    readFromParentKcpPath = false,
   ): Observable<IntrospectionType | null> {
     return this.apolloFactory
       .apollo(context, readFromParentKcpPath)
@@ -27,10 +31,10 @@ export class SchemaService {
 
   introspectMultipleTypes(
     typeNames: string[],
-    context: ResourceNodeContext
+    context: ResourceNodeContext,
   ): Observable<Map<string, IntrospectionType | null>> {
     const queries = typeNames.map((typeName) =>
-      this.introspectType(typeName, context)
+      this.introspectType(typeName, context),
     );
 
     return new Observable((subscriber) => {

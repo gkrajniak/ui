@@ -13,22 +13,29 @@ import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
 import {
   DynamicPageComponent,
-  DynamicPageTitleComponent,
-  DynamicPageGlobalActionsComponent,
   DynamicPageContentComponent,
+  DynamicPageGlobalActionsComponent,
+  DynamicPageTitleComponent,
 } from '@fundamental-ngx/platform/dynamic-page';
 import { Store } from '@ngrx/store';
 import { ContextService } from 'services/context/context.service';
 import { LuigiClientService } from 'services/luigi/luigi-client.service';
-import { selectResourceDefinition, selectNamespaceId, selectUiTitle } from 'state/context/context.selectors';
-import { humanizeFieldName } from 'utils/humanize';
+import {
+  selectNamespaceId,
+  selectResourceDefinition,
+  selectUiTitle,
+} from 'state/context/context.selectors';
+import { loadResources } from 'state/resources/resources.actions';
 import {
   selectResources,
   selectResourcesLoading,
 } from 'state/resources/resources.selectors';
-import { loadResources } from 'state/resources/resources.actions';
-import { selectFieldAnalysis, selectSchemaLoading } from 'state/schema/schema.selectors';
+import {
+  selectFieldAnalysis,
+  selectSchemaLoading,
+} from 'state/schema/schema.selectors';
 import { selectSearchTerm } from 'state/ui/ui.selectors';
+import { humanizeFieldName } from 'utils/humanize';
 
 @Component({
   selector: 'app-resource-list-view',
@@ -45,7 +52,11 @@ import { selectSearchTerm } from 'state/ui/ui.selectors';
   ],
   template: `
     <fd-busy-indicator [loading]="loading()" size="m" [block]="true">
-      <fdp-dynamic-page ariaLabel="Resources" size="large" [autoResponsive]="false">
+      <fdp-dynamic-page
+        ariaLabel="Resources"
+        size="large"
+        [autoResponsive]="false"
+      >
         <fdp-dynamic-page-title [title]="title()">
           <fdp-dynamic-page-global-actions>
             <!-- eslint-disable @angular-eslint/template/elements-content -->
@@ -92,27 +103,28 @@ export class ResourceListViewComponent implements OnInit {
   private luigiClient = inject(LuigiClientService);
 
   protected readonly resourceDefinition = toSignal(
-    this.store.select(selectResourceDefinition)
+    this.store.select(selectResourceDefinition),
   );
-  private readonly namespaceId = toSignal(
-    this.store.select(selectNamespaceId)
-  );
+  private readonly namespaceId = toSignal(this.store.select(selectNamespaceId));
   protected readonly resources = toSignal(this.store.select(selectResources), {
     initialValue: [],
   });
   protected readonly fieldAnalysis = toSignal(
-    this.store.select(selectFieldAnalysis)
+    this.store.select(selectFieldAnalysis),
   );
-  protected readonly searchTerm = toSignal(this.store.select(selectSearchTerm), {
-    initialValue: '',
-  });
+  protected readonly searchTerm = toSignal(
+    this.store.select(selectSearchTerm),
+    {
+      initialValue: '',
+    },
+  );
   protected readonly resourcesLoading = toSignal(
     this.store.select(selectResourcesLoading),
-    { initialValue: false }
+    { initialValue: false },
   );
   protected readonly schemaLoading = toSignal(
     this.store.select(selectSchemaLoading),
-    { initialValue: false }
+    { initialValue: false },
   );
 
   protected readonly uiTitle = toSignal(this.store.select(selectUiTitle));
@@ -150,7 +162,7 @@ export class ResourceListViewComponent implements OnInit {
     }
 
     return resources.filter((resource) =>
-      resource.metadata.name.toLowerCase().includes(search)
+      resource.metadata.name.toLowerCase().includes(search),
     );
   };
 
@@ -173,7 +185,8 @@ export class ResourceListViewComponent implements OnInit {
         size: 'm',
       })
       .then((result: unknown) => {
-        const modalResult = result as { created?: string; cancelled?: boolean } | undefined;
+        const modalResult = result as
+          { created?: string; cancelled?: boolean } | undefined;
         if (modalResult?.created) {
           // Reload resources after successful creation
           this.store.dispatch(loadResources());

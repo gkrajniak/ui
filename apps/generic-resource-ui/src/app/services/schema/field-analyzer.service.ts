@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
   CORE_METADATA_FIELDS,
   FieldAnalysis,
@@ -32,7 +32,7 @@ export class FieldAnalyzerService {
 
     const nestedSpecFields = this.analyzeNestedFields(complexSpecFields);
     const nestedStatusFields = this.analyzeNestedFields(
-      allStatusFields.filter((f) => !f.isScalar && f.name !== 'conditions')
+      allStatusFields.filter((f) => !f.isScalar && f.name !== 'conditions'),
     );
 
     // Extract root-level fields (for ConfigMap, Secret, etc.)
@@ -40,7 +40,9 @@ export class FieldAnalyzerService {
 
     // Analyze nested root-level fields (for ClusterRoleBinding roleRef/subjects, etc.)
     const complexRootLevelFields = rootLevelFields.filter((f) => !f.isScalar);
-    const nestedRootLevelFields = this.analyzeNestedFields(complexRootLevelFields);
+    const nestedRootLevelFields = this.analyzeNestedFields(
+      complexRootLevelFields,
+    );
 
     return {
       coreFields,
@@ -65,19 +67,21 @@ export class FieldAnalyzerService {
 
     return inputType.inputFields
       .filter((field) => this.isNonNullType(field.type))
-      .map((field) => this.convertToSchemaField(field.name, field.type, field.description));
+      .map((field) =>
+        this.convertToSchemaField(field.name, field.type, field.description),
+      );
   }
 
   private findFieldType(
     fields: IntrospectionField[],
-    fieldName: string
+    fieldName: string,
   ): IntrospectionType | undefined {
     const field = fields.find((f) => f.name === fieldName);
     return field ? this.unwrapType(field.type) : undefined;
   }
 
   private extractCoreFields(
-    metadataType: IntrospectionType | undefined
+    metadataType: IntrospectionType | undefined,
   ): SchemaField[] {
     if (!metadataType || !metadataType.fields) {
       return [];
@@ -102,7 +106,7 @@ export class FieldAnalyzerService {
     }
 
     const allSpecFields = specType.fields.map((f) =>
-      this.convertToSchemaField(f.name, f.type, f.description)
+      this.convertToSchemaField(f.name, f.type, f.description),
     );
 
     const scalarSpecFields = allSpecFields.filter((f) => f.isScalar);
@@ -125,15 +129,15 @@ export class FieldAnalyzerService {
     }
 
     const allStatusFields = statusType.fields.map((f) =>
-      this.convertToSchemaField(f.name, f.type, f.description)
+      this.convertToSchemaField(f.name, f.type, f.description),
     );
 
     const conditionsField = allStatusFields.find(
-      (f) => f.name === 'conditions'
+      (f) => f.name === 'conditions',
     );
 
     const statusFields = allStatusFields.filter(
-      (f) => f.name !== 'conditions' && f.isScalar
+      (f) => f.name !== 'conditions' && f.isScalar,
     );
 
     return { statusFields, conditionsField, allStatusFields };
@@ -144,7 +148,14 @@ export class FieldAnalyzerService {
    * These are fields like ConfigMap's `data`, `binaryData`, `immutable`, etc.
    */
   private extractRootLevelFields(fields: IntrospectionField[]): SchemaField[] {
-    const excludedFields = ['metadata', 'spec', 'status', 'apiVersion', 'kind', '__typename'];
+    const excludedFields = [
+      'metadata',
+      'spec',
+      'status',
+      'apiVersion',
+      'kind',
+      '__typename',
+    ];
 
     return fields
       .filter((f) => !excludedFields.includes(f.name))
@@ -154,7 +165,7 @@ export class FieldAnalyzerService {
   private convertToSchemaField(
     name: string,
     type: IntrospectionType,
-    description?: string
+    description?: string,
   ): SchemaField {
     const unwrapped = this.unwrapType(type);
     const isNonNull = this.isNonNullType(type);
@@ -207,7 +218,11 @@ export class FieldAnalyzerService {
     );
   }
 
-  analyzeNestedFields(fields: SchemaField[], maxDepth = 3, currentDepth = 0): NestedFieldInfo[] {
+  analyzeNestedFields(
+    fields: SchemaField[],
+    maxDepth = 3,
+    currentDepth = 0,
+  ): NestedFieldInfo[] {
     if (currentDepth >= maxDepth) {
       return [];
     }
@@ -220,18 +235,18 @@ export class FieldAnalyzerService {
   private buildNestedFieldInfo(
     field: SchemaField,
     maxDepth: number,
-    currentDepth: number
+    currentDepth: number,
   ): NestedFieldInfo {
     const nestedType = field.underlyingType;
     const nestedFields = nestedType?.fields ?? [];
 
     const childSchemaFields = nestedFields.map((f) =>
-      this.convertToSchemaField(f.name, f.type, f.description)
+      this.convertToSchemaField(f.name, f.type, f.description),
     );
 
     const scalarChildren = childSchemaFields.filter((f) => f.isScalar);
     const complexChildren = childSchemaFields.filter(
-      (f) => !f.isScalar && f.underlyingType?.fields
+      (f) => !f.isScalar && f.underlyingType?.fields,
     );
 
     const nestedChildren =
@@ -243,7 +258,7 @@ export class FieldAnalyzerService {
     const icon = this.iconMapper.getIconForField(
       field.name,
       field.typeName,
-      field.description
+      field.description,
     );
 
     return {

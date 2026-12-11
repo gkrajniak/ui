@@ -9,7 +9,9 @@ export default defineConfig({
   reporter: 'html',
   timeout: 60000,
   use: {
-    baseURL: process.env['E2E_BASE_URL'] || 'https://sap.portal.localhost:8443/accounts-generic',
+    baseURL:
+      process.env['E2E_BASE_URL'] ||
+      'https://sap.portal.localhost:8443/accounts-generic',
     trace: 'on-first-retry',
     ignoreHTTPSErrors: true,
     screenshot: 'only-on-failure',

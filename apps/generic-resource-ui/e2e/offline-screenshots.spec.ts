@@ -1,6 +1,6 @@
-import { test, Page, Route } from 'playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Page, Route, test } from 'playwright/test';
 
 /**
  * Offline Visual Testing Suite
@@ -35,7 +35,11 @@ interface ResourceConfig {
 
 // Load fixture file
 function loadFixture(resourceName: string): Fixture | null {
-  const fixturePath = path.join(process.cwd(), FIXTURES_DIR, `${resourceName}.fixture.json`);
+  const fixturePath = path.join(
+    process.cwd(),
+    FIXTURES_DIR,
+    `${resourceName}.fixture.json`,
+  );
   if (!fs.existsSync(fixturePath)) {
     return null;
   }
@@ -49,7 +53,11 @@ function loadFixture(resourceName: string): Fixture | null {
 
 // Load config file
 function loadConfig(resourceName: string): ResourceConfig | null {
-  const configPath = path.join(process.cwd(), 'src/assets/configs', `${resourceName}.json`);
+  const configPath = path.join(
+    process.cwd(),
+    'src/assets/configs',
+    `${resourceName}.json`,
+  );
   if (!fs.existsSync(configPath)) {
     return null;
   }
@@ -63,7 +71,11 @@ function loadConfig(resourceName: string): ResourceConfig | null {
 
 // Copy config to active config.json (for app bootstrap)
 function activateConfig(resourceName: string) {
-  const configPath = path.join(process.cwd(), 'src/assets/configs', `${resourceName}.json`);
+  const configPath = path.join(
+    process.cwd(),
+    'src/assets/configs',
+    `${resourceName}.json`,
+  );
   const targetPath = path.join(process.cwd(), 'src/assets/config.json');
 
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -86,7 +98,11 @@ function getAvailableFixtures(): string[] {
 }
 
 // Setup GraphQL mocking for a page
-async function setupGraphQLMock(page: Page, fixture: Fixture, config: ResourceConfig) {
+async function setupGraphQLMock(
+  page: Page,
+  fixture: Fixture,
+  config: ResourceConfig,
+) {
   // Intercept all GraphQL requests
   await page.route('**/graphql', async (route: Route) => {
     const request = route.request();
@@ -94,7 +110,10 @@ async function setupGraphQLMock(page: Page, fixture: Fixture, config: ResourceCo
     const query = postData?.query || '';
     const variables = postData?.variables || {};
 
-    const shortQuery = query.substring(0, 100).replace(/\n/g, ' ').replace(/\s+/g, ' ');
+    const shortQuery = query
+      .substring(0, 100)
+      .replace(/\n/g, ' ')
+      .replace(/\s+/g, ' ');
     console.log('  [Mock] GraphQL:', shortQuery);
 
     // Handle introspection queries (IntrospectType)
@@ -182,7 +201,8 @@ async function setupGraphQLMock(page: Page, fixture: Fixture, config: ResourceCo
           body: JSON.stringify({
             data: {
               v1: {
-                [`${config.resourceDefinition.kind}Yaml`]: 'apiVersion: v1\nkind: Mock\nmetadata:\n  name: mock-resource\n',
+                [`${config.resourceDefinition.kind}Yaml`]:
+                  'apiVersion: v1\nkind: Mock\nmetadata:\n  name: mock-resource\n',
               },
             },
           }),
@@ -192,7 +212,10 @@ async function setupGraphQLMock(page: Page, fixture: Fixture, config: ResourceCo
     }
 
     // Handle detail queries (name: in args)
-    if (query.includes('GetResource') || (query.includes('(name:') && !query.includes('items'))) {
+    if (
+      query.includes('GetResource') ||
+      (query.includes('(name:') && !query.includes('items'))
+    ) {
       console.log('  [Mock] Returning detail response');
       await route.fulfill({
         status: 200,
@@ -216,9 +239,12 @@ async function setupGraphQLMock(page: Page, fixture: Fixture, config: ResourceCo
 async function waitForAppReady(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   await page
-    .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state, .loading', {
-      timeout: 15000,
-    })
+    .waitForSelector(
+      'fd-table tbody tr, app-resource-detail-view, .empty-state, .loading',
+      {
+        timeout: 15000,
+      },
+    )
     .catch(() => {});
   await page.waitForTimeout(1500);
 }
@@ -271,15 +297,25 @@ test.describe('Offline Screenshots', () => {
       console.log(`  Captured: ${resourceName}/01-list-view.png`);
 
       // Try to navigate to detail view
-      const firstLink = page.locator('fd-table tbody tr .fd-link, table tbody tr a').first();
-      const hasLink = await firstLink.isVisible({ timeout: 5000 }).catch(() => false);
+      const firstLink = page
+        .locator('fd-table tbody tr .fd-link, table tbody tr a')
+        .first();
+      const hasLink = await firstLink
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
 
       if (!hasLink) {
-        const firstRow = page.locator('fd-table tbody tr, table tbody tr').first();
-        const hasRows = await firstRow.isVisible({ timeout: 5000 }).catch(() => false);
+        const firstRow = page
+          .locator('fd-table tbody tr, table tbody tr')
+          .first();
+        const hasRows = await firstRow
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
 
         if (!hasRows) {
-          console.log(`  No rows found for ${resourceName} - skipping detail view`);
+          console.log(
+            `  No rows found for ${resourceName} - skipping detail view`,
+          );
           return;
         }
 
@@ -289,7 +325,9 @@ test.describe('Offline Screenshots', () => {
       }
 
       // Wait for detail view
-      await page.waitForSelector('app-resource-detail-view', { timeout: 10000 }).catch(() => {});
+      await page
+        .waitForSelector('app-resource-detail-view', { timeout: 10000 })
+        .catch(() => {});
       await page.waitForTimeout(1500);
 
       // Screenshot 2: Full detail view
@@ -309,11 +347,15 @@ test.describe('Offline Screenshots', () => {
       }
 
       // Screenshot 4: YAML view
-      const yamlButton = page.locator('button[label="YAML"], button:has-text("YAML")').first();
+      const yamlButton = page
+        .locator('button[label="YAML"], button:has-text("YAML")')
+        .first();
       if (await yamlButton.isVisible()) {
         await yamlButton.click();
         // Wait for the panel to slide in
-        await page.waitForSelector('.yaml-panel.open', { timeout: 5000 }).catch(() => {});
+        await page
+          .waitForSelector('.yaml-panel.open', { timeout: 5000 })
+          .catch(() => {});
         await page.waitForTimeout(500);
 
         await page.screenshot({
@@ -335,7 +377,9 @@ test.describe('Offline Screenshots', () => {
         const card = cards.nth(i);
         if (await card.isVisible()) {
           const title = await card
-            .locator('.card-header h3, .header-title, fd-card-header h3, [fd-card-header-title]')
+            .locator(
+              '.card-header h3, .header-title, fd-card-header h3, [fd-card-header-title]',
+            )
             .textContent()
             .catch(() => `card-${i + 1}`);
           const safeName = (title ?? `card-${i + 1}`)
@@ -346,7 +390,9 @@ test.describe('Offline Screenshots', () => {
           await card.screenshot({
             path: `${resourceDir}/05-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
           });
-          console.log(`  Captured: ${resourceName}/05-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`);
+          console.log(
+            `  Captured: ${resourceName}/05-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
+          );
         }
       }
 

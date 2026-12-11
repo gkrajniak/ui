@@ -33,7 +33,7 @@ class SSELink extends ApolloLink {
           next: sink.next.bind(sink),
           complete: sink.complete.bind(sink),
           error: sink.error.bind(sink),
-        }
+        },
       );
     });
   }
@@ -48,17 +48,17 @@ export class ApolloFactory {
 
   public apollo(
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath = false
+    readFromParentKcpPath = false,
   ): Apollo {
     return new Apollo(
       this.ngZone,
-      this.createApolloOptions(nodeContext, readFromParentKcpPath)
+      this.createApolloOptions(nodeContext, readFromParentKcpPath),
     );
   }
 
   private getGatewayUrl(
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean
+    readFromParentKcpPath: boolean,
   ): string {
     const gatewayUrl = nodeContext.portalContext.crdGatewayApiUrl;
 
@@ -85,7 +85,7 @@ export class ApolloFactory {
 
   private createApolloOptions(
     nodeContext: ResourceNodeContext,
-    readFromParentKcpPath: boolean
+    readFromParentKcpPath: boolean,
   ): ApolloClientOptions {
     const contextLink = setContext(() => {
       return {
@@ -111,7 +111,7 @@ export class ApolloFactory {
           Authorization: `Bearer ${nodeContext.token}`,
         }),
       }),
-      this.httpLink.create({})
+      this.httpLink.create({}),
     );
 
     const link = ApolloLink.from([contextLink, splitClient]);

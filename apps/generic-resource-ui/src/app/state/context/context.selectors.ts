@@ -6,53 +6,57 @@ export const selectContextState =
 
 export const selectContext = createSelector(
   selectContextState,
-  (state) => state.context
+  (state) => state.context,
 );
 
 export const selectIsContextInitialized = createSelector(
   selectContextState,
-  (state) => state.isInitialized
+  (state) => state.isInitialized,
 );
 
 export const selectResourceDefinition = createSelector(
   selectContext,
-  (context) => context?.resourceDefinition
+  (context) => context?.resourceDefinition,
 );
 
 export const selectToken = createSelector(
   selectContext,
-  (context) => context?.token
+  (context) => context?.token,
 );
 
 export const selectNamespaceId = createSelector(
   selectContext,
-  (context) => context?.namespaceId
+  (context) => context?.namespaceId,
 );
 
 export const selectGatewayUrl = createSelector(
   selectContext,
-  (context) => context?.portalContext?.crdGatewayApiUrl
+  (context) => context?.portalContext?.crdGatewayApiUrl,
 );
 
 export const selectIsNamespacedResource = createSelector(
   selectResourceDefinition,
-  (resourceDef) => resourceDef?.scope === 'Namespaced'
+  (resourceDef) => resourceDef?.scope === 'Namespaced',
 );
 
 export const selectResourceId = createSelector(
   selectContext,
-  (context) => context?.resourceId
+  (context) => context?.resourceId,
 );
 
 export const selectOriginalGatewayUrl = createSelector(
   selectContextState,
-  (state) => state.originalGatewayUrl
+  (state) => state.originalGatewayUrl,
 );
 
 export const selectResourceContext = createSelector(
   selectContext,
   (context) => {
-    if (!context?.portalContext?.crdGatewayApiUrl || !context?.token || !context?.resourceDefinition) {
+    if (
+      !context?.portalContext?.crdGatewayApiUrl ||
+      !context?.token ||
+      !context?.resourceDefinition
+    ) {
       return null;
     }
     return {
@@ -63,15 +67,15 @@ export const selectResourceContext = createSelector(
       accountId: context.accountId,
       resourceId: context.resourceId,
     };
-  }
+  },
 );
 
 export const selectUiConfig = createSelector(
   selectContext,
-  (context) => context?.ui
+  (context) => context?.ui,
 );
 
 export const selectUiTitle = createSelector(
   selectContext,
-  (context) => context?.ui?.title
+  (context) => context?.ui?.title,
 );

@@ -1,6 +1,6 @@
-import { test, expect, Page, Route } from 'playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Page, Route, expect, test } from 'playwright/test';
 
 /**
  * Detail View Rendering Test Suite
@@ -24,7 +24,11 @@ interface Fixture {
 
 // Load fixture file
 function loadFixture(resourceName: string): Fixture | null {
-  const fixturePath = path.join(process.cwd(), FIXTURES_DIR, `${resourceName}.fixture.json`);
+  const fixturePath = path.join(
+    process.cwd(),
+    FIXTURES_DIR,
+    `${resourceName}.fixture.json`,
+  );
   if (!fs.existsSync(fixturePath)) {
     return null;
   }
@@ -33,7 +37,11 @@ function loadFixture(resourceName: string): Fixture | null {
 
 // Copy config to active config.json
 function activateConfig(resourceName: string) {
-  const configPath = path.join(process.cwd(), 'src/assets/configs', `${resourceName}.json`);
+  const configPath = path.join(
+    process.cwd(),
+    'src/assets/configs',
+    `${resourceName}.json`,
+  );
   const targetPath = path.join(process.cwd(), 'src/assets/config.json');
 
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -109,7 +117,11 @@ async function setupGraphQLMock(page: Page, fixture: Fixture) {
     }
 
     // Handle YAML queries
-    if (query.includes('GetResourceYaml') || query.includes('Yaml(name:') || query.includes('Yaml (name:')) {
+    if (
+      query.includes('GetResourceYaml') ||
+      query.includes('Yaml(name:') ||
+      query.includes('Yaml (name:')
+    ) {
       if (fixture.yamlResponse) {
         await route.fulfill({
           status: 200,
@@ -127,7 +139,10 @@ async function setupGraphQLMock(page: Page, fixture: Fixture) {
     }
 
     // Handle detail queries
-    if (query.includes('GetResource') || (query.includes('(name:') && !query.includes('items'))) {
+    if (
+      query.includes('GetResource') ||
+      (query.includes('(name:') && !query.includes('items'))
+    ) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -149,9 +164,12 @@ async function setupGraphQLMock(page: Page, fixture: Fixture) {
 async function waitForAppReady(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   await page
-    .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state', {
-      timeout: 15000,
-    })
+    .waitForSelector(
+      'fd-table tbody tr, app-resource-detail-view, .empty-state',
+      {
+        timeout: 15000,
+      },
+    )
     .catch(() => {});
   await page.waitForTimeout(1500);
 }
@@ -182,7 +200,9 @@ test.describe('Detail View Rendering', () => {
 
     // Check component names are displayed in the table - use first() to avoid strict mode errors
     await expect(page.getByText('sample-docs-component').first()).toBeVisible();
-    await expect(page.getByText('metadata-registry-service').first()).toBeVisible();
+    await expect(
+      page.getByText('metadata-registry-service').first(),
+    ).toBeVisible();
     await expect(page.getByText('example-microservice').first()).toBeVisible();
 
     // Verify table has rows (using more generic selector)
@@ -207,7 +227,9 @@ test.describe('Detail View Rendering', () => {
     await page.waitForTimeout(3000);
 
     // Verify header shows resource name (the h1 title)
-    await expect(page.getByRole('heading', { name: 'metadata-registry-service' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'metadata-registry-service' }),
+    ).toBeVisible();
 
     // Verify spec section exists (look for Spec heading)
     await expect(page.getByText('Spec')).toBeVisible();

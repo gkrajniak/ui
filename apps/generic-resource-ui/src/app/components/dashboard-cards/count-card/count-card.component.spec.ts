@@ -1,10 +1,15 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { CountCardComponent } from './count-card.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { CardData, DashboardCardSpec, ResourceNodeContext, Resource } from 'models/index';
 
 describe('CountCardComponent', () => {
   let component: CountCardComponent;
@@ -15,12 +20,25 @@ describe('CountCardComponent', () => {
     type: 'count-card',
     title: 'Clusters',
     config: { showStatusBreakdown: true, icon: 'cloud' },
-    resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+    resource: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      scope: 'Cluster',
+    },
   };
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
@@ -57,7 +75,11 @@ describe('CountCardComponent', () => {
   }
 
   it('should display total count', () => {
-    createComponent({ resources: [readyResource, failedResource], loading: false, error: null });
+    createComponent({
+      resources: [readyResource, failedResource],
+      loading: false,
+      error: null,
+    });
     expect(component['totalCount']()).toBe(2);
   });
 
@@ -72,7 +94,11 @@ describe('CountCardComponent', () => {
   });
 
   it('should compute status breakdown', () => {
-    createComponent({ resources: [readyResource, failedResource], loading: false, error: null });
+    createComponent({
+      resources: [readyResource, failedResource],
+      loading: false,
+      error: null,
+    });
     const breakdown = component['statusBreakdown']();
     expect(breakdown.length).toBeGreaterThan(0);
     const readyItem = breakdown.find((b) => b.status === 'Ready');

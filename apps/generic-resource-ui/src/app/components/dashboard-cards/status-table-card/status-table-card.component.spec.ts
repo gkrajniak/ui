@@ -1,10 +1,15 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { StatusTableCardComponent } from './status-table-card.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { CardData, DashboardCardSpec, ResourceNodeContext, Resource } from 'models/index';
 
 describe('StatusTableCardComponent', () => {
   let component: StatusTableCardComponent;
@@ -13,7 +18,14 @@ describe('StatusTableCardComponent', () => {
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
@@ -57,7 +69,13 @@ describe('StatusTableCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-table',
       title: 'Clusters',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -73,11 +91,22 @@ describe('StatusTableCardComponent', () => {
       title: 'Clusters',
       config: {
         columns: [
-          { key: 'name', label: 'Cluster', path: 'metadata.name', type: 'text' },
+          {
+            key: 'name',
+            label: 'Cluster',
+            path: 'metadata.name',
+            type: 'text',
+          },
           { key: 'region', label: 'Region', path: 'spec.region', type: 'text' },
         ],
       },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -96,7 +125,13 @@ describe('StatusTableCardComponent', () => {
           { key: 'name', label: 'Name', path: 'metadata.name', type: 'text' },
         ],
       },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -110,7 +145,13 @@ describe('StatusTableCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-table',
       title: 'Clusters',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
     createComponent(spec, { resources: [], loading: true, error: null });
     expect(component['cardData']().loading).toBe(true);
@@ -120,9 +161,19 @@ describe('StatusTableCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-table',
       title: 'Clusters',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
-    createComponent(spec, { resources: [], loading: false, error: 'Network error' });
+    createComponent(spec, {
+      resources: [],
+      loading: false,
+      error: 'Network error',
+    });
     expect(component['cardData']().error).toBe('Network error');
   });
 
@@ -130,7 +181,13 @@ describe('StatusTableCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-table',
       title: 'Clusters',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Namespaced' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Namespaced',
+      },
     };
     createComponent(spec, { resources: [], loading: false, error: null });
     expect(component['rows']().length).toBe(0);

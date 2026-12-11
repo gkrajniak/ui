@@ -11,20 +11,28 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { BusyIndicatorComponent } from '@fundamental-ngx/core/busy-indicator';
-import { ToolbarComponent, ToolbarSpacerDirective, ToolbarSeparatorComponent } from '@fundamental-ngx/core/toolbar';
-import { TitleComponent } from '@fundamental-ngx/core/title';
+import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { MessageToastService } from '@fundamental-ngx/core/message-toast';
-import { Resource } from 'models/index';
+import { TitleComponent } from '@fundamental-ngx/core/title';
+import {
+  ToolbarComponent,
+  ToolbarSeparatorComponent,
+  ToolbarSpacerDirective,
+} from '@fundamental-ngx/core/toolbar';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { closeYamlPanel } from 'state/ui/ui.actions';
-import { selectResourceContext } from 'state/context/context.selectors';
-import { GenericResourceService } from 'services/resource/generic-resource.service';
-import { filter, take } from 'rxjs';
 import { MonacoYamlViewerComponent } from 'components/shared/monaco-yaml-viewer/monaco-yaml-viewer.component';
-import { applyYaml, applyYamlFailure, applyYamlSuccess } from 'state/resources/resources.actions';
+import { Resource } from 'models/index';
+import { filter, take } from 'rxjs';
+import { GenericResourceService } from 'services/resource/generic-resource.service';
+import { selectResourceContext } from 'state/context/context.selectors';
+import {
+  applyYaml,
+  applyYamlFailure,
+  applyYamlSuccess,
+} from 'state/resources/resources.actions';
+import { closeYamlPanel } from 'state/ui/ui.actions';
 
 @Component({
   selector: 'app-yaml-panel',
@@ -93,11 +101,15 @@ import { applyYaml, applyYamlFailure, applyYamlSuccess } from 'state/resources/r
             fd-button
             fdType="transparent"
             [glyph]="hideManagedFields() ? 'show' : 'hide'"
-            [ariaLabel]="hideManagedFields() ? 'Show system fields' : 'Hide system fields'"
+            [ariaLabel]="
+              hideManagedFields() ? 'Show system fields' : 'Hide system fields'
+            "
             [disabled]="loading()"
             (click)="toggleManagedFields()"
           >
-            {{ hideManagedFields() ? 'Show system fields' : 'Hide system fields' }}
+            {{
+              hideManagedFields() ? 'Show system fields' : 'Hide system fields'
+            }}
           </button>
           <fd-toolbar-separator></fd-toolbar-separator>
         }
@@ -128,7 +140,12 @@ import { applyYaml, applyYamlFailure, applyYamlSuccess } from 'state/resources/r
         <!-- eslint-enable @angular-eslint/template/elements-content -->
       </fd-toolbar>
 
-      <fd-busy-indicator [loading]="loading() || saving()" size="m" [block]="true" class="yaml-content-container">
+      <fd-busy-indicator
+        [loading]="loading() || saving()"
+        size="m"
+        [block]="true"
+        class="yaml-content-container"
+      >
         @if (error()) {
           <div class="error-message">
             <span class="error-icon">&#9888;</span>
@@ -180,7 +197,9 @@ export class YamlPanelComponent implements OnInit {
   readonly resource = input.required<Resource>();
   readonly monacoEditor = viewChild(MonacoYamlViewerComponent);
 
-  protected readonly resourceContext = toSignal(this.store.select(selectResourceContext));
+  protected readonly resourceContext = toSignal(
+    this.store.select(selectResourceContext),
+  );
   protected readonly rawYamlContent = signal<string>('');
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -193,7 +212,9 @@ export class YamlPanelComponent implements OnInit {
   protected readonly yamlContent = computed(() => {
     const raw = this.rawYamlContent();
     if (!raw) return '';
-    return this.hideManagedFields() ? this.stripManagedFieldsAndAnnotations(raw) : raw;
+    return this.hideManagedFields()
+      ? this.stripManagedFieldsAndAnnotations(raw)
+      : raw;
   });
 
   protected readonly displayContent = computed(() => {
@@ -240,7 +261,9 @@ export class YamlPanelComponent implements OnInit {
       .pipe(ofType(applyYamlFailure), takeUntilDestroyed(this.destroyRef))
       .subscribe(({ error }) => {
         this.saving.set(false);
-        this.messageToast.open(`Failed to apply YAML: ${error}`, { duration: 5000 });
+        this.messageToast.open(`Failed to apply YAML: ${error}`, {
+          duration: 5000,
+        });
       });
   }
 
@@ -271,9 +294,14 @@ export class YamlPanelComponent implements OnInit {
 
       if (inManagedFields) {
         const currentIndent = line.match(/^(\s*)/)?.[1].length ?? 0;
-        const isEmptyOrComment = line.trim() === '' || line.trim().startsWith('#');
+        const isEmptyOrComment =
+          line.trim() === '' || line.trim().startsWith('#');
 
-        if (!isEmptyOrComment && currentIndent <= managedFieldsIndent && line.trim() !== '') {
+        if (
+          !isEmptyOrComment &&
+          currentIndent <= managedFieldsIndent &&
+          line.trim() !== ''
+        ) {
           inManagedFields = false;
           result.push(line);
         }
@@ -313,7 +341,7 @@ export class YamlPanelComponent implements OnInit {
       .pipe(
         filter((ctx) => !!ctx),
         take(1),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((ctx) => {
         if (!ctx) {
@@ -373,7 +401,7 @@ export class YamlPanelComponent implements OnInit {
 
   onCopy(): void {
     const content = this.editMode()
-      ? this.monacoEditor()?.getValue() ?? this.editedContent()
+      ? (this.monacoEditor()?.getValue() ?? this.editedContent())
       : this.yamlContent();
     if (!content) return;
 
@@ -386,7 +414,7 @@ export class YamlPanelComponent implements OnInit {
 
   onDownload(): void {
     const yaml = this.editMode()
-      ? this.monacoEditor()?.getValue() ?? this.editedContent()
+      ? (this.monacoEditor()?.getValue() ?? this.editedContent())
       : this.yamlContent();
     if (!yaml) return;
 

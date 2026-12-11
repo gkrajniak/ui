@@ -7,18 +7,16 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import {
-  TableModule,
-} from '@fundamental-ngx/core/table';
+import { TableModule } from '@fundamental-ngx/core/table';
 import { Store } from '@ngrx/store';
+import { LabelsDisplayComponent } from 'components/shared/labels-display/labels-display.component';
+import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
+import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
 import { FieldAnalysis, ListColumn, Resource } from 'models/index';
 import { NavigationService } from 'services/navigation/navigation.service';
 import { ListColumnGeneratorService } from 'services/view-generator/list-column-generator.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import { openDeleteConfirmation, openEditModal } from 'state/ui/ui.actions';
-import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
-import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
-import { LabelsDisplayComponent } from 'components/shared/labels-display/labels-display.component';
 import { getValueByPath } from 'utils/yaml-utils';
 
 @Component({
@@ -55,10 +53,7 @@ import { getValueByPath } from 'utils/yaml-utils';
                 <td fd-table-cell>
                   @if (column.type === 'link') {
                     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-                    <a
-                      class="fd-link"
-                      (click)="onRowClick(resource)"
-                    >
+                    <a class="fd-link" (click)="onRowClick(resource)">
                       {{ getColumnValue(resource, column) }}
                     </a>
                   } @else if (column.type === 'labels') {
@@ -157,7 +152,9 @@ export class ResourceTableComponent {
         type: 'text',
         priority: 1,
       };
-      return [base[0], nsColumn, ...base.slice(1)].sort((a, b) => a.priority - b.priority);
+      return [base[0], nsColumn, ...base.slice(1)].sort(
+        (a, b) => a.priority - b.priority,
+      );
     }
     return base;
   });
@@ -173,12 +170,14 @@ export class ResourceTableComponent {
   protected onRowClick(resource: Resource): void {
     this.navigationService.navigateToResource(
       resource.metadata.name,
-      resource.metadata.namespace
+      resource.metadata.namespace,
     );
   }
 
   protected onEdit(resource: Resource): void {
-    this.store.dispatch(openEditModal({ resourceName: resource.metadata.name }));
+    this.store.dispatch(
+      openEditModal({ resourceName: resource.metadata.name }),
+    );
   }
 
   protected onDelete(resource: Resource): void {
@@ -186,7 +185,7 @@ export class ResourceTableComponent {
       openDeleteConfirmation({
         resourceName: resource.metadata.name,
         resourceNamespace: resource.metadata.namespace,
-      })
+      }),
     );
   }
 

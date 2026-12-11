@@ -80,13 +80,19 @@ describe('IconMapperService', () => {
 
     describe('relationship icons', () => {
       it('should return navigation-up-arrow for parent fields', () => {
-        expect(service.getIconForField('parentAccount')).toBe('navigation-up-arrow');
+        expect(service.getIconForField('parentAccount')).toBe(
+          'navigation-up-arrow',
+        );
         expect(service.getIconForField('parent')).toBe('navigation-up-arrow');
       });
 
       it('should return navigation-down-arrow for child fields', () => {
-        expect(service.getIconForField('children')).toBe('navigation-down-arrow');
-        expect(service.getIconForField('nestedItems')).toBe('navigation-down-arrow');
+        expect(service.getIconForField('children')).toBe(
+          'navigation-down-arrow',
+        );
+        expect(service.getIconForField('nestedItems')).toBe(
+          'navigation-down-arrow',
+        );
       });
 
       it('should return chain-link for reference fields', () => {
@@ -189,16 +195,26 @@ describe('IconMapperService', () => {
 
     describe('typeName and description matching', () => {
       it('should match based on typeName', () => {
-        expect(service.getIconForField('myField', 'ClusterInfo')).toBe('it-host');
+        expect(service.getIconForField('myField', 'ClusterInfo')).toBe(
+          'it-host',
+        );
       });
 
       it('should match based on description', () => {
-        expect(service.getIconForField('myField', undefined, 'The database connection string')).toBe('database');
+        expect(
+          service.getIconForField(
+            'myField',
+            undefined,
+            'The database connection string',
+          ),
+        ).toBe('database');
       });
 
       it('should prioritize earlier rules (more specific)', () => {
         // 'parentaccount' should match parentAccount rule, not account rule
-        expect(service.getIconForField('parentAccount')).toBe('navigation-up-arrow');
+        expect(service.getIconForField('parentAccount')).toBe(
+          'navigation-up-arrow',
+        );
       });
     });
 

@@ -1,15 +1,26 @@
-import { loadSchema, loadSchemaFailure, loadSchemaSuccess } from './schema.actions';
 import { loadResources } from '../resources/resources.actions';
+import {
+  loadSchema,
+  loadSchemaFailure,
+  loadSchemaSuccess,
+} from './schema.actions';
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { forkJoin, Observable, of } from 'rxjs';
+import {
+  IntrospectionType,
+  ResourceDefinition,
+  ResourceNodeContext,
+} from 'models/index';
+import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap, withLatestFrom } from 'rxjs/operators';
+import {
+  buildGraphQLInputTypeName,
+  buildGraphQLTypeName,
+} from 'services/resource/graphql-type-naming';
 import { FieldAnalyzerService } from 'services/schema/field-analyzer.service';
 import { SchemaService } from 'services/schema/schema.service';
 import { selectContext } from 'state/context/context.selectors';
-import { IntrospectionType, ResourceDefinition, ResourceNodeContext } from 'models/index';
-import { buildGraphQLTypeName, buildGraphQLInputTypeName } from 'services/resource/graphql-type-naming';
 
 @Injectable()
 export class SchemaEffects {
@@ -23,7 +34,10 @@ export class SchemaEffects {
       ofType(loadSchema),
       withLatestFrom(this.store.select(selectContext)),
       switchMap(([{ resourceDefinition }, context]) => {
-        console.log('[SchemaEffects] loadSchema triggered, resourceDefinition:', resourceDefinition);
+        console.log(
+          '[SchemaEffects] loadSchema triggered, resourceDefinition:',
+          resourceDefinition,
+        );
         console.log('[SchemaEffects] context:', context);
 
         if (!context) {
@@ -32,57 +46,91 @@ export class SchemaEffects {
         }
 
         // Use readFromParentKcpPath from resource definition config
-        const readFromParentKcpPath = resourceDefinition.readFromParentKcpPath ?? false;
+        const readFromParentKcpPath =
+          resourceDefinition.readFromParentKcpPath ?? false;
 
         // Build fully-qualified type name matching gateway naming convention
         // Format: Pascalize(SanitizedGroup + "_" + Version) + Kind e.g., AppsV1Deployment, V1ConfigMap
         const versionedTypeName = buildGraphQLTypeName(resourceDefinition);
-        console.log('[SchemaEffects] Introspecting versioned type:', versionedTypeName);
-        console.log('[SchemaEffects] Using GraphQL URL:', context.portalContext?.crdGatewayApiUrl);
-        console.log('[SchemaEffects] readFromParentKcpPath:', readFromParentKcpPath);
+        console.log(
+          '[SchemaEffects] Introspecting versioned type:',
+          versionedTypeName,
+        );
+        console.log(
+          '[SchemaEffects] Using GraphQL URL:',
+          context.portalContext?.crdGatewayApiUrl,
+        );
+        console.log(
+          '[SchemaEffects] readFromParentKcpPath:',
+          readFromParentKcpPath,
+        );
 
         return this.schemaService
           .introspectType(versionedTypeName, context, readFromParentKcpPath)
           .pipe(
             switchMap((resourceType) => {
-              console.log('[SchemaEffects] Introspection result for', versionedTypeName, ':', resourceType);
+              console.log(
+                '[SchemaEffects] Introspection result for',
+                versionedTypeName,
+                ':',
+                resourceType,
+              );
 
               if (!resourceType) {
                 return of(
                   loadSchemaFailure({
                     error: `Type ${versionedTypeName} not found in schema`,
-                  })
+                  }),
                 );
               }
 
-              return this.processResourceType(resourceType, resourceDefinition, context, readFromParentKcpPath);
+              return this.processResourceType(
+                resourceType,
+                resourceDefinition,
+                context,
+                readFromParentKcpPath,
+              );
             }),
             catchError((error) => {
               console.error('[SchemaEffects] Error loading schema:', error);
               return of(loadSchemaFailure({ error: error.message }));
-            })
+            }),
           );
-      })
-    )
+      }),
+    ),
   );
 
   private processResourceType(
     resourceType: IntrospectionType,
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
-    readFromParentKcpPath: boolean
-  ): Observable<ReturnType<typeof loadSchemaSuccess> | ReturnType<typeof loadSchemaFailure>> {
+    readFromParentKcpPath: boolean,
+  ): Observable<
+    ReturnType<typeof loadSchemaSuccess> | ReturnType<typeof loadSchemaFailure>
+  > {
     // Extract nested type names from fields
     const nestedTypeNames = this.extractNestedTypeNames(resourceType);
-    console.log('[SchemaEffects] Nested type names to introspect:', nestedTypeNames);
+    console.log(
+      '[SchemaEffects] Nested type names to introspect:',
+      nestedTypeNames,
+    );
 
     // Introspect input type and all nested types
-    const versionedInputTypeName = buildGraphQLInputTypeName(resourceDefinition);
+    const versionedInputTypeName =
+      buildGraphQLInputTypeName(resourceDefinition);
     const queries: Record<string, Observable<IntrospectionType | null>> = {
-      inputType: this.schemaService.introspectType(versionedInputTypeName, context, readFromParentKcpPath),
+      inputType: this.schemaService.introspectType(
+        versionedInputTypeName,
+        context,
+        readFromParentKcpPath,
+      ),
     };
     nestedTypeNames.forEach((name) => {
-      queries[name] = this.schemaService.introspectType(name, context, readFromParentKcpPath);
+      queries[name] = this.schemaService.introspectType(
+        name,
+        context,
+        readFromParentKcpPath,
+      );
     });
 
     return forkJoin(queries).pipe(
@@ -93,10 +141,17 @@ export class SchemaEffects {
         delete nestedResults['inputType'];
 
         // Enrich resourceType with nested type field info
-        const enrichedResourceType = this.enrichResourceType(resourceType, nestedResults as Record<string, IntrospectionType | null>);
-        console.log('[SchemaEffects] Enriched resource type:', enrichedResourceType);
+        const enrichedResourceType = this.enrichResourceType(
+          resourceType,
+          nestedResults as Record<string, IntrospectionType | null>,
+        );
+        console.log(
+          '[SchemaEffects] Enriched resource type:',
+          enrichedResourceType,
+        );
 
-        const fieldAnalysis = this.fieldAnalyzer.analyzeFields(enrichedResourceType);
+        const fieldAnalysis =
+          this.fieldAnalyzer.analyzeFields(enrichedResourceType);
         console.log('[SchemaEffects] Field analysis:', fieldAnalysis);
 
         return loadSchemaSuccess({
@@ -104,7 +159,7 @@ export class SchemaEffects {
           inputType,
           fieldAnalysis,
         });
-      })
+      }),
     );
   }
 
@@ -140,7 +195,11 @@ export class SchemaEffects {
     return Array.from(typeNames);
   }
 
-  private extractTypeNamesRecursive(type: IntrospectionType, typeNames: Set<string>, depth: number): void {
+  private extractTypeNamesRecursive(
+    type: IntrospectionType,
+    typeNames: Set<string>,
+    depth: number,
+  ): void {
     if (depth <= 0) return;
 
     // Unwrap NON_NULL/LIST wrappers
@@ -150,7 +209,11 @@ export class SchemaEffects {
     }
 
     // Only add OBJECT types (not scalars)
-    if (unwrapped.kind === 'OBJECT' && unwrapped.name && !unwrapped.name.startsWith('__')) {
+    if (
+      unwrapped.kind === 'OBJECT' &&
+      unwrapped.name &&
+      !unwrapped.name.startsWith('__')
+    ) {
       typeNames.add(unwrapped.name);
 
       // Recursively extract from nested fields if available
@@ -164,48 +227,52 @@ export class SchemaEffects {
 
   private enrichResourceType(
     resourceType: IntrospectionType,
-    nestedTypes: Record<string, IntrospectionType | null>
+    nestedTypes: Record<string, IntrospectionType | null>,
   ): IntrospectionType {
     const excludedFields = ['apiVersion', 'kind', '__typename'];
 
-    const fields = resourceType.fields?.map((field) => {
-      if (excludedFields.includes(field.name)) {
+    const fields =
+      resourceType.fields?.map((field) => {
+        if (excludedFields.includes(field.name)) {
+          return field;
+        }
+
+        // Find the unwrapped type name
+        let type = field.type;
+        while (type.ofType) {
+          type = type.ofType;
+        }
+
+        // Only enrich OBJECT types
+        if (type.kind !== 'OBJECT') {
+          return field;
+        }
+
+        const typeName = type.name;
+        const nestedType = typeName ? nestedTypes[typeName] : null;
+
+        if (nestedType) {
+          // Rebuild the type structure with nested fields included
+          // Also recursively enrich the nested fields within
+          const enrichedNestedType = this.enrichNestedTypeRecursively(
+            nestedType,
+            nestedTypes,
+          );
+          return {
+            ...field,
+            type: this.enrichTypeWithFields(field.type, enrichedNestedType),
+          };
+        }
+
         return field;
-      }
-
-      // Find the unwrapped type name
-      let type = field.type;
-      while (type.ofType) {
-        type = type.ofType;
-      }
-
-      // Only enrich OBJECT types
-      if (type.kind !== 'OBJECT') {
-        return field;
-      }
-
-      const typeName = type.name;
-      const nestedType = typeName ? nestedTypes[typeName] : null;
-
-      if (nestedType) {
-        // Rebuild the type structure with nested fields included
-        // Also recursively enrich the nested fields within
-        const enrichedNestedType = this.enrichNestedTypeRecursively(nestedType, nestedTypes);
-        return {
-          ...field,
-          type: this.enrichTypeWithFields(field.type, enrichedNestedType),
-        };
-      }
-
-      return field;
-    }) ?? [];
+      }) ?? [];
 
     return { ...resourceType, fields };
   }
 
   private enrichNestedTypeRecursively(
     type: IntrospectionType,
-    nestedTypes: Record<string, IntrospectionType | null>
+    nestedTypes: Record<string, IntrospectionType | null>,
   ): IntrospectionType {
     if (!type.fields) {
       return type;
@@ -223,7 +290,10 @@ export class SchemaEffects {
 
       if (nestedType && nestedType.fields) {
         // Recursively enrich this nested type
-        const enrichedNestedType = this.enrichNestedTypeRecursively(nestedType, nestedTypes);
+        const enrichedNestedType = this.enrichNestedTypeRecursively(
+          nestedType,
+          nestedTypes,
+        );
         return {
           ...field,
           type: this.enrichTypeWithFields(field.type, enrichedNestedType),
@@ -236,18 +306,28 @@ export class SchemaEffects {
     return { ...type, fields: enrichedFields };
   }
 
-  private enrichTypeWithFields(type: IntrospectionType, nestedType: IntrospectionType): IntrospectionType {
+  private enrichTypeWithFields(
+    type: IntrospectionType,
+    nestedType: IntrospectionType,
+  ): IntrospectionType {
     if (type.ofType) {
-      return { ...type, ofType: this.enrichTypeWithFields(type.ofType, nestedType) };
+      return {
+        ...type,
+        ofType: this.enrichTypeWithFields(type.ofType, nestedType),
+      };
     }
     // At the base type, add the fields from the introspected nested type
-    return { ...type, fields: nestedType.fields, inputFields: nestedType.inputFields };
+    return {
+      ...type,
+      fields: nestedType.fields,
+      inputFields: nestedType.inputFields,
+    };
   }
 
   schemaLoaded$ = createEffect(() =>
     this.actions$.pipe(
       ofType(loadSchemaSuccess),
-      map(() => loadResources())
-    )
+      map(() => loadResources()),
+    ),
   );
 }

@@ -1,4 +1,4 @@
-import { test, Page } from 'playwright/test';
+import { Page, test } from 'playwright/test';
 
 /**
  * Visual Layout Testing Suite
@@ -19,9 +19,12 @@ async function waitForAppReady(page: Page, waitForContent = true) {
   if (waitForContent) {
     // Wait for Angular app to bootstrap and render table or content
     await page
-      .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state', {
-        timeout: 30000,
-      })
+      .waitForSelector(
+        'fd-table tbody tr, app-resource-detail-view, .empty-state',
+        {
+          timeout: 30000,
+        },
+      )
       .catch(() => {});
   }
 
@@ -45,13 +48,21 @@ test.describe('Standalone App Screenshots', () => {
     console.log('Captured: 01-list-view.png');
 
     // Find clickable link in the first row (usually the name column has a link)
-    const firstLink = page.locator('fd-table tbody tr .fd-link, table tbody tr a').first();
-    const hasLink = await firstLink.isVisible({ timeout: 5000 }).catch(() => false);
+    const firstLink = page
+      .locator('fd-table tbody tr .fd-link, table tbody tr a')
+      .first();
+    const hasLink = await firstLink
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
 
     if (!hasLink) {
       // Fallback: try clicking the first row directly
-      const firstRow = page.locator('fd-table tbody tr, table tbody tr').first();
-      const hasRows = await firstRow.isVisible({ timeout: 5000 }).catch(() => false);
+      const firstRow = page
+        .locator('fd-table tbody tr, table tbody tr')
+        .first();
+      const hasRows = await firstRow
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
 
       if (!hasRows) {
         console.log('No rows found in list view - skipping detail screenshots');
@@ -66,7 +77,9 @@ test.describe('Standalone App Screenshots', () => {
     }
 
     // Wait for detail view to load
-    await page.waitForSelector('app-resource-detail-view', { timeout: 15000 }).catch(() => {});
+    await page
+      .waitForSelector('app-resource-detail-view', { timeout: 15000 })
+      .catch(() => {});
     await page.waitForTimeout(2000);
 
     // Screenshot 2: Full detail view
@@ -122,15 +135,21 @@ test.describe('Standalone App Screenshots', () => {
         await card.screenshot({
           path: `${SCREENSHOT_DIR}/06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
         });
-        console.log(`Captured: 06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`);
+        console.log(
+          `Captured: 06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
+        );
       }
     }
 
     const totalScreenshots =
       2 +
-      (await mainContent.isVisible().catch(() => false) ? 1 : 0) +
-      (await specPanel.isVisible({ timeout: 100 }).catch(() => false) ? 1 : 0) +
-      (await nestedObjects.isVisible({ timeout: 100 }).catch(() => false) ? 1 : 0) +
+      ((await mainContent.isVisible().catch(() => false)) ? 1 : 0) +
+      ((await specPanel.isVisible({ timeout: 100 }).catch(() => false))
+        ? 1
+        : 0) +
+      ((await nestedObjects.isVisible({ timeout: 100 }).catch(() => false))
+        ? 1
+        : 0) +
       cardCount;
 
     console.log(`\nTotal: Captured ${totalScreenshots} screenshots`);

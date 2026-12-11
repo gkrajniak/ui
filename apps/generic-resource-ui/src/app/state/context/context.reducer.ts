@@ -4,8 +4,8 @@ import {
   contextUpdated,
   setNamespace,
 } from './context.actions';
-import { ResourceNodeContext } from 'models/index';
 import { createReducer, on } from '@ngrx/store';
+import { ResourceNodeContext } from 'models/index';
 
 export interface ContextState {
   context: ResourceNodeContext | null;
@@ -31,11 +31,14 @@ export const contextReducer = createReducer(
     context,
     isInitialized: true,
     // Keep the original gateway URL from first initialization
-    originalGatewayUrl: state.originalGatewayUrl || context.portalContext?.crdGatewayApiUrl || null,
+    originalGatewayUrl:
+      state.originalGatewayUrl ||
+      context.portalContext?.crdGatewayApiUrl ||
+      null,
   })),
   on(contextCleared, (): ContextState => initialState),
   on(setNamespace, (state, { namespaceId }): ContextState => ({
     ...state,
     context: state.context ? { ...state.context, namespaceId } : null,
-  }))
+  })),
 );

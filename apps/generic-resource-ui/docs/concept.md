@@ -7,11 +7,13 @@ The Generic Resource UI is an Angular microfrontend application that automatical
 ## Problem Statement
 
 Currently, viewing and managing Kubernetes resources in Platform Mesh requires:
+
 1. Custom UIs for each resource type (marketplace-ui, iam-ui, etc.)
 2. Detailed Content Configuration definitions with field-level specifications
 3. Significant development effort to support new resource types
 
 The generic resource UI addresses this by:
+
 - Requiring only a minimal `resourceDefinition` (group, version, kind, plural, scope)
 - Using GraphQL introspection to discover the resource schema
 - Automatically generating optimal list/detail/create views based on the schema
@@ -50,6 +52,7 @@ Platform Mesh (OpenMFP) is an open multi-tenant platform framework built on:
 ### 2. Luigi Micro Frontend Framework
 
 Luigi passes context to micro frontends containing:
+
 - Current workspace/cluster endpoint (`portalContext.crdGatewayApiUrl`)
 - User authentication token
 - Entity IDs (account, namespace, etc.)
@@ -60,6 +63,7 @@ Luigi passes context to micro frontends containing:
 The gateway generates GraphQL schemas from OpenAPI specs. Each resource type has:
 
 **Operations:**
+
 ```graphql
 # Query
 list<Kind>(namespace, labelselector, limit, continue, sortBy)
@@ -77,6 +81,7 @@ subscribe<Kind>s(namespace, labelselector, resourceVersion)
 ```
 
 **Schema Features:**
+
 - Types are generated from OpenAPI definitions
 - Input types (`<Kind>Input`) define writable fields
 - Required fields are marked as `NonNull` in GraphQL schema
@@ -85,6 +90,7 @@ subscribe<Kind>s(namespace, labelselector, resourceVersion)
 ### 4. Headlamp Patterns
 
 Headlamp provides useful patterns for generic resource handling:
+
 - Standard columns: Name, Namespace, Age
 - Status conditions display with icons
 - Full resource YAML view
@@ -149,7 +155,9 @@ Everything else is discovered from the GraphQL schema.
 ### Component Architecture
 
 #### 1. Context Service
+
 Resolves configuration from Luigi context:
+
 ```typescript
 class ContextService {
   getResourceDefinition(): ResourceDefinition;
@@ -159,7 +167,9 @@ class ContextService {
 ```
 
 #### 2. Schema Service
+
 Discovers resource schema via GraphQL introspection:
+
 ```typescript
 class SchemaService {
   // Introspect the GraphQL schema for a resource type
@@ -176,17 +186,17 @@ class SchemaService {
 }
 
 interface ResourceSchema {
-  outputType: GraphQLType;      // Type returned by queries
-  inputType: GraphQLInputType;  // Type for create/update mutations
-  listFields: FieldInfo[];      // Fields suitable for list view
-  detailFields: FieldInfo[];    // All fields for detail view
-  requiredFields: FieldInfo[];  // Required fields for create form
+  outputType: GraphQLType; // Type returned by queries
+  inputType: GraphQLInputType; // Type for create/update mutations
+  listFields: FieldInfo[]; // Fields suitable for list view
+  detailFields: FieldInfo[]; // All fields for detail view
+  requiredFields: FieldInfo[]; // Required fields for create form
 }
 
 interface FieldInfo {
   name: string;
-  path: string;                 // Dot-notation path (e.g., "metadata.name")
-  type: string;                 // GraphQL type (String, Int, Boolean, Object, etc.)
+  path: string; // Dot-notation path (e.g., "metadata.name")
+  type: string; // GraphQL type (String, Int, Boolean, Object, etc.)
   isRequired: boolean;
   isScalar: boolean;
   description?: string;
@@ -194,16 +204,46 @@ interface FieldInfo {
 ```
 
 #### 3. Resource Service
+
 CRUD operations:
+
 ```typescript
 class ResourceService {
-  list(definition: ResourceDefinition, options: ListOptions): Observable<ResourceList>;
-  get(definition: ResourceDefinition, name: string, namespace?: string): Observable<Resource>;
-  getAsYAML(definition: ResourceDefinition, name: string, namespace?: string): Observable<string>;
-  create(definition: ResourceDefinition, resource: Resource, dryRun?: boolean): Observable<Resource>;
-  update(definition: ResourceDefinition, name: string, resource: Resource, dryRun?: boolean): Observable<Resource>;
-  delete(definition: ResourceDefinition, name: string, namespace?: string, dryRun?: boolean): Observable<boolean>;
-  subscribe(definition: ResourceDefinition, options: SubscribeOptions): Observable<ResourceEvent>;
+  list(
+    definition: ResourceDefinition,
+    options: ListOptions,
+  ): Observable<ResourceList>;
+  get(
+    definition: ResourceDefinition,
+    name: string,
+    namespace?: string,
+  ): Observable<Resource>;
+  getAsYAML(
+    definition: ResourceDefinition,
+    name: string,
+    namespace?: string,
+  ): Observable<string>;
+  create(
+    definition: ResourceDefinition,
+    resource: Resource,
+    dryRun?: boolean,
+  ): Observable<Resource>;
+  update(
+    definition: ResourceDefinition,
+    name: string,
+    resource: Resource,
+    dryRun?: boolean,
+  ): Observable<Resource>;
+  delete(
+    definition: ResourceDefinition,
+    name: string,
+    namespace?: string,
+    dryRun?: boolean,
+  ): Observable<boolean>;
+  subscribe(
+    definition: ResourceDefinition,
+    options: SubscribeOptions,
+  ): Observable<ResourceEvent>;
 }
 ```
 
@@ -287,7 +327,7 @@ Analyze the schema to categorize fields:
 ```typescript
 interface FieldAnalysis {
   // Core metadata fields (always shown)
-  coreFields: FieldInfo[];      // metadata.name, metadata.namespace, metadata.creationTimestamp
+  coreFields: FieldInfo[]; // metadata.name, metadata.namespace, metadata.creationTimestamp
 
   // Scalar spec fields (good for list view)
   scalarSpecFields: FieldInfo[]; // spec.displayName, spec.type, etc.
@@ -296,13 +336,16 @@ interface FieldAnalysis {
   complexSpecFields: FieldInfo[]; // spec.config (objects), spec.items (arrays)
 
   // Status fields
-  statusFields: FieldInfo[];     // status.phase, status.conditions, etc.
+  statusFields: FieldInfo[]; // status.phase, status.conditions, etc.
 
   // Required fields for create
-  requiredFields: FieldInfo[];   // Fields marked as NonNull in input type
+  requiredFields: FieldInfo[]; // Fields marked as NonNull in input type
 }
 
-function analyzeFields(outputType: GraphQLType, inputType: GraphQLInputType): FieldAnalysis {
+function analyzeFields(
+  outputType: GraphQLType,
+  inputType: GraphQLInputType,
+): FieldAnalysis {
   const analysis: FieldAnalysis = {
     coreFields: [],
     scalarSpecFields: [],
@@ -313,9 +356,27 @@ function analyzeFields(outputType: GraphQLType, inputType: GraphQLInputType): Fi
 
   // Core metadata fields
   analysis.coreFields = [
-    { name: 'name', path: 'metadata.name', type: 'String', isRequired: true, isScalar: true },
-    { name: 'namespace', path: 'metadata.namespace', type: 'String', isRequired: false, isScalar: true },
-    { name: 'creationTimestamp', path: 'metadata.creationTimestamp', type: 'String', isRequired: false, isScalar: true },
+    {
+      name: 'name',
+      path: 'metadata.name',
+      type: 'String',
+      isRequired: true,
+      isScalar: true,
+    },
+    {
+      name: 'namespace',
+      path: 'metadata.namespace',
+      type: 'String',
+      isRequired: false,
+      isScalar: true,
+    },
+    {
+      name: 'creationTimestamp',
+      path: 'metadata.creationTimestamp',
+      type: 'String',
+      isRequired: false,
+      isScalar: true,
+    },
   ];
 
   // Analyze spec fields
@@ -347,8 +408,8 @@ function analyzeFields(outputType: GraphQLType, inputType: GraphQLInputType): Fi
   // Find required fields from input type
   if (inputType) {
     analysis.requiredFields = inputType.inputFields
-      .filter(f => isNonNull(f.type))
-      .map(f => ({
+      .filter((f) => isNonNull(f.type))
+      .map((f) => ({
         name: f.name,
         path: f.name,
         type: getTypeName(f.type),
@@ -366,7 +427,10 @@ function analyzeFields(outputType: GraphQLType, inputType: GraphQLInputType): Fi
 Select fields for list view based on analysis:
 
 ```typescript
-function generateListColumns(analysis: FieldAnalysis, scope: KubernetesScope): ListColumn[] {
+function generateListColumns(
+  analysis: FieldAnalysis,
+  scope: KubernetesScope,
+): ListColumn[] {
   const columns: ListColumn[] = [];
 
   // Always show name
@@ -386,7 +450,14 @@ function generateListColumns(analysis: FieldAnalysis, scope: KubernetesScope): L
   }
 
   // Add up to 3 scalar spec fields (prioritize common names)
-  const priorityFields = ['displayName', 'type', 'status', 'phase', 'state', 'description'];
+  const priorityFields = [
+    'displayName',
+    'type',
+    'status',
+    'phase',
+    'state',
+    'description',
+  ];
   const sortedScalarFields = analysis.scalarSpecFields.sort((a, b) => {
     const aIndex = priorityFields.indexOf(a.name);
     const bIndex = priorityFields.indexOf(b.name);
@@ -431,14 +502,25 @@ function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
     fields: [
       { label: 'Name', path: 'metadata.name', copyable: true },
       { label: 'UID', path: 'metadata.uid', copyable: true },
-      { label: 'Created', path: 'metadata.creationTimestamp', format: 'dateTime' },
+      {
+        label: 'Created',
+        path: 'metadata.creationTimestamp',
+        format: 'dateTime',
+      },
       { label: 'Labels', path: 'metadata.labels', format: 'labels' },
-      { label: 'Annotations', path: 'metadata.annotations', format: 'annotations' },
+      {
+        label: 'Annotations',
+        path: 'metadata.annotations',
+        format: 'annotations',
+      },
     ],
   });
 
   // Spec section - scalar fields first, then complex as YAML
-  if (analysis.scalarSpecFields.length > 0 || analysis.complexSpecFields.length > 0) {
+  if (
+    analysis.scalarSpecFields.length > 0 ||
+    analysis.complexSpecFields.length > 0
+  ) {
     const specFields: DetailField[] = [];
 
     // Scalar fields as key-value pairs
@@ -455,21 +537,23 @@ function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
       collapsed: false,
       fields: specFields,
       // Complex fields rendered as collapsible YAML
-      yamlFields: analysis.complexSpecFields.map(f => f.path),
+      yamlFields: analysis.complexSpecFields.map((f) => f.path),
     });
   }
 
   // Status section
   if (analysis.statusFields.length > 0) {
     // Check for conditions
-    const hasConditions = analysis.statusFields.some(f => f.name === 'conditions');
+    const hasConditions = analysis.statusFields.some(
+      (f) => f.name === 'conditions',
+    );
 
     sections.push({
       title: 'Status',
       collapsed: false,
       fields: analysis.statusFields
-        .filter(f => f.isScalar && f.name !== 'conditions')
-        .map(f => ({
+        .filter((f) => f.isScalar && f.name !== 'conditions')
+        .map((f) => ({
           label: humanize(f.name),
           path: f.path,
         })),
@@ -477,8 +561,8 @@ function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
       showConditions: hasConditions,
       // Remaining complex status as YAML
       yamlFields: analysis.statusFields
-        .filter(f => !f.isScalar && f.name !== 'conditions')
-        .map(f => f.path),
+        .filter((f) => !f.isScalar && f.name !== 'conditions')
+        .map((f) => f.path),
     });
   }
 
@@ -491,7 +575,10 @@ function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
 Generate create form based on required fields from input type:
 
 ```typescript
-function generateCreateForm(analysis: FieldAnalysis, definition: ResourceDefinition): CreateForm {
+function generateCreateForm(
+  analysis: FieldAnalysis,
+  definition: ResourceDefinition,
+): CreateForm {
   const fields: FormField[] = [];
 
   // Name is always required
@@ -533,8 +620,8 @@ function generateCreateForm(analysis: FieldAnalysis, definition: ResourceDefinit
   // Add commonly expected optional fields
   const commonOptionalFields = ['displayName', 'description', 'type'];
   for (const fieldName of commonOptionalFields) {
-    const field = analysis.scalarSpecFields.find(f => f.name === fieldName);
-    if (field && !fields.some(f => f.name === `spec.${fieldName}`)) {
+    const field = analysis.scalarSpecFields.find((f) => f.name === fieldName);
+    if (field && !fields.some((f) => f.name === `spec.${fieldName}`)) {
       fields.push({
         name: `spec.${fieldName}`,
         label: humanize(fieldName),
@@ -554,15 +641,23 @@ function generateCreateForm(analysis: FieldAnalysis, definition: ResourceDefinit
 
 function mapGraphQLTypeToFormType(graphqlType: string): FormFieldType {
   switch (graphqlType) {
-    case 'String': return 'text';
-    case 'Int': return 'number';
-    case 'Float': return 'number';
-    case 'Boolean': return 'checkbox';
-    default: return 'text';
+    case 'String':
+      return 'text';
+    case 'Int':
+      return 'number';
+    case 'Float':
+      return 'number';
+    case 'Boolean':
+      return 'checkbox';
+    default:
+      return 'text';
   }
 }
 
-function generateYamlTemplate(definition: ResourceDefinition, fields: FormField[]): string {
+function generateYamlTemplate(
+  definition: ResourceDefinition,
+  fields: FormField[],
+): string {
   const apiVersion = definition.group
     ? `${definition.group}/${definition.version}`
     : definition.version;
@@ -582,11 +677,14 @@ spec:
 Auto-detect ready status from status fields:
 
 ```typescript
-function detectReadyStatus(resource: Resource, analysis: FieldAnalysis): ReadyStatus {
+function detectReadyStatus(
+  resource: Resource,
+  analysis: FieldAnalysis,
+): ReadyStatus {
   // Pattern 1: status.conditions with type=Ready
   if (resource.status?.conditions) {
     const readyCondition = resource.status.conditions.find(
-      (c: any) => c.type === 'Ready' || c.type === 'Available'
+      (c: any) => c.type === 'Ready' || c.type === 'Available',
     );
     if (readyCondition) {
       return {
@@ -668,6 +766,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 ```
 
 **UI5 Components:**
+
 - `ui5-bar` - Header, subheader, footer bars
 - `ui5-table` - Data table with sortable columns
 - `ui5-object-status` - Ready/not ready indicators (●/○)
@@ -749,6 +848,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 ```
 
 **UI5 Components:**
+
 - `ui5-panel` - Collapsible sections (Metadata, Spec, Status)
 - `ui5-form` / `ui5-form-item` - Key-value field display
 - `ui5-object-status` - Ready status banner
@@ -812,6 +912,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 ```
 
 **UI5 Components:**
+
 - `ui5-dialog` - Modal dialog container
 - `ui5-panel` - Collapsible form sections
 - `ui5-form` / `ui5-form-item` - Form layout
@@ -901,6 +1002,7 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 ```
 
 **Features:**
+
 - Slide-out panel using `ui5-dynamic-side-content`
 - Monaco editor with YAML syntax highlighting (read-only in view mode)
 - Copy to clipboard button
@@ -937,6 +1039,7 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 ```
 
 **Auto-Generated Features:**
+
 - Required fields section (from schema NonNull types)
 - Optional fields section (common fields like displayName, description)
 - Collapsible YAML editor for full control
@@ -952,10 +1055,14 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 ### Web Component Registration
 
 ```typescript
-const listViewElement = createCustomElement(GenericListViewComponent, { injector });
+const listViewElement = createCustomElement(GenericListViewComponent, {
+  injector,
+});
 customElements.define('generic-resource-list-view', listViewElement);
 
-const detailViewElement = createCustomElement(GenericDetailViewComponent, { injector });
+const detailViewElement = createCustomElement(GenericDetailViewComponent, {
+  injector,
+});
 customElements.define('generic-resource-detail-view', detailViewElement);
 ```
 
@@ -1025,6 +1132,7 @@ Luigi Node Context
 ## Development Phases
 
 ### Phase 1: Core Framework (MVP)
+
 - [ ] Project setup (Angular 19, NgRx, Apollo Client, Luigi Client)
 - [ ] Context service with Luigi integration
 - [ ] Schema service with GraphQL introspection
@@ -1032,6 +1140,7 @@ Luigi Node Context
 - [ ] Resource service (list, get, getAsYAML)
 
 ### Phase 2: List View
+
 - [ ] Auto-generated columns from schema
 - [ ] Ready status auto-detection
 - [ ] Server-side pagination
@@ -1040,6 +1149,7 @@ Luigi Node Context
 - [ ] Real-time subscriptions (ADDED/MODIFIED/DELETED)
 
 ### Phase 3: Detail View
+
 - [ ] Auto-generated sections (Metadata, Spec, Status)
 - [ ] Scalar fields as key-value pairs
 - [ ] Complex fields as collapsible YAML
@@ -1049,6 +1159,7 @@ Luigi Node Context
 - [ ] Copy/Download YAML actions
 
 ### Phase 4: Create/Edit
+
 - [ ] Auto-generated form from required fields
 - [ ] Optional fields section
 - [ ] YAML editor with syntax highlighting
@@ -1058,6 +1169,7 @@ Luigi Node Context
 - [ ] Update mutation
 
 ### Phase 5: Polish
+
 - [ ] Delete with confirmation modal
 - [ ] Error handling and display
 - [ ] Loading states
@@ -1087,6 +1199,7 @@ npm install @sap-theming/theming-base-content @sap-ui5/webcomponents-theming
 ```
 
 **Why Fundamental NGX:**
+
 - Native Angular components with proper data binding
 - Built-in form integration with Angular Reactive Forms
 - Type-safe APIs with full TypeScript support
@@ -1095,12 +1208,12 @@ npm install @sap-theming/theming-base-content @sap-ui5/webcomponents-theming
 
 **Key Components Used:**
 
-| View | Fundamental NGX Components |
-|------|----------------------------|
-| List View | `fd-table`, `fd-toolbar`, `fd-button`, `fd-input`, `fd-select`, `fd-object-status`, `fd-pagination` |
-| Detail View | `fd-panel`, `fd-form`, `fd-form-item`, `fd-object-status`, `fd-toolbar`, `fd-dynamic-side-content` |
-| Create/Edit | `fd-dialog`, `fd-form`, `fd-form-item`, `fd-input`, `fd-textarea`, `fd-checkbox`, `fd-button` |
-| Common | `fd-toolbar`, `fd-title`, `fd-busy-indicator`, `fd-message-strip`, `fd-message-toast` |
+| View        | Fundamental NGX Components                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| List View   | `fd-table`, `fd-toolbar`, `fd-button`, `fd-input`, `fd-select`, `fd-object-status`, `fd-pagination` |
+| Detail View | `fd-panel`, `fd-form`, `fd-form-item`, `fd-object-status`, `fd-toolbar`, `fd-dynamic-side-content`  |
+| Create/Edit | `fd-dialog`, `fd-form`, `fd-form-item`, `fd-input`, `fd-textarea`, `fd-checkbox`, `fd-button`       |
+| Common      | `fd-toolbar`, `fd-title`, `fd-busy-indicator`, `fd-message-strip`, `fd-message-toast`               |
 
 **Angular Module Setup:**
 
@@ -1123,12 +1236,12 @@ export const appConfig: ApplicationConfig = {
 
 ```typescript
 // In standalone components
+import { ButtonModule } from '@fundamental-ngx/core/button';
+import { DialogModule } from '@fundamental-ngx/core/dialog';
+import { FormModule } from '@fundamental-ngx/core/form';
+import { PanelModule } from '@fundamental-ngx/core/panel';
 import { TableModule } from '@fundamental-ngx/core/table';
 import { ToolbarModule } from '@fundamental-ngx/core/toolbar';
-import { ButtonModule } from '@fundamental-ngx/core/button';
-import { PanelModule } from '@fundamental-ngx/core/panel';
-import { FormModule } from '@fundamental-ngx/core/form';
-import { DialogModule } from '@fundamental-ngx/core/dialog';
 
 @Component({
   standalone: true,
@@ -1149,6 +1262,7 @@ export class ResourceListComponent {}
 ## Dependencies
 
 ### Required
+
 - Angular 19+
 - Apollo Angular (GraphQL client)
 - NgRx (state management)

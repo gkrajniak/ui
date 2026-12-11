@@ -1,9 +1,9 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, startWith } from 'rxjs';
-import { CardData, DashboardCardSpec, ResourceNodeContext } from 'models/index';
-import { ApolloFactory } from 'services/resource/apollo-factory';
 import { MockGraphqlService } from './mock-graphql.service';
+import { Injectable, inject } from '@angular/core';
 import { gql } from '@apollo/client/core';
+import { CardData, DashboardCardSpec, ResourceNodeContext } from 'models/index';
+import { Observable, catchError, map, of, startWith } from 'rxjs';
+import { ApolloFactory } from 'services/resource/apollo-factory';
 
 @Injectable({
   providedIn: 'root',
@@ -13,7 +13,10 @@ export class CardDataService {
   private mockGraphql = inject(MockGraphqlService);
   private env = inject<{ mockGraphql?: boolean }>('ENV' as any);
 
-  fetchCardData(spec: DashboardCardSpec, context: ResourceNodeContext): Observable<CardData> {
+  fetchCardData(
+    spec: DashboardCardSpec,
+    context: ResourceNodeContext,
+  ): Observable<CardData> {
     if (this.env.mockGraphql && spec.resource) {
       return this.fetchMock(spec);
     }
@@ -30,19 +33,35 @@ export class CardDataService {
       })),
       startWith({ resources: [], loading: true, error: null }),
       catchError((err) =>
-        of({ resources: [], loading: false, error: String(err), lastUpdated: new Date() }),
+        of({
+          resources: [],
+          loading: false,
+          error: String(err),
+          lastUpdated: new Date(),
+        }),
       ),
     );
   }
 
-  private fetchLive(spec: DashboardCardSpec, context: ResourceNodeContext): Observable<CardData> {
+  private fetchLive(
+    spec: DashboardCardSpec,
+    context: ResourceNodeContext,
+  ): Observable<CardData> {
     if (!spec.dataQuery) {
-      return of({ resources: [], loading: false, error: 'No dataQuery configured' });
+      return of({
+        resources: [],
+        loading: false,
+        error: 'No dataQuery configured',
+      });
     }
 
     const apollo = this.apolloFactory.apollo(context);
     return apollo
-      .query<Record<string, any>>({ query: gql`${spec.dataQuery}` })
+      .query<Record<string, any>>({
+        query: gql`
+          ${spec.dataQuery}
+        `,
+      })
       .pipe(
         map((result) => ({
           resources: this.extractItems(result.data ?? {}),
@@ -52,7 +71,12 @@ export class CardDataService {
         })),
         startWith({ resources: [], loading: true, error: null }),
         catchError((err) =>
-          of({ resources: [], loading: false, error: String(err), lastUpdated: new Date() }),
+          of({
+            resources: [],
+            loading: false,
+            error: String(err),
+            lastUpdated: new Date(),
+          }),
         ),
       );
   }

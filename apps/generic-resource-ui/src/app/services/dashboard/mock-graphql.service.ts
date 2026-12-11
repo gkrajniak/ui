@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
-import { Observable, delay, interval, of, startWith, switchMap } from 'rxjs';
-import { CardResourceDefinition, Resource } from 'models/index';
 import { MOCK_RESOURCE_MAP } from './mock-fixtures';
+import { Injectable } from '@angular/core';
+import { CardResourceDefinition, Resource } from 'models/index';
+import { Observable, delay, interval, of, startWith, switchMap } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',

@@ -43,47 +43,47 @@ Overview of the Generic Resource UI architecture, including components and state
 
 These components connect to the NgRx store and orchestrate views:
 
-| Component | Purpose |
-|-----------|---------|
-| `ResourceListViewComponent` | List page with table and filters |
-| `ResourceDetailViewComponent` | Detail page with sections |
-| `CreateResourcePageComponent` | Standalone create page |
+| Component                     | Purpose                          |
+| ----------------------------- | -------------------------------- |
+| `ResourceListViewComponent`   | List page with table and filters |
+| `ResourceDetailViewComponent` | Detail page with sections        |
+| `CreateResourcePageComponent` | Standalone create page           |
 
 ### Feature Components (UI)
 
 UI components that receive data via inputs:
 
-| Component | Purpose |
-|-----------|---------|
-| `ResourceTableComponent` | Renders list table with columns |
-| `ListFiltersComponent` | Namespace/label selector filters |
-| `SpecSectionComponent` | Displays spec fields |
-| `StatusSectionComponent` | Displays status with conditions |
-| `DataSectionComponent` | Displays root-level fields (ConfigMap data) |
-| `YamlPanelComponent` | Monaco editor YAML display |
+| Component                | Purpose                                     |
+| ------------------------ | ------------------------------------------- |
+| `ResourceTableComponent` | Renders list table with columns             |
+| `ListFiltersComponent`   | Namespace/label selector filters            |
+| `SpecSectionComponent`   | Displays spec fields                        |
+| `StatusSectionComponent` | Displays status with conditions             |
+| `DataSectionComponent`   | Displays root-level fields (ConfigMap data) |
+| `YamlPanelComponent`     | Monaco editor YAML display                  |
 
 ### Modal Components
 
 Dialog components for user interactions:
 
-| Component | Purpose |
-|-----------|---------|
-| `CreateEditModalComponent` | Form/YAML editor for create/edit |
-| `DeleteConfirmationModalComponent` | Confirm deletion dialog |
+| Component                          | Purpose                          |
+| ---------------------------------- | -------------------------------- |
+| `CreateEditModalComponent`         | Form/YAML editor for create/edit |
+| `DeleteConfirmationModalComponent` | Confirm deletion dialog          |
 
 ### Shared Components
 
 Reusable display components:
 
-| Component | Purpose |
-|-----------|---------|
-| `ReadyStatusBadgeComponent` | Visual ready status indicator |
-| `ValueCellComponent` | Value formatting (URLs, paths, etc.) |
-| `LabelsDisplayComponent` | Renders labels as badges |
-| `CopyButtonComponent` | One-click copy to clipboard |
-| `NestedObjectSectionComponent` | Collapsible nested objects |
-| `NestedObjectCardComponent` | Card-based nested display |
-| `MonacoYamlViewerComponent` | Monaco YAML syntax highlighting |
+| Component                      | Purpose                              |
+| ------------------------------ | ------------------------------------ |
+| `ReadyStatusBadgeComponent`    | Visual ready status indicator        |
+| `ValueCellComponent`           | Value formatting (URLs, paths, etc.) |
+| `LabelsDisplayComponent`       | Renders labels as badges             |
+| `CopyButtonComponent`          | One-click copy to clipboard          |
+| `NestedObjectSectionComponent` | Collapsible nested objects           |
+| `NestedObjectCardComponent`    | Card-based nested display            |
+| `MonacoYamlViewerComponent`    | Monaco YAML syntax highlighting      |
 
 ### Component Hierarchy
 
@@ -118,10 +118,10 @@ AppComponent
 
 ```typescript
 interface AppState {
-  context: ContextState;      // Luigi context & config
-  schema: SchemaState;        // GraphQL introspection results
-  resources: ResourcesState;  // Resource list & detail data
-  ui: UiState;                // UI state (filters, modals)
+  context: ContextState; // Luigi context & config
+  schema: SchemaState; // GraphQL introspection results
+  resources: ResourcesState; // Resource list & detail data
+  ui: UiState; // UI state (filters, modals)
 }
 ```
 
@@ -136,6 +136,7 @@ interface ContextState {
 ```
 
 **Actions:**
+
 - `contextInitialized` - Initial Luigi context received
 - `contextUpdated` - Context updated
 - `setNamespace` - Update current namespace
@@ -153,12 +154,14 @@ interface SchemaState {
 ```
 
 **Actions:**
+
 - `loadSchema` - Trigger schema introspection
 - `loadSchemaSuccess` - Schema loaded
 - `loadSchemaFailure` - Schema load failed
 - `clearSchema` - Reset schema state
 
 **Effects:**
+
 - Introspects resource type and input type
 - Enriches with nested type schemas
 - Analyzes fields for view generation
@@ -180,6 +183,7 @@ interface ResourcesState {
 ```
 
 **Actions:**
+
 - `loadResources` - Fetch resource list
 - `loadResourcesSuccess` - List loaded
 - `loadResourceDetail` - Fetch single resource
@@ -206,6 +210,7 @@ interface UiState {
 ```
 
 **Actions:**
+
 - `openModal` / `closeModal` - Modal visibility
 - `openDeleteConfirmation` / `closeDeleteConfirmation` - Delete dialog
 - `toggleYamlPanel` - YAML panel visibility
@@ -239,57 +244,57 @@ interface UiState {
 
 ```typescript
 // Context selectors
-selectContext
-selectResourceDefinition
-selectIsContextInitialized
-selectNamespaceId
+selectContext;
+selectResourceDefinition;
+selectIsContextInitialized;
+selectNamespaceId;
 
 // Schema selectors
-selectFieldAnalysis
-selectSchemaLoading
-selectResourceType
+selectFieldAnalysis;
+selectSchemaLoading;
+selectResourceType;
 
 // Resource selectors
-selectResources
-selectSelectedResource
-selectResourcesLoading
-selectDetailLoading
+selectResources;
+selectSelectedResource;
+selectResourcesLoading;
+selectDetailLoading;
 
 // UI selectors
-selectSearchTerm
-selectYamlPanelOpen
-selectModalOpen
-selectModalMode
+selectSearchTerm;
+selectYamlPanelOpen;
+selectModalOpen;
+selectModalMode;
 ```
 
 ## Services Architecture
 
 ### Core Services
 
-| Service | Responsibility |
-|---------|----------------|
-| `ContextService` | Luigi context, config loading, namespace resolution |
-| `SchemaService` | GraphQL schema introspection |
-| `GenericResourceService` | CRUD operations via GraphQL |
-| `FieldAnalyzerService` | Field categorization and analysis |
+| Service                  | Responsibility                                      |
+| ------------------------ | --------------------------------------------------- |
+| `ContextService`         | Luigi context, config loading, namespace resolution |
+| `SchemaService`          | GraphQL schema introspection                        |
+| `GenericResourceService` | CRUD operations via GraphQL                         |
+| `FieldAnalyzerService`   | Field categorization and analysis                   |
 
 ### View Generation Services
 
-| Service | Responsibility |
-|---------|----------------|
-| `ReadyStatusDetectorService` | Detect ready status from resource |
-| `ListColumnGeneratorService` | Generate columns for list view |
+| Service                         | Responsibility                    |
+| ------------------------------- | --------------------------------- |
+| `ReadyStatusDetectorService`    | Detect ready status from resource |
+| `ListColumnGeneratorService`    | Generate columns for list view    |
 | `DetailSectionGeneratorService` | Generate sections for detail view |
-| `FormFieldGeneratorService` | Generate form fields from schema |
-| `YamlTemplateGeneratorService` | Generate YAML templates |
+| `FormFieldGeneratorService`     | Generate form fields from schema  |
+| `YamlTemplateGeneratorService`  | Generate YAML templates           |
 
 ### Integration Services
 
-| Service | Responsibility |
-|---------|----------------|
+| Service              | Responsibility               |
+| -------------------- | ---------------------------- |
 | `LuigiClientService` | Luigi navigation and dialogs |
-| `ConfigService` | Fallback config loading |
-| `ApolloFactory` | Apollo client creation |
+| `ConfigService`      | Fallback config loading      |
+| `ApolloFactory`      | Apollo client creation       |
 
 ## Angular Patterns
 
@@ -342,12 +347,12 @@ Using Angular 17+ control flow syntax:
 
 ```html
 @if (loading()) {
-  <fd-busy-indicator [loading]="true"></fd-busy-indicator>
-} @else {
-  @for (resource of resources(); track resource.metadata.uid) {
-    <tr>...</tr>
-  }
-}
+<fd-busy-indicator [loading]="true"></fd-busy-indicator>
+} @else { @for (resource of resources(); track resource.metadata.uid) {
+<tr>
+  ...
+</tr>
+} }
 ```
 
 ## File Structure

@@ -1,7 +1,7 @@
-import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, catchError, map, shareReplay } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
 import { ResourceDefinition, ResourceNodeContext } from 'models/index';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 
 export interface AppConfig {
   resourceDefinition: ResourceDefinition;
@@ -60,7 +60,7 @@ export class ConfigService {
           console.warn('Failed to load config.json, using defaults:', error);
           return of(DEFAULT_CONFIG);
         }),
-        shareReplay(1)
+        shareReplay(1),
       );
     }
     return this.config$;

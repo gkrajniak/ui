@@ -1,27 +1,34 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
+  OnInit,
   computed,
   effect,
-  HostListener,
   inject,
-  OnInit,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ButtonComponent } from '@fundamental-ngx/core/button';
-import { BarComponent, BarRightDirective, BarElementDirective } from '@fundamental-ngx/core/bar';
+import {
+  BarComponent,
+  BarElementDirective,
+  BarRightDirective,
+} from '@fundamental-ngx/core/bar';
 import { BusyIndicatorComponent } from '@fundamental-ngx/core/busy-indicator';
+import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { Store } from '@ngrx/store';
+import { MonacoYamlViewerComponent } from 'components/shared/monaco-yaml-viewer/monaco-yaml-viewer.component';
 import { take } from 'rxjs';
+import { ContextService } from 'services/context/context.service';
 import { LuigiClientService } from 'services/luigi/luigi-client.service';
 import { GenericResourceService } from 'services/resource/generic-resource.service';
-import { selectFieldAnalysis } from 'state/schema/schema.selectors';
-import { selectResourceDefinition, selectResourceContext } from 'state/context/context.selectors';
 import { YamlTemplateGeneratorService } from 'services/view-generator/yaml-template-generator.service';
+import {
+  selectResourceContext,
+  selectResourceDefinition,
+} from 'state/context/context.selectors';
+import { selectFieldAnalysis } from 'state/schema/schema.selectors';
 import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
-import { ContextService } from 'services/context/context.service';
-import { MonacoYamlViewerComponent } from 'components/shared/monaco-yaml-viewer/monaco-yaml-viewer.component';
 
 @Component({
   selector: 'app-create-resource-page',
@@ -59,11 +66,7 @@ import { MonacoYamlViewerComponent } from 'components/shared/monaco-yaml-viewer/
         <div fd-bar barDesign="footer" class="modal-footer">
           <div fd-bar-right>
             <div fd-bar-element>
-              <button
-                fd-button
-                fdType="transparent"
-                (click)="onCancel()"
-              >
+              <button fd-button fdType="transparent" (click)="onCancel()">
                 Cancel
               </button>
             </div>
@@ -149,13 +152,13 @@ export class CreateResourcePageComponent implements OnInit {
   private yamlTemplateGenerator = inject(YamlTemplateGeneratorService);
 
   protected readonly fieldAnalysis = toSignal(
-    this.store.select(selectFieldAnalysis)
+    this.store.select(selectFieldAnalysis),
   );
   protected readonly resourceDefinition = toSignal(
-    this.store.select(selectResourceDefinition)
+    this.store.select(selectResourceDefinition),
   );
   protected readonly resourceContext = toSignal(
-    this.store.select(selectResourceContext)
+    this.store.select(selectResourceContext),
   );
 
   protected readonly yamlValidationErrors = signal<string[]>([]);
@@ -175,15 +178,27 @@ export class CreateResourcePageComponent implements OnInit {
     effect(() => {
       const analysis = this.fieldAnalysis();
       const resourceDef = this.resourceDefinition();
-      console.log('[CreatePage] effect fired, hasAnalysis:', !!analysis, 'hasResourceDef:', !!resourceDef, 'templateInitialized:', this.templateInitialized);
+      console.log(
+        '[CreatePage] effect fired, hasAnalysis:',
+        !!analysis,
+        'hasResourceDef:',
+        !!resourceDef,
+        'templateInitialized:',
+        this.templateInitialized,
+      );
       if (analysis && resourceDef && !this.templateInitialized) {
         this.templateInitialized = true;
         const defaultResource = this.yamlTemplateGenerator.buildDefaultResource(
           resourceDef,
-          analysis
+          analysis,
         );
         const yaml = resourceToYaml(defaultResource);
-        console.log('[CreatePage] setting template yaml, length:', yaml.length, 'preview:', yaml.substring(0, 80));
+        console.log(
+          '[CreatePage] setting template yaml, length:',
+          yaml.length,
+          'preview:',
+          yaml.substring(0, 80),
+        );
         this.yamlContent.set(yaml);
       }
     });
@@ -233,18 +248,27 @@ export class CreateResourcePageComponent implements OnInit {
 
     this.saving.set(true);
 
-    this.resourceService.applyYaml(this.yamlContent(), context).pipe(take(1)).subscribe({
-      next: () => {
-        this.saving.set(false);
-        let name = '';
-        try { name = yamlToResource(this.yamlContent()).metadata?.name || ''; } catch { /* ignore */ }
-        this.luigiClient.linkManager().goBack({ created: name });
-      },
-      error: (err: Error) => {
-        this.saving.set(false);
-        this.yamlValidationErrors.set([`Failed to create resource: ${err.message || 'Unknown error'}`]);
-      },
-    });
+    this.resourceService
+      .applyYaml(this.yamlContent(), context)
+      .pipe(take(1))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          let name = '';
+          try {
+            name = yamlToResource(this.yamlContent()).metadata?.name || '';
+          } catch {
+            /* ignore */
+          }
+          this.luigiClient.linkManager().goBack({ created: name });
+        },
+        error: (err: Error) => {
+          this.saving.set(false);
+          this.yamlValidationErrors.set([
+            `Failed to create resource: ${err.message || 'Unknown error'}`,
+          ]);
+        },
+      });
   }
 
   private isYamlValid(): boolean {
@@ -254,7 +278,9 @@ export class CreateResourcePageComponent implements OnInit {
       if (!resource.metadata?.name) {
         return false;
       }
-      if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)) {
+      if (
+        !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)
+      ) {
         return false;
       }
 
@@ -285,8 +311,12 @@ export class CreateResourcePageComponent implements OnInit {
       // Validate metadata.name
       if (!resource.metadata?.name) {
         errors.push('metadata.name is required');
-      } else if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)) {
-        errors.push('metadata.name must be a valid Kubernetes name (lowercase alphanumeric and hyphens, 1-63 characters)');
+      } else if (
+        !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)
+      ) {
+        errors.push(
+          'metadata.name must be a valid Kubernetes name (lowercase alphanumeric and hyphens, 1-63 characters)',
+        );
       }
 
       // Validate required spec fields

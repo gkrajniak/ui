@@ -1,5 +1,10 @@
 import { Injectable } from '@angular/core';
-import { FieldAnalysis, Resource, ResourceDefinition, SchemaField } from 'models/index';
+import {
+  FieldAnalysis,
+  Resource,
+  ResourceDefinition,
+  SchemaField,
+} from 'models/index';
 
 /**
  * Service for generating YAML templates with default values for required fields.
@@ -14,7 +19,7 @@ export class YamlTemplateGeneratorService {
    */
   buildDefaultResource(
     resourceDefinition: ResourceDefinition,
-    fieldAnalysis: FieldAnalysis
+    fieldAnalysis: FieldAnalysis,
   ): Resource {
     return {
       apiVersion: `${resourceDefinition.group}/${resourceDefinition.version}`,
@@ -30,7 +35,9 @@ export class YamlTemplateGeneratorService {
    * Builds the spec section with default values for all input fields.
    * Required fields get placeholder values, optional scalar fields are included as empty.
    */
-  private buildDefaultSpec(fieldAnalysis: FieldAnalysis): Record<string, unknown> {
+  private buildDefaultSpec(
+    fieldAnalysis: FieldAnalysis,
+  ): Record<string, unknown> {
     const spec: Record<string, unknown> = {};
 
     // Add required fields with appropriate default values

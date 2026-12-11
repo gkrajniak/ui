@@ -83,14 +83,14 @@ Opens at `https://localhost:4200`
 
 ### Available Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm start` | Start dev server with SSL |
-| `pnpm run build` | Production build |
-| `pnpm test` | Run unit tests with coverage |
-| `pnpm run lint` | Run ESLint |
-| `pnpm exec eslint . --fix` | Fix lint issues |
-| `pnpm run test:e2e` | Run Playwright tests |
+| Command                    | Description                  |
+| -------------------------- | ---------------------------- |
+| `pnpm start`               | Start dev server with SSL    |
+| `pnpm run build`           | Production build             |
+| `pnpm test`                | Run unit tests with coverage |
+| `pnpm run lint`            | Run ESLint                   |
+| `pnpm exec eslint . --fix` | Fix lint issues              |
+| `pnpm run test:e2e`        | Run Playwright tests         |
 
 ## Project Structure
 
@@ -133,6 +133,7 @@ generic-resource-ui/
 ### Imports
 
 Follow this import order:
+
 1. Angular core
 2. Angular modules
 3. Third-party libraries
@@ -143,46 +144,48 @@ Follow this import order:
 ### Adding a New Feature
 
 1. **Actions** (`feature.actions.ts`):
+
 ```typescript
 export const loadFeature = createAction('[Feature] Load');
 export const loadFeatureSuccess = createAction(
   '[Feature] Load Success',
-  props<{ data: FeatureData }>()
+  props<{ data: FeatureData }>(),
 );
 ```
 
 2. **Reducer** (`feature.reducer.ts`):
+
 ```typescript
 export const featureReducer = createReducer(
   initialState,
-  on(loadFeature, state => ({ ...state, loading: true })),
+  on(loadFeature, (state) => ({ ...state, loading: true })),
   on(loadFeatureSuccess, (state, { data }) => ({
     ...state,
     data,
-    loading: false
-  }))
+    loading: false,
+  })),
 );
 ```
 
 3. **Effects** (`feature.effects.ts`):
+
 ```typescript
 loadFeature$ = createEffect(() =>
   this.actions$.pipe(
     ofType(loadFeature),
     switchMap(() =>
-      this.service.load().pipe(
-        map(data => loadFeatureSuccess({ data }))
-      )
-    )
-  )
+      this.service.load().pipe(map((data) => loadFeatureSuccess({ data }))),
+    ),
+  ),
 );
 ```
 
 4. **Selectors** (`feature.selectors.ts`):
+
 ```typescript
 export const selectFeatureData = createSelector(
   selectFeatureState,
-  state => state.data
+  (state) => state.data,
 );
 ```
 
@@ -272,6 +275,7 @@ task validate
 ### NgRx DevTools
 
 Install Redux DevTools browser extension to inspect:
+
 - Action history
 - State changes
 - Time-travel debugging
@@ -279,6 +283,7 @@ Install Redux DevTools browser extension to inspect:
 ### Console Logging
 
 Key log prefixes:
+
 - `[ContextService]` - Context initialization
 - `[SchemaEffects]` - Schema loading
 - `[GenericResourceService]` - GraphQL queries
@@ -299,6 +304,7 @@ Ensure GraphQL gateway allows requests from `https://localhost:4200`.
 ### Luigi Context Not Received
 
 If running standalone (not in portal):
+
 1. Check `config.json` exists
 2. Verify token is valid
 3. Check console for context service logs
@@ -320,6 +326,7 @@ If running standalone (not in portal):
 ### Commit Messages
 
 Follow conventional commits:
+
 ```
 feat: add new feature
 fix: resolve issue with X

@@ -1,6 +1,6 @@
-import { test, Page } from 'playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Page, test } from 'playwright/test';
 
 /**
  * Multi-Resource Visual Testing Suite
@@ -34,9 +34,12 @@ async function waitForAppReady(page: Page, waitForContent = true) {
 
   if (waitForContent) {
     await page
-      .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state', {
-        timeout: 30000,
-      })
+      .waitForSelector(
+        'fd-table tbody tr, app-resource-detail-view, .empty-state',
+        {
+          timeout: 30000,
+        },
+      )
       .catch(() => {});
   }
 
@@ -126,15 +129,25 @@ test.describe('Multi-Resource Screenshots', () => {
       console.log(`  Captured: ${configName}/01-list-view.png`);
 
       // Try to navigate to detail view
-      const firstLink = page.locator('fd-table tbody tr .fd-link, table tbody tr a').first();
-      const hasLink = await firstLink.isVisible({ timeout: 5000 }).catch(() => false);
+      const firstLink = page
+        .locator('fd-table tbody tr .fd-link, table tbody tr a')
+        .first();
+      const hasLink = await firstLink
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
 
       if (!hasLink) {
-        const firstRow = page.locator('fd-table tbody tr, table tbody tr').first();
-        const hasRows = await firstRow.isVisible({ timeout: 5000 }).catch(() => false);
+        const firstRow = page
+          .locator('fd-table tbody tr, table tbody tr')
+          .first();
+        const hasRows = await firstRow
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
 
         if (!hasRows) {
-          console.log(`  No rows found for ${resourceKind} - skipping detail view`);
+          console.log(
+            `  No rows found for ${resourceKind} - skipping detail view`,
+          );
           return;
         }
 
@@ -144,7 +157,9 @@ test.describe('Multi-Resource Screenshots', () => {
       }
 
       // Wait for detail view
-      await page.waitForSelector('app-resource-detail-view', { timeout: 15000 }).catch(() => {});
+      await page
+        .waitForSelector('app-resource-detail-view', { timeout: 15000 })
+        .catch(() => {});
       await page.waitForTimeout(2000);
 
       // Screenshot 2: Full detail view
@@ -164,7 +179,9 @@ test.describe('Multi-Resource Screenshots', () => {
       }
 
       // Screenshot 4: Spec section (if present)
-      const specPanel = page.locator('app-spec-section fd-layout-panel').first();
+      const specPanel = page
+        .locator('app-spec-section fd-layout-panel')
+        .first();
       if (await specPanel.isVisible({ timeout: 3000 }).catch(() => false)) {
         await specPanel.screenshot({
           path: `${resourceDir}/04-spec-section.png`,
@@ -200,7 +217,9 @@ test.describe('Multi-Resource Screenshots', () => {
           await card.screenshot({
             path: `${resourceDir}/06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
           });
-          console.log(`  Captured: ${configName}/06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`);
+          console.log(
+            `  Captured: ${configName}/06-card-${String(i + 1).padStart(2, '0')}-${safeName}.png`,
+          );
         }
       }
 

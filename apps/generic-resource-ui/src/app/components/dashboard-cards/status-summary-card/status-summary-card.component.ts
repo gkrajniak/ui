@@ -1,16 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  OnInit,
+  computed,
   inject,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from '@fundamental-ngx/core/card';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
+import { CardModule } from '@fundamental-ngx/core/card';
 import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
 import {
   CardData,
@@ -19,8 +19,8 @@ import {
   StatusBreakdown,
   StatusSummaryConfig,
 } from 'models/index';
-import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import { CardDataService } from 'services/dashboard/card-data.service';
+import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 
 @Component({
   selector: 'app-status-summary-card',
@@ -35,14 +35,23 @@ import { CardDataService } from 'services/dashboard/card-data.service';
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator [loading]="true" label="Loading..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading..."
+          ></fd-busy-indicator>
         } @else if (cardData().error) {
-          <span fd-object-status status="negative" [label]="cardData().error!"></span>
+          <span
+            fd-object-status
+            status="negative"
+            [label]="cardData().error!"
+          ></span>
         } @else {
           <div class="summary-grid">
             @for (item of statusBreakdown(); track item.status) {
               <div class="summary-tile">
-                <span class="tile-count" [style.color]="item.color">{{ item.count }}</span>
+                <span class="tile-count" [style.color]="item.color">{{
+                  item.count
+                }}</span>
                 <span class="tile-label">{{ item.status }}</span>
                 @if (showPercentages()) {
                   <span class="tile-pct">{{ item.percentage }}%</span>
@@ -116,15 +125,23 @@ export class StatusSummaryCardComponent implements OnInit {
   private readonly cardDataService = inject(CardDataService);
   private readonly readyStatusDetector = inject(ReadyStatusDetectorService);
 
-  protected readonly cardData = signal<CardData>({ resources: [], loading: true, error: null });
+  protected readonly cardData = signal<CardData>({
+    resources: [],
+    loading: true,
+    error: null,
+  });
 
   protected readonly config = computed<StatusSummaryConfig>(() => {
     return (this.spec().config as StatusSummaryConfig) ?? {};
   });
 
-  protected readonly showPercentages = computed(() => this.config().showPercentages ?? true);
+  protected readonly showPercentages = computed(
+    () => this.config().showPercentages ?? true,
+  );
 
-  protected readonly totalCount = computed(() => this.cardData().resources.length);
+  protected readonly totalCount = computed(
+    () => this.cardData().resources.length,
+  );
 
   protected readonly statusBreakdown = computed<StatusBreakdown[]>(() => {
     const resources = this.cardData().resources;

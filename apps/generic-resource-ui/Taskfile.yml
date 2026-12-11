@@ -13,17 +13,17 @@ vars:
 tasks:
   ## Configuration Management
   config:
-    desc: "Switch to a specific config file"
+    desc: 'Switch to a specific config file'
     cmds:
       - ./scripts/switch-config.sh {{.CONFIG_NAME}}
 
   config:kind:
-    desc: "Switch to kind cluster config with token from .secret/token"
+    desc: 'Switch to kind cluster config with token from .secret/token'
     cmds:
       - ./scripts/switch-config.sh kind --token=$(task read-token)
 
   config:list:
-    desc: "List available config files"
+    desc: 'List available config files'
     cmds:
       - |
         echo "Available configs (.config/):"
@@ -36,14 +36,14 @@ tasks:
           fi
         done
   read-token:
-    desc: "Read token from .secret/token file"
+    desc: 'Read token from .secret/token file'
     silent: true
     cmds:
       - cat .secret/token 2>/dev/null || echo ""
 
   ## Development
   dev:
-    desc: "Start dev server (CONFIG_NAME=kind, GATEWAY=url)"
+    desc: 'Start dev server (CONFIG_NAME=kind, GATEWAY=url)'
     vars:
       GATEWAY: '{{.GATEWAY | default ""}}'
     cmds:
@@ -64,47 +64,47 @@ tasks:
       - task: start
 
   dev:local:
-    desc: "Start with local gateway (localhost:8080)"
+    desc: 'Start with local gateway (localhost:8080)'
     cmds:
       - task: dev
         vars:
-          GATEWAY: "http://localhost:8080/graphql"
+          GATEWAY: 'http://localhost:8080/graphql'
 
   ## Build
   build:
-    desc: "Build the Angular application"
+    desc: 'Build the Angular application'
     cmds:
       - pnpm run build
 
   lint:
-    desc: "Run linting"
+    desc: 'Run linting'
     cmds:
       - pnpm run lint
 
   lint:fix:
-    desc: "Run linting with auto-fix"
+    desc: 'Run linting with auto-fix'
     cmds:
       - pnpm exec eslint . --fix
 
   test:
-    desc: "Run unit tests"
+    desc: 'Run unit tests'
     cmds:
       - pnpm test
 
   docker-build:
-    desc: "Build Docker image"
+    desc: 'Build Docker image'
     cmds:
-      - "{{.CONTAINER_RUNTIME}} build -t {{.IMAGE_REPO}}:latest ."
+      - '{{.CONTAINER_RUNTIME}} build -t {{.IMAGE_REPO}}:latest .'
 
   docker:kind:
-    desc: "Build container image, load into kind cluster, and restart deployment"
+    desc: 'Build container image, load into kind cluster, and restart deployment'
     vars:
       KIND_CONTEXT: kind-{{.KIND_CLUSTER}}
       IMAGE_NAME:
         sh: kubectl --context {{.KIND_CONTEXT}} get deployment {{.DEPLOYMENT_NAME}} -n {{.DEPLOYMENT_NAMESPACE}} -o jsonpath='{.spec.template.spec.containers[0].image}'
     cmds:
       - echo "Building image {{.IMAGE_NAME}} using {{.CONTAINER_RUNTIME}}"
-      - "{{.CONTAINER_RUNTIME}} build -t {{.IMAGE_NAME}} ."
+      - '{{.CONTAINER_RUNTIME}} build -t {{.IMAGE_NAME}} .'
       - |
         if [ "{{.CONTAINER_RUNTIME}}" = "podman" ]; then
           {{.CONTAINER_RUNTIME}} save {{.IMAGE_NAME}} -o /tmp/kind-image.tar
@@ -119,24 +119,24 @@ tasks:
       - echo "Deployment ready!"
 
   validate:
-    desc: "Run lint and tests"
+    desc: 'Run lint and tests'
     cmds:
       - task: lint
       - task: test
 
   start:
-    desc: "Start development server"
+    desc: 'Start development server'
     cmds:
       - pnpm start
 
   format:
-    desc: "Format code with prettier"
+    desc: 'Format code with prettier'
     cmds:
       - pnpm exec prettier --write .
 
   ## Troubleshooting & Debugging
   port-forward:gateway:
-    desc: "Port-forward to kubernetes-graphql-gateway in kind cluster"
+    desc: 'Port-forward to kubernetes-graphql-gateway in kind cluster'
     vars:
       GATEWAY_NAMESPACE: '{{.GATEWAY_NAMESPACE | default "platform-mesh-system"}}'
       GATEWAY_SERVICE: '{{.GATEWAY_SERVICE | default "kubernetes-graphql-gateway"}}'
@@ -146,7 +146,7 @@ tasks:
       - kubectl port-forward -n {{.GATEWAY_NAMESPACE}} svc/{{.GATEWAY_SERVICE}} {{.LOCAL_PORT}}:80
 
   test-graphql:
-    desc: "Test GraphQL endpoint with introspection query"
+    desc: 'Test GraphQL endpoint with introspection query'
     vars:
       GATEWAY_URL:
         sh: jq -r '.portalContext.crdGatewayApiUrl' src/assets/config.json
@@ -161,7 +161,7 @@ tasks:
           -d '{"query": "{ __schema { queryType { name } } }"}' | jq .
 
   test-resource:
-    desc: "Test fetching the configured resource type"
+    desc: 'Test fetching the configured resource type'
     vars:
       GATEWAY_URL:
         sh: jq -r '.portalContext.crdGatewayApiUrl' src/assets/config.json
@@ -184,7 +184,7 @@ tasks:
           -d "{\"query\": \"$QUERY\"}" | jq .
 
   show-config:
-    desc: "Show current active config"
+    desc: 'Show current active config'
     cmds:
       - |
         echo "=== Current Config ==="
@@ -205,22 +205,22 @@ tasks:
 
   ## E2E Visual Testing
   test:e2e:
-    desc: "Run all e2e tests"
+    desc: 'Run all e2e tests'
     cmds:
       - pnpm exec playwright test
 
   test:e2e:headed:
-    desc: "Run e2e tests in headed mode (see browser)"
+    desc: 'Run e2e tests in headed mode (see browser)'
     cmds:
       - pnpm exec playwright test --headed
 
   test:e2e:ui:
-    desc: "Open Playwright UI for interactive testing"
+    desc: 'Open Playwright UI for interactive testing'
     cmds:
       - pnpm exec playwright test --ui
 
   screenshots:
-    desc: "Take visual layout screenshots (starts server, cleans, captures, stops)"
+    desc: 'Take visual layout screenshots (starts server, cleans, captures, stops)'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""
@@ -257,7 +257,7 @@ tasks:
         ls -la test-results/screenshots/ 2>/dev/null || echo "No screenshots found"
 
   screenshots:keep-server:
-    desc: "Take screenshots without stopping server (for iteration)"
+    desc: 'Take screenshots without stopping server (for iteration)'
     cmds:
       - rm -rf test-results/screenshots/*
       - mkdir -p test-results/screenshots
@@ -268,26 +268,26 @@ tasks:
         ls -la test-results/screenshots/
 
   screenshots:open:
-    desc: "Open screenshots directory"
+    desc: 'Open screenshots directory'
     cmds:
       - |
         open test-results/screenshots/ 2>/dev/null || xdg-open test-results/screenshots/ 2>/dev/null || echo "Screenshots at: test-results/screenshots/"
 
   screenshots:clean:
-    desc: "Clean screenshot directory"
+    desc: 'Clean screenshot directory'
     cmds:
       - rm -rf test-results/screenshots/*
       - echo "Screenshot directory cleaned"
 
   fixtures:capture:
-    desc: "Capture schema and sample data from live gateway to fixtures"
+    desc: 'Capture schema and sample data from live gateway to fixtures'
     vars:
       RESOURCE_NAME: '{{.RESOURCE_NAME | default ""}}'
     cmds:
       - ./scripts/capture-fixture.sh {{.RESOURCE_NAME}}
 
   fixtures:capture-all:
-    desc: "Capture fixtures for all configs in src/assets/configs/"
+    desc: 'Capture fixtures for all configs in src/assets/configs/'
     cmds:
       - |
         for config in src/assets/configs/*.json; do
@@ -298,7 +298,7 @@ tasks:
         done
 
   screenshots:dashboard:
-    desc: "Take dashboard screenshots (serve-local with mocked data)"
+    desc: 'Take dashboard screenshots (serve-local with mocked data)'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""
@@ -329,7 +329,7 @@ tasks:
         ls -la test-results/screenshots/dashboard/ 2>/dev/null || echo "No screenshots found"
 
   screenshots:offline:
-    desc: "Take screenshots with mocked GraphQL (no gateway needed)"
+    desc: 'Take screenshots with mocked GraphQL (no gateway needed)'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""
@@ -369,7 +369,7 @@ tasks:
         done
 
   test:e2e:namespace:
-    desc: "Run namespace switching e2e tests (mocked GraphQL)"
+    desc: 'Run namespace switching e2e tests (mocked GraphQL)'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""
@@ -402,7 +402,7 @@ tasks:
         ls -la test-results/screenshots/namespace-switching/ 2>/dev/null || echo "No screenshots found"
 
   test:e2e:detail:
-    desc: "Run detail view rendering e2e tests (mocked GraphQL with Component fixture)"
+    desc: 'Run detail view rendering e2e tests (mocked GraphQL with Component fixture)'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""
@@ -435,7 +435,7 @@ tasks:
         ls -la test-results/screenshots/detail-view/ 2>/dev/null || echo "No screenshots found"
 
   screenshots:multi:
-    desc: "Take screenshots for all resource types in src/assets/configs/"
+    desc: 'Take screenshots for all resource types in src/assets/configs/'
     vars:
       SERVER_PID:
         sh: lsof -ti :4200 2>/dev/null || echo ""

@@ -1,18 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  OnInit,
+  computed,
   inject,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from '@fundamental-ngx/core/card';
 import { BusyIndicatorModule } from '@fundamental-ngx/core/busy-indicator';
-import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
+import { CardModule } from '@fundamental-ngx/core/card';
 import { IconComponent } from '@fundamental-ngx/core/icon';
+import { ObjectStatusModule } from '@fundamental-ngx/core/object-status';
 import {
   CardData,
   CountCardConfig,
@@ -20,8 +20,8 @@ import {
   ResourceNodeContext,
   StatusBreakdown,
 } from 'models/index';
-import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import { CardDataService } from 'services/dashboard/card-data.service';
+import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 
 @Component({
   selector: 'app-count-card',
@@ -36,9 +36,16 @@ import { CardDataService } from 'services/dashboard/card-data.service';
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator [loading]="true" label="Loading..."></fd-busy-indicator>
+          <fd-busy-indicator
+            [loading]="true"
+            label="Loading..."
+          ></fd-busy-indicator>
         } @else if (cardData().error) {
-          <span fd-object-status status="negative" [label]="cardData().error!"></span>
+          <span
+            fd-object-status
+            status="negative"
+            [label]="cardData().error!"
+          ></span>
         } @else {
           <div class="count-container">
             @if (config().icon) {
@@ -51,7 +58,10 @@ import { CardDataService } from 'services/dashboard/card-data.service';
             <div class="breakdown">
               @for (item of statusBreakdown(); track item.status) {
                 <div class="breakdown-item">
-                  <span class="breakdown-dot" [style.background-color]="item.color"></span>
+                  <span
+                    class="breakdown-dot"
+                    [style.background-color]="item.color"
+                  ></span>
                   <span class="breakdown-label">{{ item.status }}</span>
                   <span class="breakdown-count">{{ item.count }}</span>
                 </div>
@@ -125,13 +135,19 @@ export class CountCardComponent implements OnInit {
   private readonly cardDataService = inject(CardDataService);
   private readonly readyStatusDetector = inject(ReadyStatusDetectorService);
 
-  protected readonly cardData = signal<CardData>({ resources: [], loading: true, error: null });
+  protected readonly cardData = signal<CardData>({
+    resources: [],
+    loading: true,
+    error: null,
+  });
 
   protected readonly config = computed<CountCardConfig>(() => {
     return (this.spec().config as CountCardConfig) ?? {};
   });
 
-  protected readonly totalCount = computed(() => this.cardData().resources.length);
+  protected readonly totalCount = computed(
+    () => this.cardData().resources.length,
+  );
 
   protected readonly statusBreakdown = computed<StatusBreakdown[]>(() => {
     const resources = this.cardData().resources;

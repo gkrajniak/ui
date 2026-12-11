@@ -26,7 +26,10 @@ import { Store } from '@ngrx/store';
 import { of } from 'rxjs';
 import { catchError, map, switchMap, withLatestFrom } from 'rxjs/operators';
 import { GenericResourceService } from 'services/resource/generic-resource.service';
-import { selectContext, selectResourceDefinition } from 'state/context/context.selectors';
+import {
+  selectContext,
+  selectResourceDefinition,
+} from 'state/context/context.selectors';
 import { selectFieldAnalysis } from 'state/schema/schema.selectors';
 
 @Injectable()
@@ -41,14 +44,14 @@ export class ResourcesEffects {
       withLatestFrom(
         this.store.select(selectContext),
         this.store.select(selectResourceDefinition),
-        this.store.select(selectFieldAnalysis)
+        this.store.select(selectFieldAnalysis),
       ),
       switchMap(([, context, resourceDefinition, fieldAnalysis]) => {
         if (!context || !resourceDefinition || !fieldAnalysis) {
           return of(
             loadResourcesFailure({
               error: 'Missing context, resource definition, or schema',
-            })
+            }),
           );
         }
 
@@ -62,11 +65,11 @@ export class ResourcesEffects {
               return resourcesUpdated({ resources });
             }),
             catchError((error) =>
-              of(loadResourcesFailure({ error: error.message }))
-            )
+              of(loadResourcesFailure({ error: error.message })),
+            ),
           );
-      })
-    )
+      }),
+    ),
   );
 
   loadResourceDetail$ = createEffect(() =>
@@ -75,38 +78,47 @@ export class ResourcesEffects {
       withLatestFrom(
         this.store.select(selectContext),
         this.store.select(selectResourceDefinition),
-        this.store.select(selectFieldAnalysis)
+        this.store.select(selectFieldAnalysis),
       ),
-      switchMap(([{ resourceName }, context, resourceDefinition, fieldAnalysis]) => {
-        if (!context || !resourceDefinition || !fieldAnalysis) {
-          return of(
-            loadResourceDetailFailure({
-              error: 'Missing context, resource definition, or schema',
-            })
-          );
-        }
+      switchMap(
+        ([{ resourceName }, context, resourceDefinition, fieldAnalysis]) => {
+          if (!context || !resourceDefinition || !fieldAnalysis) {
+            return of(
+              loadResourceDetailFailure({
+                error: 'Missing context, resource definition, or schema',
+              }),
+            );
+          }
 
-        // Use readFromParentKcpPath from resource definition config
-        const readFromParentKcpPath = resourceDefinition.readFromParentKcpPath ?? false;
-        let isFirstEmission = true;
+          // Use readFromParentKcpPath from resource definition config
+          const readFromParentKcpPath =
+            resourceDefinition.readFromParentKcpPath ?? false;
+          let isFirstEmission = true;
 
-        return this.resourceService
-          .watch(resourceName, resourceDefinition, fieldAnalysis, context, readFromParentKcpPath)
-          .pipe(
-            map((resource) => {
-              if (isFirstEmission) {
-                isFirstEmission = false;
-                return loadResourceDetailSuccess({ resource });
-              }
-              return resourceDetailUpdated({ resource });
-            }),
-            catchError((error) => {
-              console.error('Error watching resource', error);
-              return of(loadResourceDetailFailure({ error: error.message }));
-            })
-          );
-      })
-    )
+          return this.resourceService
+            .watch(
+              resourceName,
+              resourceDefinition,
+              fieldAnalysis,
+              context,
+              readFromParentKcpPath,
+            )
+            .pipe(
+              map((resource) => {
+                if (isFirstEmission) {
+                  isFirstEmission = false;
+                  return loadResourceDetailSuccess({ resource });
+                }
+                return resourceDetailUpdated({ resource });
+              }),
+              catchError((error) => {
+                console.error('Error watching resource', error);
+                return of(loadResourceDetailFailure({ error: error.message }));
+              }),
+            );
+        },
+      ),
+    ),
   );
 
   createResource$ = createEffect(() =>
@@ -114,14 +126,14 @@ export class ResourcesEffects {
       ofType(createResource),
       withLatestFrom(
         this.store.select(selectContext),
-        this.store.select(selectResourceDefinition)
+        this.store.select(selectResourceDefinition),
       ),
       switchMap(([{ resource, dryRun }, context, resourceDefinition]) => {
         if (!context || !resourceDefinition) {
           return of(
             createResourceFailure({
               error: 'Missing context or resource definition',
-            })
+            }),
           );
         }
 
@@ -130,11 +142,11 @@ export class ResourcesEffects {
           .pipe(
             map(() => createResourceSuccess({ resource })),
             catchError((error) =>
-              of(createResourceFailure({ error: error.message }))
-            )
+              of(createResourceFailure({ error: error.message })),
+            ),
           );
-      })
-    )
+      }),
+    ),
   );
 
   updateResource$ = createEffect(() =>
@@ -142,14 +154,14 @@ export class ResourcesEffects {
       ofType(updateResource),
       withLatestFrom(
         this.store.select(selectContext),
-        this.store.select(selectResourceDefinition)
+        this.store.select(selectResourceDefinition),
       ),
       switchMap(([{ resource, dryRun }, context, resourceDefinition]) => {
         if (!context || !resourceDefinition) {
           return of(
             updateResourceFailure({
               error: 'Missing context or resource definition',
-            })
+            }),
           );
         }
 
@@ -158,11 +170,11 @@ export class ResourcesEffects {
           .pipe(
             map(() => updateResourceSuccess({ resource })),
             catchError((error) =>
-              of(updateResourceFailure({ error: error.message }))
-            )
+              of(updateResourceFailure({ error: error.message })),
+            ),
           );
-      })
-    )
+      }),
+    ),
   );
 
   deleteResource$ = createEffect(() =>
@@ -170,32 +182,39 @@ export class ResourcesEffects {
       ofType(deleteResource),
       withLatestFrom(
         this.store.select(selectContext),
-        this.store.select(selectResourceDefinition)
+        this.store.select(selectResourceDefinition),
       ),
-      switchMap(([{ resourceName, resourceNamespace }, context, resourceDefinition]) => {
-        if (!context || !resourceDefinition) {
-          return of(
-            deleteResourceFailure({
-              error: 'Missing context or resource definition',
-            })
-          );
-        }
+      switchMap(
+        ([
+          { resourceName, resourceNamespace },
+          context,
+          resourceDefinition,
+        ]) => {
+          if (!context || !resourceDefinition) {
+            return of(
+              deleteResourceFailure({
+                error: 'Missing context or resource definition',
+              }),
+            );
+          }
 
-        // Use the resource's own namespace if context doesn't have one
-        const effectiveContext = resourceNamespace && !context.namespaceId
-          ? { ...context, namespaceId: resourceNamespace }
-          : context;
+          // Use the resource's own namespace if context doesn't have one
+          const effectiveContext =
+            resourceNamespace && !context.namespaceId
+              ? { ...context, namespaceId: resourceNamespace }
+              : context;
 
-        return this.resourceService
-          .delete(resourceName, resourceDefinition, effectiveContext)
-          .pipe(
-            map(() => deleteResourceSuccess({ resourceName })),
-            catchError((error) =>
-              of(deleteResourceFailure({ error: error.message }))
-            )
-          );
-      })
-    )
+          return this.resourceService
+            .delete(resourceName, resourceDefinition, effectiveContext)
+            .pipe(
+              map(() => deleteResourceSuccess({ resourceName })),
+              catchError((error) =>
+                of(deleteResourceFailure({ error: error.message })),
+              ),
+            );
+        },
+      ),
+    ),
   );
 
   applyYaml$ = createEffect(() =>
@@ -207,20 +226,15 @@ export class ResourcesEffects {
           return of(
             applyYamlFailure({
               error: 'Missing context',
-            })
+            }),
           );
         }
 
-        return this.resourceService
-          .applyYaml(yaml, context)
-          .pipe(
-            map(() => applyYamlSuccess()),
-            catchError((error) =>
-              of(applyYamlFailure({ error: error.message }))
-            )
-          );
-      })
-    )
+        return this.resourceService.applyYaml(yaml, context).pipe(
+          map(() => applyYamlSuccess()),
+          catchError((error) => of(applyYamlFailure({ error: error.message }))),
+        );
+      }),
+    ),
   );
-
 }

@@ -47,30 +47,30 @@ task show-config
 
 ### Configuration Management
 
-| Task | Description |
-|------|-------------|
-| `task config:list` | List all available config files |
-| `task config:kind` | Switch to kind config using .secret/token |
-| `task get-token` | Fetch token from cluster, save to .secret/token |
-| `task config CONFIG_NAME=<name>` | Switch to a specific config file |
-| `task show-config` | Display current config and token status |
+| Task                             | Description                                     |
+| -------------------------------- | ----------------------------------------------- |
+| `task config:list`               | List all available config files                 |
+| `task config:kind`               | Switch to kind config using .secret/token       |
+| `task get-token`                 | Fetch token from cluster, save to .secret/token |
+| `task config CONFIG_NAME=<name>` | Switch to a specific config file                |
+| `task show-config`               | Display current config and token status         |
 
 ### Development
 
-| Task | Description |
-|------|-------------|
-| `task dev` | Switch to kind config and start dev server |
-| `task dev:local` | Start with local gateway (localhost:8080) |
-| `task start` | Start development server |
-| `task build` | Build the Angular application |
+| Task             | Description                                |
+| ---------------- | ------------------------------------------ |
+| `task dev`       | Switch to kind config and start dev server |
+| `task dev:local` | Start with local gateway (localhost:8080)  |
+| `task start`     | Start development server                   |
+| `task build`     | Build the Angular application              |
 
 ### Troubleshooting
 
-| Task | Description |
-|------|-------------|
-| `task test-graphql` | Test GraphQL endpoint with introspection query |
-| `task test-resource` | Test fetching the configured resource type |
-| `task port-forward:gateway` | Port-forward to kubernetes-graphql-gateway |
+| Task                        | Description                                    |
+| --------------------------- | ---------------------------------------------- |
+| `task test-graphql`         | Test GraphQL endpoint with introspection query |
+| `task test-resource`        | Test fetching the configured resource type     |
+| `task port-forward:gateway` | Port-forward to kubernetes-graphql-gateway     |
 
 ## Config File Structure
 

@@ -8,26 +8,34 @@ const PASSWORD = 'aa';
 async function run() {
   const browser = await chromium.launch({
     headless: true,
-    args: ['--ignore-certificate-errors']
+    args: ['--ignore-certificate-errors'],
   });
 
   const context = await browser.newContext({
-    ignoreHTTPSErrors: true
+    ignoreHTTPSErrors: true,
   });
 
   const page = await context.newPage();
 
   // Collect console logs
   const consoleLogs = [];
-  page.on('console', msg => {
+  page.on('console', (msg) => {
     const text = msg.text();
     consoleLogs.push(`[${msg.type()}] ${text}`);
-    if (text.includes('Context') || text.includes('Schema') || text.includes('Effect') || text.includes('Error') || text.includes('error') || text.includes('Navigation') || text.includes('ResourceTable')) {
+    if (
+      text.includes('Context') ||
+      text.includes('Schema') ||
+      text.includes('Effect') ||
+      text.includes('Error') ||
+      text.includes('error') ||
+      text.includes('Navigation') ||
+      text.includes('ResourceTable')
+    ) {
       console.log(`[CONSOLE] ${text}`);
     }
   });
 
-  page.on('pageerror', err => {
+  page.on('pageerror', (err) => {
     console.log(`[PAGE ERROR] ${err.message}`);
   });
 
@@ -36,12 +44,17 @@ async function run() {
     await page.goto(PORTAL_URL, { waitUntil: 'networkidle', timeout: 30000 });
 
     // Check if we need to login
-    const loginForm = await page.$('input[type="email"], input[name="email"], input[type="text"]');
+    const loginForm = await page.$(
+      'input[type="email"], input[name="email"], input[type="text"]',
+    );
     if (loginForm) {
       console.log('Login form detected, logging in...');
 
       // Try to find email input
-      const emailInput = await page.$('input[type="email"]') || await page.$('input[name="email"]') || await page.$('input[name="username"]');
+      const emailInput =
+        (await page.$('input[type="email"]')) ||
+        (await page.$('input[name="email"]')) ||
+        (await page.$('input[name="username"]'));
       if (emailInput) {
         await emailInput.fill(EMAIL);
       }
@@ -53,10 +66,14 @@ async function run() {
       }
 
       // Submit
-      const submitButton = await page.$('button[type="submit"]') || await page.$('input[type="submit"]');
+      const submitButton =
+        (await page.$('button[type="submit"]')) ||
+        (await page.$('input[type="submit"]'));
       if (submitButton) {
         await submitButton.click();
-        await page.waitForNavigation({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+        await page
+          .waitForNavigation({ waitUntil: 'networkidle', timeout: 30000 })
+          .catch(() => {});
       }
 
       console.log('Login submitted, waiting...');
@@ -66,16 +83,26 @@ async function run() {
     // Set localStorage for local development
     console.log('Setting localStorage for local development...');
     await page.evaluate(() => {
-      localStorage.setItem('openmfp.settings.localDevelopmentSettings', JSON.stringify({
-        isActive: true,
-        configs: [{ url: 'https://localhost:4200/ui/generic-resource/assets/config.accounts.json' }],
-        serviceProviderConfig: {}
-      }));
+      localStorage.setItem(
+        'openmfp.settings.localDevelopmentSettings',
+        JSON.stringify({
+          isActive: true,
+          configs: [
+            {
+              url: 'https://localhost:4200/ui/generic-resource/assets/config.accounts.json',
+            },
+          ],
+          serviceProviderConfig: {},
+        }),
+      );
     });
 
     // Navigate to target
     console.log(`Navigating to ${TARGET_URL}...`);
-    await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(TARGET_URL, {
+      waitUntil: 'domcontentloaded',
+      timeout: 30000,
+    });
 
     console.log('Waiting for app to load...');
     await page.waitForTimeout(8000);
@@ -93,7 +120,7 @@ async function run() {
       console.log('Frame URL:', url);
       if (url.includes('localhost:4200')) {
         // Add console listener for this frame
-        frame.on('console', msg => {
+        frame.on('console', (msg) => {
           consoleLogs.push(`[IFRAME ${msg.type()}] ${msg.text()}`);
           console.log(`[IFRAME CONSOLE] ${msg.text()}`);
         });
@@ -116,7 +143,7 @@ async function run() {
 
           // Print logs collected during navigation
           console.log('--- Console Logs During Navigation ---');
-          consoleLogs.forEach(log => console.log(log));
+          consoleLogs.forEach((log) => console.log(log));
           console.log('--- End Navigation Logs ---');
 
           // Log the URL after navigation
@@ -138,7 +165,9 @@ async function run() {
           }
 
           // Click the back button to navigate back to list
-          const backButton = await frame.$('button[glyph="navigation-left-arrow"]');
+          const backButton = await frame.$(
+            'button[glyph="navigation-left-arrow"]',
+          );
           if (backButton) {
             console.log('Clicking back button...');
             await backButton.click();
@@ -151,7 +180,9 @@ async function run() {
           }
         } else {
           // Try clicking on the first row's first cell
-          const firstCell = await frame.$('fd-table-row fd-table-cell:first-child');
+          const firstCell = await frame.$(
+            'fd-table-row fd-table-cell:first-child',
+          );
           if (firstCell) {
             console.log('Clicking first cell...');
             await firstCell.click();
@@ -164,19 +195,26 @@ async function run() {
 
     // Print all relevant console logs
     console.log('\n--- All Console Logs ---');
-    consoleLogs.forEach(log => console.log(log));
+    consoleLogs.forEach((log) => console.log(log));
 
     // Check for network requests to graphql
     console.log('\n--- Network requests ---');
     const requests = await page.evaluate(() => {
-      return performance.getEntriesByType('resource').map(r => r.name).filter(u => u.includes('graphql') || u.includes('localhost:4200'));
+      return performance
+        .getEntriesByType('resource')
+        .map((r) => r.name)
+        .filter((u) => u.includes('graphql') || u.includes('localhost:4200'));
     });
-    requests.forEach(r => console.log(r));
+    requests.forEach((r) => console.log(r));
 
     // Take screenshot
-    await page.screenshot({ path: '/Users/I347365/Desktop/portal-debug.png', fullPage: true });
-    console.log('\nScreenshot saved to /Users/I347365/Desktop/portal-debug.png');
-
+    await page.screenshot({
+      path: '/Users/I347365/Desktop/portal-debug.png',
+      fullPage: true,
+    });
+    console.log(
+      '\nScreenshot saved to /Users/I347365/Desktop/portal-debug.png',
+    );
   } catch (error) {
     console.error('Error:', error.message);
   } finally {

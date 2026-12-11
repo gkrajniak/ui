@@ -1,13 +1,18 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { of, Subject } from 'rxjs';
-import { LuigiContextServiceImpl } from '@luigi-project/client-support-angular';
 import { DashboardComponent } from './dashboard.component';
-import { DashboardService } from 'services/dashboard/dashboard.service';
-import { DashboardPreferencesService } from 'services/dashboard/dashboard-preferences.service';
-import { ConfigService } from 'services/config/config.service';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ComponentFixture,
+  TestBed,
+  fakeAsync,
+  tick,
+} from '@angular/core/testing';
+import { LuigiContextServiceImpl } from '@luigi-project/client-support-angular';
 import { DashboardCard, ResourceNodeContext } from 'models/index';
+import { Subject, of } from 'rxjs';
+import { ConfigService } from 'services/config/config.service';
+import { DashboardPreferencesService } from 'services/dashboard/dashboard-preferences.service';
+import { DashboardService } from 'services/dashboard/dashboard.service';
 import { MOCK_DASHBOARD_CARDS } from 'services/dashboard/mock-dashboard-cards';
 
 let luigiContext$: Subject<any>;
@@ -47,12 +52,16 @@ describe('DashboardComponent', () => {
       singular: 'test',
       scope: 'Cluster',
     },
-    portalContext: { crdGatewayApiUrl: 'http://localhost/my-workspace/graphql' },
+    portalContext: {
+      crdGatewayApiUrl: 'http://localhost/my-workspace/graphql',
+    },
   };
 
   const luigiNodeContext = {
     token: 'test-token',
-    portalContext: { crdGatewayApiUrl: 'http://localhost/my-workspace/graphql' },
+    portalContext: {
+      crdGatewayApiUrl: 'http://localhost/my-workspace/graphql',
+    },
   };
 
   const emptyPrefs = { hiddenCards: [], cardOrder: [], pinnedCards: [] };
@@ -75,7 +84,14 @@ describe('DashboardComponent', () => {
     };
 
     mockConfigService = {
-      loadConfig: jest.fn().mockReturnValue(of({ token: 'test-token', portalContext: { crdGatewayApiUrl: 'http://localhost/my-workspace/graphql' } })),
+      loadConfig: jest.fn().mockReturnValue(
+        of({
+          token: 'test-token',
+          portalContext: {
+            crdGatewayApiUrl: 'http://localhost/my-workspace/graphql',
+          },
+        }),
+      ),
       toResourceNodeContext: jest.fn().mockReturnValue(testContext),
     };
 
@@ -84,12 +100,17 @@ describe('DashboardComponent', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: DashboardService, useValue: mockDashboardService },
-        { provide: DashboardPreferencesService, useValue: mockPreferencesService },
+        {
+          provide: DashboardPreferencesService,
+          useValue: mockPreferencesService,
+        },
         { provide: ConfigService, useValue: mockConfigService },
         {
           provide: LuigiContextServiceImpl,
           useValue: {
-            contextObservable: jest.fn().mockReturnValue(luigiContext$.asObservable()),
+            contextObservable: jest
+              .fn()
+              .mockReturnValue(luigiContext$.asObservable()),
           },
         },
         { provide: 'ENV', useValue: { mockGraphql: true } },
@@ -160,7 +181,8 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     const visible = (component as any).visibleCards();
-    const firstCardId = visible[0]?.metadata?.labels?.['ui.platform-mesh.io/card-id'];
+    const firstCardId =
+      visible[0]?.metadata?.labels?.['ui.platform-mesh.io/card-id'];
     expect(firstCardId).toBe('permissions-overview');
   });
 
@@ -174,7 +196,7 @@ describe('DashboardComponent', () => {
 
     const visible = (component as any).visibleCards();
     const cardIds = visible.map(
-      (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id']
+      (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id'],
     );
     expect(cardIds).not.toContain('clusters-count');
   });
@@ -190,7 +212,7 @@ describe('DashboardComponent', () => {
 
     const visible = (component as any).visibleCards();
     const cardIds = visible.map(
-      (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id']
+      (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id'],
     );
     expect(cardIds).toContain('clusters-count');
   });
@@ -210,20 +232,28 @@ describe('DashboardComponent', () => {
     initViaLuigi();
     const card = MOCK_DASHBOARD_CARDS[0];
     (component as any).onHide(card);
-    expect(mockPreferencesService.hideCard).toHaveBeenCalledWith('my-workspace', 'clusters-count');
+    expect(mockPreferencesService.hideCard).toHaveBeenCalledWith(
+      'my-workspace',
+      'clusters-count',
+    );
   });
 
   it('should call preferencesService.pinCard on onPin', () => {
     initViaLuigi();
     const card = MOCK_DASHBOARD_CARDS[0];
     (component as any).onPin(card);
-    expect(mockPreferencesService.pinCard).toHaveBeenCalledWith('my-workspace', 'clusters-count');
+    expect(mockPreferencesService.pinCard).toHaveBeenCalledWith(
+      'my-workspace',
+      'clusters-count',
+    );
   });
 
   it('should sort by priority when no user ordering', () => {
     initViaLuigi();
     const visible = (component as any).visibleCards();
-    const priorities = visible.map((c: DashboardCard) => c.spec.priority ?? 100);
+    const priorities = visible.map(
+      (c: DashboardCard) => c.spec.priority ?? 100,
+    );
     for (let i = 1; i < priorities.length; i++) {
       expect(priorities[i]).toBeGreaterThanOrEqual(priorities[i - 1]);
     }

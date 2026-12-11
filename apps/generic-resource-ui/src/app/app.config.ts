@@ -1,11 +1,11 @@
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
-import { contextReducer } from './state/context/context.reducer';
 import { ContextEffects } from './state/context/context.effects';
-import { resourcesReducer } from './state/resources/resources.reducer';
+import { contextReducer } from './state/context/context.reducer';
 import { ResourcesEffects } from './state/resources/resources.effects';
-import { schemaReducer } from './state/schema/schema.reducer';
+import { resourcesReducer } from './state/resources/resources.reducer';
 import { SchemaEffects } from './state/schema/schema.effects';
+import { schemaReducer } from './state/schema/schema.reducer';
 import { uiReducer } from './state/ui/ui.reducer';
 import {
   provideHttpClient,
@@ -64,7 +64,10 @@ export const appConfig: ApplicationConfig = {
       defaultGlobalContentDensity: ContentDensityMode.COMPACT,
     }),
     provideMessageToastConfig({}),
-    provideTheming({ themeQueryParam: 'sap-theme', defaultTheme: 'sap_horizon' }),
+    provideTheming({
+      themeQueryParam: 'sap-theme',
+      defaultTheme: 'sap_horizon',
+    }),
     provideDialogService(),
 
     provideStore<AppState>({
@@ -73,11 +76,7 @@ export const appConfig: ApplicationConfig = {
       resources: resourcesReducer,
       ui: uiReducer,
     }),
-    provideEffects([
-      ContextEffects,
-      SchemaEffects,
-      ResourcesEffects,
-    ]),
+    provideEffects([ContextEffects, SchemaEffects, ResourcesEffects]),
     provideStoreDevtools({
       maxAge: 25,
       logOnly: !isDevMode(),

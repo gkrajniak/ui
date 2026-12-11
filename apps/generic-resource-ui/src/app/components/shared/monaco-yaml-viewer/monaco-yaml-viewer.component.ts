@@ -32,21 +32,30 @@ import type * as Monaco from 'monaco-editor';
 export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
   readonly content = input<string>('');
   readonly readOnly = input<boolean>(true);
-  readonly editorContainer = viewChild.required<ElementRef<HTMLDivElement>>('editorContainer');
+  readonly editorContainer =
+    viewChild.required<ElementRef<HTMLDivElement>>('editorContainer');
   readonly contentChanged = output<string>();
 
-  private readonly editorReady = signal<Monaco.editor.IStandaloneCodeEditor | null>(null);
+  private readonly editorReady =
+    signal<Monaco.editor.IStandaloneCodeEditor | null>(null);
   private monaco: typeof Monaco | null = null;
 
   constructor() {
     effect(() => {
       const editor = this.editorReady();
       const newContent = this.content();
-      console.log('[Monaco] content effect:', { hasEditor: !!editor, contentLen: newContent?.length, readOnly: this.readOnly() });
+      console.log('[Monaco] content effect:', {
+        hasEditor: !!editor,
+        contentLen: newContent?.length,
+        readOnly: this.readOnly(),
+      });
       if (editor && newContent !== undefined) {
         const currentValue = editor.getValue();
         if (currentValue !== newContent) {
-          console.log('[Monaco] setValue called, content length:', newContent.length);
+          console.log(
+            '[Monaco] setValue called, content length:',
+            newContent.length,
+          );
           editor.setValue(newContent);
         }
       }
@@ -55,7 +64,10 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
     effect(() => {
       const editor = this.editorReady();
       const isReadOnly = this.readOnly();
-      console.log('[Monaco] readOnly effect:', { hasEditor: !!editor, isReadOnly });
+      console.log('[Monaco] readOnly effect:', {
+        hasEditor: !!editor,
+        isReadOnly,
+      });
       if (editor) {
         editor.updateOptions({ readOnly: isReadOnly });
       }
@@ -104,7 +116,12 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
     if (!this.monaco) return;
 
     const container = this.editorContainer().nativeElement;
-    console.log('[Monaco] initEditor called, content():', this.content()?.substring(0, 50), 'readOnly():', this.readOnly());
+    console.log(
+      '[Monaco] initEditor called, content():',
+      this.content()?.substring(0, 50),
+      'readOnly():',
+      this.readOnly(),
+    );
 
     const editor = this.monaco.editor.create(container, {
       value: this.content(),
@@ -119,7 +136,8 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
       foldingStrategy: 'indentation',
       automaticLayout: true,
       fontSize: 13,
-      fontFamily: "'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace",
+      fontFamily:
+        "'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace",
       lineHeight: 20,
       padding: { top: 8, bottom: 8 },
       scrollbar: {
@@ -142,11 +160,13 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
       }
     });
 
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (this.monaco) {
-        this.monaco.editor.setTheme(this.getTheme());
-      }
-    });
+    window
+      .matchMedia('(prefers-color-scheme: dark)')
+      .addEventListener('change', () => {
+        if (this.monaco) {
+          this.monaco.editor.setTheme(this.getTheme());
+        }
+      });
 
     // Signal that editor is ready — triggers effects to sync content and readOnly
     console.log('[Monaco] editor created, setting editorReady signal');
@@ -154,6 +174,8 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
   }
 
   private getTheme(): string {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'vs-dark'
+      : 'vs';
   }
 }

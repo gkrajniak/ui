@@ -6,7 +6,9 @@ import { ResourceDefinition } from 'models/index';
  * - Empty group (core API): Pascalize("_" + version) + kind → "V1ConfigMap"
  * - Other groups: Pascalize(sanitizedGroup + "_" + version) + kind → "AppsV1Deployment"
  */
-export function buildGraphQLTypeName(resourceDefinition: ResourceDefinition): string {
+export function buildGraphQLTypeName(
+  resourceDefinition: ResourceDefinition,
+): string {
   const { group, version, kind } = resourceDefinition;
 
   const sanitizedGroup = sanitizeGroup(group);
@@ -14,7 +16,9 @@ export function buildGraphQLTypeName(resourceDefinition: ResourceDefinition): st
   return pascalize(raw) + kind;
 }
 
-export function buildGraphQLInputTypeName(resourceDefinition: ResourceDefinition): string {
+export function buildGraphQLInputTypeName(
+  resourceDefinition: ResourceDefinition,
+): string {
   return `${buildGraphQLTypeName(resourceDefinition)}_Input`;
 }
 
@@ -27,6 +31,9 @@ function pascalize(str: string): string {
   return str
     .split('_')
     .filter(Boolean)
-    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1).toLowerCase())
+    .map(
+      (segment) =>
+        segment.charAt(0).toUpperCase() + segment.slice(1).toLowerCase(),
+    )
     .join('');
 }

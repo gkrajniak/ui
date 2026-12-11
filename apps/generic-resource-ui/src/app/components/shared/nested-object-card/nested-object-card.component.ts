@@ -7,9 +7,9 @@ import {
 } from '@angular/core';
 import { CardModule } from '@fundamental-ngx/core/card';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { DetailFieldType, NestedFieldInfo } from 'models/index';
-import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
 import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
+import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
+import { DetailFieldType, NestedFieldInfo } from 'models/index';
 import { humanizeFieldName } from 'utils/humanize';
 
 interface ScalarFieldEntry {
@@ -32,15 +32,14 @@ interface NestedFieldEntry {
 
 @Component({
   selector: 'app-nested-object-card',
-  imports: [
-    CardModule,
-    IconComponent,
-    ValueCellComponent,
-    CopyButtonComponent,
-  ],
+  imports: [CardModule, IconComponent, ValueCellComponent, CopyButtonComponent],
   template: `
     @if (hasData()) {
-      <fd-card class="nested-card" [class.nested-depth]="depth() > 0" [class.flattened]="shouldFlatten()">
+      <fd-card
+        class="nested-card"
+        [class.nested-depth]="depth() > 0"
+        [class.flattened]="shouldFlatten()"
+      >
         <div class="card-header">
           <div class="header-icon-wrapper">
             <fd-icon [glyph]="icon()" class="header-icon"></fd-icon>
@@ -50,75 +49,103 @@ interface NestedFieldEntry {
 
         <fd-card-content>
           <div class="card-content-inner">
-          @if (allDisplayFields().length > 0) {
-            <div class="field-list">
-              @for (field of allDisplayFields(); track field.key) {
-                <div class="field-row">
-                  <div class="field-label">{{ field.label }}</div>
-                  <div class="field-value" [class.long-value]="isLongValue(field.value)">
-                    @if (field.isUrl) {
-                      <span class="value-with-copy">
-                        <a [href]="field.value" target="_blank" rel="noopener noreferrer" class="url-link">
-                          <fd-icon glyph="chain-link" class="url-icon"></fd-icon>
-                          <span class="url-text" [title]="field.value">{{ field.displayValue }}</span>
-                        </a>
-                        <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
-                      </span>
-                      @if (isUrlTruncated(field.value, field.displayValue)) {
-                        <button
-                          type="button"
-                          class="show-url-btn"
-                          (click)="toggleUrl($event, field.key)"
-                          [attr.aria-expanded]="expandedUrls().has(field.key)"
-                        >
-                          {{ expandedUrls().has(field.key) ? 'Hide' : 'Show full URL' }}
-                        </button>
-                        @if (expandedUrls().has(field.key)) {
-                          <pre class="full-url">{{ field.value }}</pre>
+            @if (allDisplayFields().length > 0) {
+              <div class="field-list">
+                @for (field of allDisplayFields(); track field.key) {
+                  <div class="field-row">
+                    <div class="field-label">{{ field.label }}</div>
+                    <div
+                      class="field-value"
+                      [class.long-value]="isLongValue(field.value)"
+                    >
+                      @if (field.isUrl) {
+                        <span class="value-with-copy">
+                          <a
+                            [href]="field.value"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="url-link"
+                          >
+                            <fd-icon
+                              glyph="chain-link"
+                              class="url-icon"
+                            ></fd-icon>
+                            <span class="url-text" [title]="field.value">{{
+                              field.displayValue
+                            }}</span>
+                          </a>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
+                        </span>
+                        @if (isUrlTruncated(field.value, field.displayValue)) {
+                          <button
+                            type="button"
+                            class="show-url-btn"
+                            (click)="toggleUrl($event, field.key)"
+                            [attr.aria-expanded]="expandedUrls().has(field.key)"
+                          >
+                            {{
+                              expandedUrls().has(field.key)
+                                ? 'Hide'
+                                : 'Show full URL'
+                            }}
+                          </button>
+                          @if (expandedUrls().has(field.key)) {
+                            <pre class="full-url">{{ field.value }}</pre>
+                          }
                         }
-                      }
-                    } @else if (field.isPath) {
-                      <span class="value-with-copy">
-                        <span class="path-breadcrumb">{{ field.displayValue }}</span>
-                        <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
-                      </span>
-                    } @else if (isLongValue(field.value)) {
-                      <details class="expandable-value">
-                        <summary>{{ truncateValue(field.value) }}</summary>
-                        <pre class="full-value">{{ field.value }}</pre>
-                      </details>
-                    } @else if (field.isCopyable) {
-                      <span class="value-with-copy">
+                      } @else if (field.isPath) {
+                        <span class="value-with-copy">
+                          <span class="path-breadcrumb">{{
+                            field.displayValue
+                          }}</span>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
+                        </span>
+                      } @else if (isLongValue(field.value)) {
+                        <details class="expandable-value">
+                          <summary>{{ truncateValue(field.value) }}</summary>
+                          <pre class="full-value">{{ field.value }}</pre>
+                        </details>
+                      } @else if (field.isCopyable) {
+                        <span class="value-with-copy">
+                          <app-value-cell
+                            [value]="field.displayValue"
+                            [type]="field.type"
+                          ></app-value-cell>
+                          <app-copy-button
+                            [value]="field.value"
+                            [label]="field.label"
+                          ></app-copy-button>
+                        </span>
+                      } @else {
                         <app-value-cell
                           [value]="field.displayValue"
                           [type]="field.type"
                         ></app-value-cell>
-                        <app-copy-button [value]="field.value" [label]="field.label"></app-copy-button>
-                      </span>
-                    } @else {
-                      <app-value-cell
-                        [value]="field.displayValue"
-                        [type]="field.type"
-                      ></app-value-cell>
-                    }
+                      }
+                    </div>
                   </div>
-                </div>
-              }
-            </div>
-          }
+                }
+              </div>
+            }
 
-          @if (displayNestedEntries().length > 0 && depth() < maxDepth()) {
-            <div class="nested-cards">
-              @for (nested of displayNestedEntries(); track nested.key) {
-                <app-nested-object-card
-                  [fieldInfo]="nested.fieldInfo"
-                  [data]="nested.data"
-                  [depth]="depth() + 1"
-                  [maxDepth]="maxDepth()"
-                ></app-nested-object-card>
-              }
-            </div>
-          }
+            @if (displayNestedEntries().length > 0 && depth() < maxDepth()) {
+              <div class="nested-cards">
+                @for (nested of displayNestedEntries(); track nested.key) {
+                  <app-nested-object-card
+                    [fieldInfo]="nested.fieldInfo"
+                    [data]="nested.data"
+                    [depth]="depth() + 1"
+                    [maxDepth]="maxDepth()"
+                  ></app-nested-object-card>
+                }
+              </div>
+            }
           </div>
         </fd-card-content>
       </fd-card>
@@ -304,13 +331,21 @@ export class NestedObjectCardComponent {
 
   private readonly HIDDEN_FIELDS = ['__typename', '_typename', 'typeName'];
   private readonly URL_MIN_LENGTH_FOR_TRUNCATION = 50;
-  private readonly COPYABLE_FIELD_PATTERNS = ['id', 'uid', 'clusterId', 'clusterid', 'name'];
+  private readonly COPYABLE_FIELD_PATTERNS = [
+    'id',
+    'uid',
+    'clusterId',
+    'clusterid',
+    'name',
+  ];
   private readonly PATH_FIELD_NAMES = ['path'];
 
   protected readonly hasData = computed(() => {
     const d = this.data();
     if (!d) return false;
-    const visibleKeys = Object.keys(d).filter((k) => !this.HIDDEN_FIELDS.includes(k));
+    const visibleKeys = Object.keys(d).filter(
+      (k) => !this.HIDDEN_FIELDS.includes(k),
+    );
     return visibleKeys.length > 0;
   });
 
@@ -380,7 +415,10 @@ export class NestedObjectCardComponent {
     return this.extractFieldsFromData(d, info);
   });
 
-  private extractFieldsFromData(d: Record<string, any>, info: NestedFieldInfo): ScalarFieldEntry[] {
+  private extractFieldsFromData(
+    d: Record<string, any>,
+    info: NestedFieldInfo,
+  ): ScalarFieldEntry[] {
     // If we have schema children defined, use them
     if (info.scalarChildren.length > 0) {
       return info.scalarChildren
@@ -396,7 +434,11 @@ export class NestedObjectCardComponent {
       .map(([key, value]) => this.createFieldEntry(key, value));
   }
 
-  private createFieldEntry(key: string, value: any, description?: string): ScalarFieldEntry {
+  private createFieldEntry(
+    key: string,
+    value: any,
+    description?: string,
+  ): ScalarFieldEntry {
     const isUrl = this.isUrlValue(value);
     const isPath = this.isPathField(key, value);
     const isCopyable = this.isCopyableField(key, value);
@@ -451,7 +493,10 @@ export class NestedObjectCardComponent {
     if (typeof value === 'number') {
       return 'number';
     }
-    if (value instanceof Date || (typeof value === 'string' && this.isDateString(value))) {
+    if (
+      value instanceof Date ||
+      (typeof value === 'string' && this.isDateString(value))
+    ) {
       return 'date';
     }
     return 'text';
@@ -464,7 +509,9 @@ export class NestedObjectCardComponent {
 
   protected isLongValue(value: any): boolean {
     if (typeof value !== 'string') return false;
-    return value.length > 60 || value.includes('\n') || value.startsWith('-----');
+    return (
+      value.length > 60 || value.includes('\n') || value.startsWith('-----')
+    );
   }
 
   protected truncateValue(value: string): string {
@@ -518,7 +565,10 @@ export class NestedObjectCardComponent {
     }
     // CSS truncates at ~200px which is roughly 25-30 chars for URLs
     // Show expand link if the display value will likely be CSS-truncated
-    return displayValue.length > 28 || originalUrl.length > this.URL_MIN_LENGTH_FOR_TRUNCATION;
+    return (
+      displayValue.length > 28 ||
+      originalUrl.length > this.URL_MIN_LENGTH_FOR_TRUNCATION
+    );
   }
 
   private getDisplayValue(key: string, value: any): string {
@@ -548,11 +598,19 @@ export class NestedObjectCardComponent {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
     // Check if field name suggests it's a path
-    if (this.PATH_FIELD_NAMES.some(p => keyLower === p || keyLower.endsWith('path'))) {
+    if (
+      this.PATH_FIELD_NAMES.some(
+        (p) => keyLower === p || keyLower.endsWith('path'),
+      )
+    ) {
       return true;
     }
     // Check if value looks like a colon-separated path (e.g., root:orgs:sap)
-    if (value.includes(':') && !value.startsWith('http') && value.split(':').length >= 3) {
+    if (
+      value.includes(':') &&
+      !value.startsWith('http') &&
+      value.split(':').length >= 3
+    ) {
       return true;
     }
     return false;
@@ -562,11 +620,12 @@ export class NestedObjectCardComponent {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
     // Check if field name suggests it's an ID that should be copyable
-    return this.COPYABLE_FIELD_PATTERNS.some(pattern =>
-      keyLower === pattern ||
-      keyLower.endsWith(pattern) ||
-      keyLower.includes('id') ||
-      keyLower.includes('uuid')
+    return this.COPYABLE_FIELD_PATTERNS.some(
+      (pattern) =>
+        keyLower === pattern ||
+        keyLower.endsWith(pattern) ||
+        keyLower.includes('id') ||
+        keyLower.includes('uuid'),
     );
   }
 
@@ -585,11 +644,7 @@ export class NestedObjectCardComponent {
   }
 
   private isNestedObject(value: any): boolean {
-    return (
-      value !== null &&
-      typeof value === 'object' &&
-      !Array.isArray(value)
-    );
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 
   private createFallbackNestedInfo(fieldName: string): NestedFieldInfo {

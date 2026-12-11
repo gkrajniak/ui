@@ -14,12 +14,20 @@
             {
               "name": "binaryData",
               "description": "BinaryData contains the binary data",
-              "type": { "name": "StringMapInput", "kind": "SCALAR", "ofType": null }
+              "type": {
+                "name": "StringMapInput",
+                "kind": "SCALAR",
+                "ofType": null
+              }
             },
             {
               "name": "data",
               "description": "Data contains the configuration data",
-              "type": { "name": "StringMapInput", "kind": "SCALAR", "ofType": null }
+              "type": {
+                "name": "StringMapInput",
+                "kind": "SCALAR",
+                "ofType": null
+              }
             },
             {
               "name": "immutable",
@@ -39,13 +47,34 @@
                 "kind": "OBJECT",
                 "ofType": null,
                 "fields": [
-                  { "name": "name", "type": { "name": "String", "kind": "SCALAR" } },
-                  { "name": "namespace", "type": { "name": "String", "kind": "SCALAR" } },
-                  { "name": "uid", "type": { "name": "String", "kind": "SCALAR" } },
-                  { "name": "resourceVersion", "type": { "name": "String", "kind": "SCALAR" } },
-                  { "name": "creationTimestamp", "type": { "name": "String", "kind": "SCALAR" } },
-                  { "name": "labels", "type": { "name": "StringMapInput", "kind": "SCALAR" } },
-                  { "name": "annotations", "type": { "name": "StringMapInput", "kind": "SCALAR" } }
+                  {
+                    "name": "name",
+                    "type": { "name": "String", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "namespace",
+                    "type": { "name": "String", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "uid",
+                    "type": { "name": "String", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "resourceVersion",
+                    "type": { "name": "String", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "creationTimestamp",
+                    "type": { "name": "String", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "labels",
+                    "type": { "name": "StringMapInput", "kind": "SCALAR" }
+                  },
+                  {
+                    "name": "annotations",
+                    "type": { "name": "StringMapInput", "kind": "SCALAR" }
+                  }
                 ]
               }
             }
@@ -62,13 +91,42 @@
           "name": "io_k8s_apimachinery_pkg_apis_meta_v1_ObjectMetametadata",
           "kind": "OBJECT",
           "fields": [
-            { "name": "name", "type": { "name": "String", "kind": "SCALAR", "ofType": null } },
-            { "name": "namespace", "type": { "name": "String", "kind": "SCALAR", "ofType": null } },
-            { "name": "uid", "type": { "name": "String", "kind": "SCALAR", "ofType": null } },
-            { "name": "resourceVersion", "type": { "name": "String", "kind": "SCALAR", "ofType": null } },
-            { "name": "creationTimestamp", "type": { "name": "String", "kind": "SCALAR", "ofType": null } },
-            { "name": "labels", "type": { "name": "StringMapInput", "kind": "SCALAR", "ofType": null } },
-            { "name": "annotations", "type": { "name": "StringMapInput", "kind": "SCALAR", "ofType": null } }
+            {
+              "name": "name",
+              "type": { "name": "String", "kind": "SCALAR", "ofType": null }
+            },
+            {
+              "name": "namespace",
+              "type": { "name": "String", "kind": "SCALAR", "ofType": null }
+            },
+            {
+              "name": "uid",
+              "type": { "name": "String", "kind": "SCALAR", "ofType": null }
+            },
+            {
+              "name": "resourceVersion",
+              "type": { "name": "String", "kind": "SCALAR", "ofType": null }
+            },
+            {
+              "name": "creationTimestamp",
+              "type": { "name": "String", "kind": "SCALAR", "ofType": null }
+            },
+            {
+              "name": "labels",
+              "type": {
+                "name": "StringMapInput",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            {
+              "name": "annotations",
+              "type": {
+                "name": "StringMapInput",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
           ]
         }
       }

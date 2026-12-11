@@ -95,12 +95,15 @@ export const uiReducer = createReducer(
     modalMode: null,
     editingResourceName: null,
   })),
-  on(openDeleteConfirmation, (state, { resourceName, resourceNamespace }): UiState => ({
-    ...state,
-    deleteConfirmationOpen: true,
-    deletingResourceName: resourceName,
-    deletingResourceNamespace: resourceNamespace ?? null,
-  })),
+  on(
+    openDeleteConfirmation,
+    (state, { resourceName, resourceNamespace }): UiState => ({
+      ...state,
+      deleteConfirmationOpen: true,
+      deletingResourceName: resourceName,
+      deletingResourceNamespace: resourceNamespace ?? null,
+    }),
+  ),
   on(closeDeleteConfirmation, (state): UiState => ({
     ...state,
     deleteConfirmationOpen: false,
@@ -134,5 +137,5 @@ export const uiReducer = createReducer(
   on(clearNotification, (state): UiState => ({
     ...state,
     notification: null,
-  }))
+  })),
 );

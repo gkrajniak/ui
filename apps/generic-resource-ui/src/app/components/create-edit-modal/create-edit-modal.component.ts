@@ -1,38 +1,46 @@
+import { MonacoYamlViewerComponent } from '../shared/monaco-yaml-viewer/monaco-yaml-viewer.component';
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
-  inject,
   OnDestroy,
   OnInit,
-  signal,
   TemplateRef,
   ViewChild,
+  computed,
+  inject,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ButtonComponent } from '@fundamental-ngx/core/button';
 import { ButtonBarComponent } from '@fundamental-ngx/core/bar';
-import { DialogModule, DialogService, DialogRef } from '@fundamental-ngx/core/dialog';
 import { BusyIndicatorComponent } from '@fundamental-ngx/core/busy-indicator';
+import { ButtonComponent } from '@fundamental-ngx/core/button';
+import {
+  DialogModule,
+  DialogRef,
+  DialogService,
+} from '@fundamental-ngx/core/dialog';
 import { Store } from '@ngrx/store';
-import { Subject, take, takeUntil, pairwise, startWith } from 'rxjs';
+import { Subject, pairwise, startWith, take, takeUntil } from 'rxjs';
+import { LuigiDialogService } from 'services/index';
+import { YamlTemplateGeneratorService } from 'services/view-generator/yaml-template-generator.service';
+import { selectResourceDefinition } from 'state/context/context.selectors';
 import { applyYaml, updateResource } from 'state/resources/resources.actions';
 import {
   selectResourceByName,
   selectSaving,
 } from 'state/resources/resources.selectors';
 import { selectFieldAnalysis } from 'state/schema/schema.selectors';
-import { selectResourceDefinition } from 'state/context/context.selectors';
+import { closeModal } from 'state/ui/ui.actions';
 import {
   selectEditingResourceName,
   selectModalMode,
   selectModalOpen,
 } from 'state/ui/ui.selectors';
-import { closeModal } from 'state/ui/ui.actions';
-import { YamlTemplateGeneratorService } from 'services/view-generator/yaml-template-generator.service';
-import { resourceToYaml, yamlToResource, stripTypename } from 'utils/yaml-utils';
-import { LuigiDialogService } from 'services/index';
-import { MonacoYamlViewerComponent } from '../shared/monaco-yaml-viewer/monaco-yaml-viewer.component';
+import {
+  resourceToYaml,
+  stripTypename,
+  yamlToResource,
+} from 'utils/yaml-utils';
 
 @Component({
   selector: 'app-create-edit-modal',
@@ -71,15 +79,15 @@ import { MonacoYamlViewerComponent } from '../shared/monaco-yaml-viewer/monaco-y
         </fd-dialog-body>
 
         <fd-dialog-footer>
-          <fd-button-bar
-            fdType="transparent"
-            (click)="onCancel()"
-          >Cancel</fd-button-bar>
+          <fd-button-bar fdType="transparent" (click)="onCancel()"
+            >Cancel</fd-button-bar
+          >
           <fd-button-bar
             fdType="emphasized"
             [disabled]="!canSubmit()"
             (click)="onSubmit()"
-          >{{ isEditMode() ? 'Update' : 'Create' }}</fd-button-bar>
+            >{{ isEditMode() ? 'Update' : 'Create' }}</fd-button-bar
+          >
         </fd-dialog-footer>
       </fd-dialog>
     </ng-template>
@@ -121,13 +129,13 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
 
   protected readonly modalMode = toSignal(this.store.select(selectModalMode));
   protected readonly editingResourceName = toSignal(
-    this.store.select(selectEditingResourceName)
+    this.store.select(selectEditingResourceName),
   );
   protected readonly fieldAnalysis = toSignal(
-    this.store.select(selectFieldAnalysis)
+    this.store.select(selectFieldAnalysis),
   );
   protected readonly resourceDefinition = toSignal(
-    this.store.select(selectResourceDefinition)
+    this.store.select(selectResourceDefinition),
   );
   protected readonly saving = toSignal(this.store.select(selectSaving), {
     initialValue: false,
@@ -138,7 +146,7 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
 
   protected readonly isEditMode = computed(() => this.modalMode() === 'edit');
   protected readonly title = computed(() =>
-    this.isEditMode() ? 'Edit Resource' : 'Create Resource'
+    this.isEditMode() ? 'Edit Resource' : 'Create Resource',
   );
   protected readonly description = computed(() => {
     const kind = this.resourceDefinition()?.kind;
@@ -154,17 +162,16 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Watch for modal open/close state changes
-    this.store.select(selectModalOpen).pipe(
-      takeUntil(this.destroy$),
-      startWith(false),
-      pairwise()
-    ).subscribe(([wasOpen, isOpen]) => {
-      if (!wasOpen && isOpen) {
-        this.openDialog();
-      } else if (wasOpen && !isOpen) {
-        this.closeDialog();
-      }
-    });
+    this.store
+      .select(selectModalOpen)
+      .pipe(takeUntil(this.destroy$), startWith(false), pairwise())
+      .subscribe(([wasOpen, isOpen]) => {
+        if (!wasOpen && isOpen) {
+          this.openDialog();
+        } else if (wasOpen && !isOpen) {
+          this.closeDialog();
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -208,7 +215,12 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
   private initializeModal(): void {
     const mode = this.modalMode();
     const editingName = this.editingResourceName();
-    console.log('[Modal] initializeModal called, mode:', mode, 'editingName:', editingName);
+    console.log(
+      '[Modal] initializeModal called, mode:',
+      mode,
+      'editingName:',
+      editingName,
+    );
 
     if (mode === 'edit' && editingName) {
       this.store
@@ -217,7 +229,10 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
         .subscribe((resource) => {
           if (resource) {
             const yaml = resourceToYaml(stripTypename(resource));
-            console.log('[Modal] edit mode, setting yaml content length:', yaml.length);
+            console.log(
+              '[Modal] edit mode, setting yaml content length:',
+              yaml.length,
+            );
             this.yamlContent.set(yaml);
             this.yamlValidationErrors.set([]);
           }
@@ -226,17 +241,29 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
       // Create mode: generate default YAML template
       const analysis = this.fieldAnalysis();
       const resourceDef = this.resourceDefinition();
-      console.log('[Modal] create mode, hasAnalysis:', !!analysis, 'hasResourceDef:', !!resourceDef);
+      console.log(
+        '[Modal] create mode, hasAnalysis:',
+        !!analysis,
+        'hasResourceDef:',
+        !!resourceDef,
+      );
       if (analysis && resourceDef) {
         const defaultResource = this.yamlTemplateGenerator.buildDefaultResource(
           resourceDef,
-          analysis
+          analysis,
         );
         const yaml = resourceToYaml(defaultResource);
-        console.log('[Modal] setting template yaml, length:', yaml.length, 'preview:', yaml.substring(0, 80));
+        console.log(
+          '[Modal] setting template yaml, length:',
+          yaml.length,
+          'preview:',
+          yaml.substring(0, 80),
+        );
         this.yamlContent.set(yaml);
       } else {
-        console.log('[Modal] WARNING: no analysis or resourceDef available for template generation');
+        console.log(
+          '[Modal] WARNING: no analysis or resourceDef available for template generation',
+        );
       }
       this.yamlValidationErrors.set([]);
     }
@@ -282,7 +309,9 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
       if (!resource.metadata?.name) {
         return false;
       }
-      if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)) {
+      if (
+        !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)
+      ) {
         return false;
       }
 
@@ -313,8 +342,12 @@ export class CreateEditModalComponent implements OnInit, OnDestroy {
       // Validate metadata.name
       if (!resource.metadata?.name) {
         errors.push('metadata.name is required');
-      } else if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)) {
-        errors.push('metadata.name must be a valid Kubernetes name (lowercase alphanumeric and hyphens, 1-63 characters)');
+      } else if (
+        !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(resource.metadata.name)
+      ) {
+        errors.push(
+          'metadata.name must be a valid Kubernetes name (lowercase alphanumeric and hyphens, 1-63 characters)',
+        );
       }
 
       // Validate required spec fields

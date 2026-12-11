@@ -10,12 +10,7 @@ export interface DetailSection {
 }
 
 export type SectionType =
-  | 'metadata'
-  | 'spec'
-  | 'status'
-  | 'conditions'
-  | 'yaml'
-  | 'custom';
+  'metadata' | 'spec' | 'status' | 'conditions' | 'yaml' | 'custom';
 
 export interface DetailField {
   key: string;

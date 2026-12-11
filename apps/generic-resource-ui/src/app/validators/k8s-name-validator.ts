@@ -5,7 +5,9 @@ import { AbstractControl, ValidationErrors } from '@angular/forms';
  * RFC 1123: lowercase, start with alphanumeric, contain only lowercase alphanumeric and hyphens,
  * end with alphanumeric, max 63 characters.
  */
-export function k8sNameValidator(control: AbstractControl): ValidationErrors | null {
+export function k8sNameValidator(
+  control: AbstractControl,
+): ValidationErrors | null {
   const value = control.value;
   if (!value) {
     return null;
@@ -18,7 +20,8 @@ export function k8sNameValidator(control: AbstractControl): ValidationErrors | n
   if (!pattern.test(value)) {
     return {
       k8sNameInvalid: {
-        message: 'Name must be lowercase, start and end with alphanumeric, contain only letters, numbers, and hyphens (max 63 characters)',
+        message:
+          'Name must be lowercase, start and end with alphanumeric, contain only letters, numbers, and hyphens (max 63 characters)',
       },
     };
   }

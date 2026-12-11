@@ -1,21 +1,21 @@
-import { uiReducer, initialState, UiState } from './ui.reducer';
 import {
-  setSearchFilter,
-  setLabelFilter,
   clearFilters,
-  openCreateModal,
-  openEditModal,
-  closeModal,
-  openDeleteConfirmation,
+  clearNotification,
   closeDeleteConfirmation,
-  openYamlPanel,
+  closeModal,
   closeYamlPanel,
-  toggleYamlPanel,
+  openCreateModal,
+  openDeleteConfirmation,
+  openEditModal,
+  openYamlPanel,
+  setLabelFilter,
   setPagination,
+  setSearchFilter,
   setSortColumn,
   showNotification,
-  clearNotification,
+  toggleYamlPanel,
 } from './ui.actions';
+import { UiState, initialState, uiReducer } from './ui.reducer';
 
 describe('UI Reducer', () => {
   describe('initial state', () => {
@@ -96,7 +96,9 @@ describe('UI Reducer', () => {
 
   describe('delete confirmation actions', () => {
     it('should handle openDeleteConfirmation', () => {
-      const action = openDeleteConfirmation({ resourceName: 'resource-to-delete' });
+      const action = openDeleteConfirmation({
+        resourceName: 'resource-to-delete',
+      });
       const state = uiReducer(initialState, action);
 
       expect(state.deleteConfirmationOpen).toBe(true);
@@ -186,7 +188,10 @@ describe('UI Reducer', () => {
 
   describe('notification actions', () => {
     it('should handle showNotification', () => {
-      const action = showNotification({ message: 'Resource created', notificationType: 'success' });
+      const action = showNotification({
+        message: 'Resource created',
+        notificationType: 'success',
+      });
       const state = uiReducer(initialState, action);
 
       expect(state.notification).toEqual({

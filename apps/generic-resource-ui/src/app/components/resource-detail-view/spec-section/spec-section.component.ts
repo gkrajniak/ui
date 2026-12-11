@@ -6,9 +6,14 @@ import {
   signal,
 } from '@angular/core';
 import { IconComponent } from '@fundamental-ngx/core/icon';
-import { DetailFieldType, FieldAnalysis, NestedFieldInfo, Resource } from 'models/index';
-import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
 import { NestedObjectSectionComponent } from 'components/shared/nested-object-section/nested-object-section.component';
+import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
+import {
+  DetailFieldType,
+  FieldAnalysis,
+  NestedFieldInfo,
+  Resource,
+} from 'models/index';
 import { humanizeFieldName } from 'utils/humanize';
 
 interface ScalarField {
@@ -28,11 +33,7 @@ interface NestedObjectEntry {
 
 @Component({
   selector: 'app-spec-section',
-  imports: [
-    IconComponent,
-    ValueCellComponent,
-    NestedObjectSectionComponent,
-  ],
+  imports: [IconComponent, ValueCellComponent, NestedObjectSectionComponent],
   template: `
     @if (hasSpec()) {
       <div class="spec-section">
@@ -46,7 +47,11 @@ interface NestedObjectEntry {
               class="show-hidden-link"
               (click)="toggleShowEmptyFields()"
             >
-              {{ showEmptyFields() ? 'Hide empty fields' : 'Show ' + hiddenEmptyFieldsCount() + ' hidden empty fields' }}
+              {{
+                showEmptyFields()
+                  ? 'Hide empty fields'
+                  : 'Show ' + hiddenEmptyFieldsCount() + ' hidden empty fields'
+              }}
             </button>
           }
         </div>
@@ -202,7 +207,10 @@ export class SpecSectionComponent {
 
     return Object.entries(spec)
       .filter(([key]) => !this.HIDDEN_FIELDS.includes(key))
-      .filter(([key]) => scalarFieldNames.includes(key) || this.isScalarValue(spec[key]))
+      .filter(
+        ([key]) =>
+          scalarFieldNames.includes(key) || this.isScalarValue(spec[key]),
+      )
       .map(([key, value]) => {
         const schemaField = scalarSchemaFields.find((f) => f.name === key);
         return {
@@ -233,13 +241,15 @@ export class SpecSectionComponent {
       }));
   });
 
-  protected readonly visibleNestedObjectFields = computed((): NestedObjectEntry[] => {
-    const allFields = this.nestedObjectFields();
-    if (this.showEmptyFields()) {
-      return allFields;
-    }
-    return allFields.filter((entry) => !entry.isEmpty);
-  });
+  protected readonly visibleNestedObjectFields = computed(
+    (): NestedObjectEntry[] => {
+      const allFields = this.nestedObjectFields();
+      if (this.showEmptyFields()) {
+        return allFields;
+      }
+      return allFields.filter((entry) => !entry.isEmpty);
+    },
+  );
 
   protected readonly hiddenEmptyFieldsCount = computed(() => {
     const analysis = this.fieldAnalysis();
@@ -253,7 +263,10 @@ export class SpecSectionComponent {
     return this.countEmptyNestedFields(spec, analysis.nestedSpecFields);
   });
 
-  private countEmptyNestedFields(data: Record<string, unknown>, nestedFields: NestedFieldInfo[]): number {
+  private countEmptyNestedFields(
+    data: Record<string, unknown>,
+    nestedFields: NestedFieldInfo[],
+  ): number {
     let count = 0;
 
     for (const nested of nestedFields) {
@@ -265,10 +278,17 @@ export class SpecSectionComponent {
 
       if (this.isEmptyObject(fieldData)) {
         count++;
-      } else if (typeof fieldData === 'object' && fieldData !== null && !Array.isArray(fieldData)) {
+      } else if (
+        typeof fieldData === 'object' &&
+        fieldData !== null &&
+        !Array.isArray(fieldData)
+      ) {
         // Recursively count empty children
         if (nested.nestedChildren.length > 0) {
-          count += this.countEmptyNestedFields(fieldData as Record<string, unknown>, nested.nestedChildren);
+          count += this.countEmptyNestedFields(
+            fieldData as Record<string, unknown>,
+            nested.nestedChildren,
+          );
         }
       }
     }
@@ -286,7 +306,7 @@ export class SpecSectionComponent {
     }
     if (typeof value === 'object' && !Array.isArray(value)) {
       const keys = Object.keys(value as object).filter(
-        (k) => !this.HIDDEN_FIELDS.includes(k)
+        (k) => !this.HIDDEN_FIELDS.includes(k),
       );
       if (keys.length === 0) {
         return true;

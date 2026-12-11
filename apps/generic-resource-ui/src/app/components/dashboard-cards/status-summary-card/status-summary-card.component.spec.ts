@@ -1,10 +1,15 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { StatusSummaryCardComponent } from './status-summary-card.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { CardData, DashboardCardSpec, ResourceNodeContext, Resource } from 'models/index';
 
 describe('StatusSummaryCardComponent', () => {
   let component: StatusSummaryCardComponent;
@@ -13,13 +18,26 @@ describe('StatusSummaryCardComponent', () => {
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
   const resources: Resource[] = [
-    { metadata: { name: 'r1' }, status: { conditions: [{ type: 'Ready', status: 'True' }] } },
-    { metadata: { name: 'r2' }, status: { conditions: [{ type: 'Ready', status: 'True' }] } },
+    {
+      metadata: { name: 'r1' },
+      status: { conditions: [{ type: 'Ready', status: 'True' }] },
+    },
+    {
+      metadata: { name: 'r2' },
+      status: { conditions: [{ type: 'Ready', status: 'True' }] },
+    },
     { metadata: { name: 'r3' }, status: { phase: 'Failed' } },
     { metadata: { name: 'r4' }, status: { phase: 'Creating' } },
     { metadata: { name: 'r5' } },
@@ -52,7 +70,13 @@ describe('StatusSummaryCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-summary',
       title: 'Status',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -67,7 +91,13 @@ describe('StatusSummaryCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-summary',
       title: 'Status',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
 
@@ -80,7 +110,13 @@ describe('StatusSummaryCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-summary',
       title: 'Status',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources, loading: false, error: null });
     expect(component['totalCount']()).toBe(5);
@@ -90,7 +126,13 @@ describe('StatusSummaryCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'status-summary',
       title: 'Status',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources: [], loading: false, error: null });
     expect(component['statusBreakdown']()).toEqual([]);
@@ -99,12 +141,21 @@ describe('StatusSummaryCardComponent', () => {
 
   it('should filter out zero-count buckets', () => {
     const allReady: Resource[] = [
-      { metadata: { name: 'r1' }, status: { conditions: [{ type: 'Ready', status: 'True' }] } },
+      {
+        metadata: { name: 'r1' },
+        status: { conditions: [{ type: 'Ready', status: 'True' }] },
+      },
     ];
     const spec: DashboardCardSpec = {
       type: 'status-summary',
       title: 'Status',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources: allReady, loading: false, error: null });
 

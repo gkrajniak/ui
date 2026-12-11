@@ -8,8 +8,11 @@ import {
 import { Store } from '@ngrx/store';
 import deepmerge from 'deepmerge';
 import { NodeContext, ResourceNodeContext } from 'models/index';
-import { Observable, map, timer, take } from 'rxjs';
-import { contextInitialized, contextUpdated } from 'state/context/context.actions';
+import { Observable, map, take, timer } from 'rxjs';
+import {
+  contextInitialized,
+  contextUpdated,
+} from 'state/context/context.actions';
 
 @Injectable({
   providedIn: 'root',
@@ -24,7 +27,11 @@ export class ContextService {
     console.log('[ContextService] Initializing...');
 
     this.luigiContextService.contextObservable().subscribe((contextMessage) => {
-      console.log('[ContextService] Received Luigi context message:', contextMessage.contextType, contextMessage.context);
+      console.log(
+        '[ContextService] Received Luigi context message:',
+        contextMessage.contextType,
+        contextMessage.context,
+      );
 
       if (
         contextMessage.contextType === ILuigiContextTypes.INIT ||
@@ -32,7 +39,7 @@ export class ContextService {
       ) {
         this.initialized = true;
         const context = this.mergeWithEnvironmentOverwrite(
-          contextMessage.context as NodeContext
+          contextMessage.context as NodeContext,
         );
         console.log('[ContextService] Merged context:', context);
 
@@ -44,9 +51,7 @@ export class ContextService {
           this.store.dispatch(contextInitialized({ context: resourceContext }));
         } else {
           console.log('[ContextService] Dispatching contextUpdated');
-          this.store.dispatch(
-            contextUpdated({ context: resourceContext })
-          );
+          this.store.dispatch(contextUpdated({ context: resourceContext }));
         }
       }
     });
@@ -54,9 +59,14 @@ export class ContextService {
     timer(500)
       .pipe(take(1))
       .subscribe(() => {
-        console.log('[ContextService] Timer fired, initialized:', this.initialized);
+        console.log(
+          '[ContextService] Timer fired, initialized:',
+          this.initialized,
+        );
         if (!this.initialized) {
-          console.log('[ContextService] No Luigi context received, falling back to config');
+          console.log(
+            '[ContextService] No Luigi context received, falling back to config',
+          );
           this.initializeFromConfig();
         }
       });
@@ -67,16 +77,23 @@ export class ContextService {
     this.configService.loadConfig().subscribe({
       next: (config) => {
         console.log('[ContextService] Config loaded:', config);
-        const resourceContext = this.configService.toResourceNodeContext(config);
+        const resourceContext =
+          this.configService.toResourceNodeContext(config);
 
         // Check for namespace in URL query params
         const urlNamespace = this.getNamespaceFromUrl();
         if (urlNamespace) {
           resourceContext.namespaceId = urlNamespace;
-          console.log('[ContextService] Using namespace from URL:', urlNamespace);
+          console.log(
+            '[ContextService] Using namespace from URL:',
+            urlNamespace,
+          );
         }
 
-        console.log('[ContextService] Config resource context:', resourceContext);
+        console.log(
+          '[ContextService] Config resource context:',
+          resourceContext,
+        );
         this.store.dispatch(contextInitialized({ context: resourceContext }));
         this.initialized = true;
       },
@@ -87,23 +104,29 @@ export class ContextService {
   }
 
   getContextAsync(): Promise<NodeContext> {
-    return this.luigiContextService.getContextAsync().then((context) =>
-      this.mergeWithEnvironmentOverwrite(context as NodeContext)
-    );
+    return this.luigiContextService
+      .getContextAsync()
+      .then((context) =>
+        this.mergeWithEnvironmentOverwrite(context as NodeContext),
+      );
   }
 
   getContext(): NodeContext {
     return this.mergeWithEnvironmentOverwrite(
-      this.luigiContextService.getContext() as NodeContext
+      this.luigiContextService.getContext() as NodeContext,
     );
   }
 
   contextObservable(): Observable<NodeContext> {
-    return this.luigiContextService.contextObservable().pipe(
-      map((contextMessage) =>
-        this.mergeWithEnvironmentOverwrite(contextMessage.context as NodeContext)
-      )
-    );
+    return this.luigiContextService
+      .contextObservable()
+      .pipe(
+        map((contextMessage) =>
+          this.mergeWithEnvironmentOverwrite(
+            contextMessage.context as NodeContext,
+          ),
+        ),
+      );
   }
 
   private mergeWithEnvironmentOverwrite(context: NodeContext): NodeContext {
@@ -122,11 +145,18 @@ export class ContextService {
     // 1. Luigi nodeParams (from withParams navigation)
     // 2. Context namespaceId (from content config)
     // 3. URL query params (fallback)
-    const nodeParams = context['nodeParams'] as Record<string, string> | undefined;
-    const namespaceId = nodeParams?.['namespace'] || context.namespaceId || this.getNamespaceFromUrl();
+    const nodeParams = context['nodeParams'] as
+      Record<string, string> | undefined;
+    const namespaceId =
+      nodeParams?.['namespace'] ||
+      context.namespaceId ||
+      this.getNamespaceFromUrl();
 
     if (nodeParams?.['namespace']) {
-      console.log('[ContextService] Using namespace from nodeParams:', nodeParams['namespace']);
+      console.log(
+        '[ContextService] Using namespace from nodeParams:',
+        nodeParams['namespace'],
+      );
     }
 
     return {
@@ -135,7 +165,8 @@ export class ContextService {
       portalContext,
       namespaceId: namespaceId || undefined,
       accountId: context.accountId,
-      resourceId: context['resourceId'] || context['core_platform-mesh_io_accountId'],
+      resourceId:
+        context['resourceId'] || context['core_platform-mesh_io_accountId'],
       entityType: context.entityType,
       entityName: context.entityName,
     };
@@ -146,7 +177,9 @@ export class ContextService {
     const hash = window.location.hash;
     const hashQueryIndex = hash.indexOf('?');
     if (hashQueryIndex !== -1) {
-      const hashParams = new URLSearchParams(hash.substring(hashQueryIndex + 1));
+      const hashParams = new URLSearchParams(
+        hash.substring(hashQueryIndex + 1),
+      );
       const ns = hashParams.get('namespace');
       if (ns) {
         return ns;
@@ -171,7 +204,7 @@ export class ContextService {
     //   /api/kubernetes-graphql-gateway/{kcpPath}/graphql
     //   /gateway/api/clusters/{kcpPath}/graphql
     const urlMatch = portalContext.crdGatewayApiUrl.match(
-      /^(https?:\/\/[^/]+\/(?:api\/kubernetes-graphql-gateway|gateway\/api\/clusters)\/)([^/]+)(\/graphql)$/
+      /^(https?:\/\/[^/]+\/(?:api\/kubernetes-graphql-gateway|gateway\/api\/clusters)\/)([^/]+)(\/graphql)$/,
     );
 
     if (!urlMatch) {
@@ -182,7 +215,12 @@ export class ContextService {
     const correctedUrl = `${baseUrl}${kcpPath}${suffix}`;
 
     if (correctedUrl !== portalContext.crdGatewayApiUrl) {
-      console.log('[ContextService] Fixed stale gateway URL:', portalContext.crdGatewayApiUrl, '->', correctedUrl);
+      console.log(
+        '[ContextService] Fixed stale gateway URL:',
+        portalContext.crdGatewayApiUrl,
+        '->',
+        correctedUrl,
+      );
     }
 
     return {

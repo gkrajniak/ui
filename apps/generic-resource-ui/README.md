@@ -4,14 +4,14 @@ The Generic Resource UI is a **zero-configuration, schema-driven** Angular micro
 
 ## Documentation Index
 
-| Document | Description |
-|----------|-------------|
-| [Features](docs/features.md) | Complete feature reference |
-| [Configuration](docs/configuration.md) | Luigi context and UI configuration |
-| [Integration](docs/integration.md) | Portal and GraphQL integration |
-| [Architecture](docs/architecture.md) | Component and state management architecture |
-| [Customization](docs/customization.md) | UI customization options |
-| [Development](docs/development.md) | Development setup and commands |
+| Document                               | Description                                 |
+| -------------------------------------- | ------------------------------------------- |
+| [Features](docs/features.md)           | Complete feature reference                  |
+| [Configuration](docs/configuration.md) | Luigi context and UI configuration          |
+| [Integration](docs/integration.md)     | Portal and GraphQL integration              |
+| [Architecture](docs/architecture.md)   | Component and state management architecture |
+| [Customization](docs/customization.md) | UI customization options                    |
+| [Development](docs/development.md)     | Development setup and commands              |
 
 ## Quick Start
 
@@ -42,11 +42,11 @@ The UI only requires a `resourceDefinition` in the Luigi context:
 
 ## Technology Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | Angular 19 (standalone components) |
-| State Management | NgRx 19 |
-| GraphQL | Apollo Angular + graphql-sse |
-| UI Components | Fundamental NGX (SAP Fiori) |
-| Micro Frontend | Luigi Project |
-| Editor | Monaco (YAML syntax) |
+| Layer            | Technology                         |
+| ---------------- | ---------------------------------- |
+| Framework        | Angular 19 (standalone components) |
+| State Management | NgRx 19                            |
+| GraphQL          | Apollo Angular + graphql-sse       |
+| UI Components    | Fundamental NGX (SAP Fiori)        |
+| Micro Frontend   | Luigi Project                      |
+| Editor           | Monaco (YAML syntax)               |

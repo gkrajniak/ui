@@ -8,7 +8,11 @@ describe('ListColumnGeneratorService', () => {
     service = new ListColumnGeneratorService();
   });
 
-  function createField(name: string, typeName = 'String', isScalar = true): SchemaField {
+  function createField(
+    name: string,
+    typeName = 'String',
+    isScalar = true,
+  ): SchemaField {
     return {
       name,
       typeName,
@@ -20,7 +24,9 @@ describe('ListColumnGeneratorService', () => {
     };
   }
 
-  function createFieldAnalysis(overrides: Partial<FieldAnalysis> = {}): FieldAnalysis {
+  function createFieldAnalysis(
+    overrides: Partial<FieldAnalysis> = {},
+  ): FieldAnalysis {
     return {
       coreFields: [],
       scalarSpecFields: [],
@@ -52,7 +58,11 @@ describe('ListColumnGeneratorService', () => {
 
     it('should include creationTimestamp when includeMetadata is true', () => {
       const analysis = createFieldAnalysis();
-      const config: ListColumnConfig = { includeMetadata: true, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: true,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const tsColumn = columns.find((c) => c.key === 'creationTimestamp');
@@ -63,7 +73,11 @@ describe('ListColumnGeneratorService', () => {
 
     it('should not include creationTimestamp when includeMetadata is false', () => {
       const analysis = createFieldAnalysis();
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const tsColumn = columns.find((c) => c.key === 'creationTimestamp');
@@ -72,12 +86,13 @@ describe('ListColumnGeneratorService', () => {
 
     it('should generate columns for scalar spec fields', () => {
       const analysis = createFieldAnalysis({
-        scalarSpecFields: [
-          createField('displayName'),
-          createField('version'),
-        ],
+        scalarSpecFields: [createField('displayName'), createField('version')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       expect(columns.find((c) => c.key === 'displayName')).toBeDefined();
@@ -94,7 +109,11 @@ describe('ListColumnGeneratorService', () => {
           createField('field5'),
         ],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 3 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 3,
+      };
       const columns = service.generateColumns(analysis, config);
 
       // name + 2 spec fields = 3 total
@@ -105,7 +124,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         statusFields: [createField('phase')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.key === 'phase');
@@ -117,7 +140,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         statusFields: [createField('phase')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -129,12 +156,18 @@ describe('ListColumnGeneratorService', () => {
         scalarSpecFields: [createField('displayName')],
         statusFields: [createField('phase')],
       });
-      const config: ListColumnConfig = { includeMetadata: true, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: true,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       // Verify sorted by priority
       for (let i = 1; i < columns.length; i++) {
-        expect(columns[i].priority).toBeGreaterThanOrEqual(columns[i - 1].priority);
+        expect(columns[i].priority).toBeGreaterThanOrEqual(
+          columns[i - 1].priority,
+        );
       }
     });
   });
@@ -144,7 +177,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('lastUpdatedTime')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const dateColumn = columns.find((c) => c.key === 'lastUpdatedTime');
@@ -155,7 +192,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('enabled', 'Boolean')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const boolColumn = columns.find((c) => c.key === 'enabled');
@@ -166,7 +207,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('replicas', 'Int')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const numColumn = columns.find((c) => c.key === 'replicas');
@@ -177,7 +222,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('ratio', 'Float')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const numColumn = columns.find((c) => c.key === 'ratio');
@@ -188,7 +237,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('phase'), createField('state')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       expect(columns.find((c) => c.key === 'phase')?.type).toBe('status');
@@ -199,7 +252,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('description')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const textColumn = columns.find((c) => c.key === 'description');
@@ -216,7 +273,11 @@ describe('ListColumnGeneratorService', () => {
           createField('aaa'),
         ],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const specColumns = columns.filter((c) => c.path?.startsWith('spec.'));
@@ -231,7 +292,11 @@ describe('ListColumnGeneratorService', () => {
           createField('aaa'),
         ],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const specColumns = columns.filter((c) => c.path?.startsWith('spec.'));
@@ -248,7 +313,11 @@ describe('ListColumnGeneratorService', () => {
           createField('observedGeneration'),
         ],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -257,12 +326,13 @@ describe('ListColumnGeneratorService', () => {
 
     it('should prefer state field if no phase', () => {
       const analysis = createFieldAnalysis({
-        statusFields: [
-          createField('message'),
-          createField('state'),
-        ],
+        statusFields: [createField('message'), createField('state')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -271,12 +341,13 @@ describe('ListColumnGeneratorService', () => {
 
     it('should prefer ready field', () => {
       const analysis = createFieldAnalysis({
-        statusFields: [
-          createField('message'),
-          createField('ready'),
-        ],
+        statusFields: [createField('message'), createField('ready')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -290,7 +361,11 @@ describe('ListColumnGeneratorService', () => {
           createField('message'),
         ],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -301,7 +376,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         statusFields: [],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: true, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: true,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const statusColumn = columns.find((c) => c.path?.startsWith('status.'));
@@ -314,7 +393,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('displayName')],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const column = columns.find((c) => c.key === 'displayName');
@@ -327,10 +410,16 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('name', 'String', true)],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
-      const column = columns.find((c) => c.key === 'name' && c.path?.startsWith('spec.'));
+      const column = columns.find(
+        (c) => c.key === 'name' && c.path?.startsWith('spec.'),
+      );
       expect(column?.sortable).toBe(true);
     });
 
@@ -338,7 +427,11 @@ describe('ListColumnGeneratorService', () => {
       const analysis = createFieldAnalysis({
         scalarSpecFields: [createField('labels', 'Object', false)],
       });
-      const config: ListColumnConfig = { includeMetadata: false, includeStatus: false, maxColumns: 10 };
+      const config: ListColumnConfig = {
+        includeMetadata: false,
+        includeStatus: false,
+        maxColumns: 10,
+      };
       const columns = service.generateColumns(analysis, config);
 
       const column = columns.find((c) => c.key === 'labels');

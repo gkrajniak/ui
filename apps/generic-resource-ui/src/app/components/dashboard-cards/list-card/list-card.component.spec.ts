@@ -1,10 +1,15 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
 import { ListCardComponent } from './list-card.component';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
+import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
-import { CardData, DashboardCardSpec, ResourceNodeContext, Resource } from 'models/index';
 
 describe('ListCardComponent', () => {
   let component: ListCardComponent;
@@ -13,7 +18,14 @@ describe('ListCardComponent', () => {
 
   const testContext: ResourceNodeContext = {
     token: 'test',
-    resourceDefinition: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', singular: 'test', scope: 'Cluster' },
+    resourceDefinition: {
+      group: 'test',
+      version: 'v1',
+      kind: 'Test',
+      plural: 'tests',
+      singular: 'test',
+      scope: 'Cluster',
+    },
     portalContext: { crdGatewayApiUrl: 'http://localhost/graphql' },
   };
 
@@ -52,9 +64,19 @@ describe('ListCardComponent', () => {
       type: 'list',
       title: 'Resources',
       config: { maxItems: 3 },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
-    createComponent(spec, { resources: makeResources(7), loading: false, error: null });
+    createComponent(spec, {
+      resources: makeResources(7),
+      loading: false,
+      error: null,
+    });
 
     expect(component['visibleItems']().length).toBe(3);
     expect(component['overflowCount']()).toBe(4);
@@ -64,9 +86,19 @@ describe('ListCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'list',
       title: 'Resources',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
-    createComponent(spec, { resources: makeResources(10), loading: false, error: null });
+    createComponent(spec, {
+      resources: makeResources(10),
+      loading: false,
+      error: null,
+    });
 
     expect(component['visibleItems']().length).toBe(5);
     expect(component['overflowCount']()).toBe(5);
@@ -76,9 +108,19 @@ describe('ListCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'list',
       title: 'Resources',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
-    createComponent(spec, { resources: makeResources(3), loading: false, error: null });
+    createComponent(spec, {
+      resources: makeResources(3),
+      loading: false,
+      error: null,
+    });
 
     expect(component['visibleItems']().length).toBe(3);
     expect(component['overflowCount']()).toBe(0);
@@ -89,7 +131,13 @@ describe('ListCardComponent', () => {
       type: 'list',
       title: 'Resources',
       config: { nameField: 'spec.displayName' },
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     const resources: Resource[] = [
       { metadata: { name: 'r1' }, spec: { displayName: 'My Resource' } },
@@ -103,7 +151,13 @@ describe('ListCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'list',
       title: 'Resources',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
     createComponent(spec, { resources: [], loading: true, error: null });
     expect(component['cardData']().loading).toBe(true);
@@ -113,9 +167,19 @@ describe('ListCardComponent', () => {
     const spec: DashboardCardSpec = {
       type: 'list',
       title: 'Resources',
-      resource: { group: 'test', version: 'v1', kind: 'Test', plural: 'tests', scope: 'Cluster' },
+      resource: {
+        group: 'test',
+        version: 'v1',
+        kind: 'Test',
+        plural: 'tests',
+        scope: 'Cluster',
+      },
     };
-    createComponent(spec, { resources: [], loading: false, error: 'Fetch failed' });
+    createComponent(spec, {
+      resources: [],
+      loading: false,
+      error: 'Fetch failed',
+    });
     expect(component['cardData']().error).toBe('Fetch failed');
   });
 });

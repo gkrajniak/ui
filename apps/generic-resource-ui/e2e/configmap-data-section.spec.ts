@@ -1,6 +1,6 @@
-import { test, expect, Page, Route } from 'playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Page, Route, expect, test } from 'playwright/test';
 
 /**
  * ConfigMap Data Section Test Suite
@@ -21,7 +21,11 @@ interface Fixture {
 }
 
 function loadFixture(resourceName: string): Fixture | null {
-  const fixturePath = path.join(process.cwd(), FIXTURES_DIR, `${resourceName}.fixture.json`);
+  const fixturePath = path.join(
+    process.cwd(),
+    FIXTURES_DIR,
+    `${resourceName}.fixture.json`,
+  );
   if (!fs.existsSync(fixturePath)) {
     return null;
   }
@@ -37,13 +41,13 @@ function activateConfigMapConfig() {
       kind: 'ConfigMap',
       plural: 'ConfigMaps',
       singular: 'configmap',
-      scope: 'Namespaced'
+      scope: 'Namespaced',
     },
     portalContext: {
-      crdGatewayApiUrl: 'https://localhost:4200/graphql'
+      crdGatewayApiUrl: 'https://localhost:4200/graphql',
     },
     token: 'offline-mock-token',
-    namespaceId: 'default'
+    namespaceId: 'default',
   };
   fs.writeFileSync(targetPath, JSON.stringify(config, null, 2));
 }
@@ -158,9 +162,12 @@ async function setupGraphQLMock(page: Page, fixture: Fixture) {
 async function waitForAppReady(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   await page
-    .waitForSelector('fd-table tbody tr, app-resource-detail-view, .empty-state, .data-section', {
-      timeout: 15000,
-    })
+    .waitForSelector(
+      'fd-table tbody tr, app-resource-detail-view, .empty-state, .data-section',
+      {
+        timeout: 15000,
+      },
+    )
     .catch(() => {});
   await page.waitForTimeout(1500);
 }
@@ -209,7 +216,9 @@ test.describe('ConfigMap Data Section', () => {
     await page.waitForTimeout(3000);
 
     // Verify header shows resource name
-    await expect(page.getByRole('heading', { name: 'app-config' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'app-config' }),
+    ).toBeVisible();
 
     // Take screenshot to see current state
     await page.screenshot({
@@ -220,9 +229,9 @@ test.describe('ConfigMap Data Section', () => {
     // Check for Data section
     const dataSection = page.locator('.data-section');
     const hasDataSection = await dataSection.isVisible().catch(() => false);
-    
+
     console.log('Data section visible:', hasDataSection);
-    
+
     if (hasDataSection) {
       await expect(dataSection).toBeVisible();
       await expect(page.getByText('Data').first()).toBeVisible();
@@ -243,9 +252,18 @@ test.describe('ConfigMap Data Section', () => {
     const settingsJson = page.getByText('settings.json');
     const appProps = page.getByText('app.properties');
 
-    const hasConfigYaml = await configYaml.first().isVisible().catch(() => false);
-    const hasSettingsJson = await settingsJson.first().isVisible().catch(() => false);
-    const hasAppProps = await appProps.first().isVisible().catch(() => false);
+    const hasConfigYaml = await configYaml
+      .first()
+      .isVisible()
+      .catch(() => false);
+    const hasSettingsJson = await settingsJson
+      .first()
+      .isVisible()
+      .catch(() => false);
+    const hasAppProps = await appProps
+      .first()
+      .isVisible()
+      .catch(() => false);
 
     console.log('config.yaml visible:', hasConfigYaml);
     console.log('settings.json visible:', hasSettingsJson);
@@ -267,7 +285,9 @@ test.describe('ConfigMap Data Section', () => {
     await page.waitForTimeout(3000);
 
     // Try to click on a data entry to expand it
-    const configYamlEntry = page.locator('.entry-header:has-text("config.yaml")').first();
+    const configYamlEntry = page
+      .locator('.entry-header:has-text("config.yaml")')
+      .first();
     const isEntryVisible = await configYamlEntry.isVisible().catch(() => false);
 
     if (isEntryVisible) {
@@ -275,7 +295,9 @@ test.describe('ConfigMap Data Section', () => {
       await page.waitForTimeout(500);
 
       // Check for expanded content
-      await expect(page.locator('.entry-content .code-block').first()).toBeVisible();
+      await expect(
+        page.locator('.entry-content .code-block').first(),
+      ).toBeVisible();
     }
 
     await page.screenshot({
@@ -297,7 +319,13 @@ test.describe('ConfigMap Data Section', () => {
     fs.writeFileSync(`${SCREENSHOT_DIR}/page-debug.html`, html);
 
     // Log what we can find
-    const sectionsContainer = await page.locator('.sections-container').innerHTML().catch(() => 'not found');
-    console.log('Sections container HTML:', sectionsContainer.substring(0, 500));
+    const sectionsContainer = await page
+      .locator('.sections-container')
+      .innerHTML()
+      .catch(() => 'not found');
+    console.log(
+      'Sections container HTML:',
+      sectionsContainer.substring(0, 500),
+    );
   });
 });

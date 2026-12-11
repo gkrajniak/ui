@@ -16,6 +16,7 @@ The list view automatically generates columns from GraphQL schema introspection:
 ### Column Priority
 
 Spec fields are prioritized in this order:
+
 1. `displayName`
 2. `type`
 3. `status`
@@ -50,6 +51,7 @@ Spec fields are prioritized in this order:
 The detail view organizes data into logical sections:
 
 #### Metadata Section
+
 - Name, UID, Resource Version
 - Creation and Deletion Timestamps
 - Labels (as badges)
@@ -59,11 +61,13 @@ The detail view organizes data into logical sections:
 - Finalizers
 
 #### Spec Section
+
 - Scalar fields displayed as key-value pairs
 - Complex/nested fields as collapsible sections
 - Empty fields hidden by default with "Show X hidden empty fields" toggle
 
 #### Status Section
+
 - Scalar status fields
 - Special table for Kubernetes Conditions:
   - Type, Status, Reason, Message, Age
@@ -80,12 +84,14 @@ The detail view organizes data into logical sections:
 ### Ready Status Badge
 
 Intelligent automatic detection from multiple patterns:
+
 - **Conditions**: `status.conditions[].type === 'Ready'` or `'Available'`
 - **Phase**: `status.phase` matches ready phases (Ready, Running, Active, etc.)
 - **Ready Field**: Direct `status.ready` boolean
 - **State**: `status.state` matches ready states
 
 Status types:
+
 - `ready` (green)
 - `not-ready` (red)
 - `in-progress` (yellow)
@@ -156,6 +162,7 @@ Status types:
 ### Value Cell
 
 Smart formatting for different data types:
+
 - **Strings**: Truncation with "..." for long values
 - **Numbers**: Tabular numeric formatting
 - **Booleans**: Check/X icons with color coding
@@ -179,6 +186,7 @@ Smart formatting for different data types:
 ### Conditions Table
 
 Special formatting for Kubernetes conditions:
+
 - Type column with status icon
 - Color-coded status (True=green, False=red, Unknown=gray)
 - Reason and Message columns
@@ -187,15 +195,19 @@ Special formatting for Kubernetes conditions:
 ## Status Color Coding
 
 ### Positive (Green)
+
 `ready`, `active`, `running`, `succeeded`, `healthy`, `available`, `bound`, `complete`, `completed`, `true`
 
 ### Negative (Red)
+
 `failed`, `error`, `terminated`, `unhealthy`, `unavailable`, `false`, `crashloopbackoff`, `imagepullbackoff`, `errimagepull`
 
 ### Warning (Yellow)
+
 `pending`, `waiting`, `terminating`, `unknown`, `warning`, `degraded`
 
 ### Informative (Blue)
+
 `creating`, `updating`, `provisioning`, `scaling`, `initializing`
 
 ## Navigation
