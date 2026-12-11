@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.angular.json",
+  "compileOnSave": false,
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc",
+    "isolatedModules": true,
+    "paths": {
+      "models/*": ["./src/app/models/*"],
+      "services/*": ["./src/app/services/*"],
+      "state/*": ["./src/app/state/*"],
+      "components/*": ["./src/app/components/*"],
+      "utils/*": ["./src/app/utils/*"],
+      "validators/*": ["./src/app/validators/*"]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictStandalone": true
+  }
+}

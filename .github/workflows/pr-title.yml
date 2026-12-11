@@ -23,7 +23,7 @@ jobs:
         portal
         iam-ui
         marketplace-ui
-        contrib-generic-resource-ui
+        generic-resource-ui
         portal-ui-lib
         portal-server-lib
         deps
