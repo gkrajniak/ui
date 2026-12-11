@@ -2543,6 +2543,7 @@ describe('ResourceTableCard', () => {
       });
 
       it('falls back to the gateway list when the review cannot be answered', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         mockAccessReviewService.listAccounts.mockReturnValue(
           throwError(() => new Error('404')),
         );
@@ -2556,8 +2557,8 @@ describe('ResourceTableCard', () => {
         expect(newComponent.resourceVersion()).toBe('1234567890');
       });
 
-      it('reports the error of the review when the user may not list either', () => {
-        mockErrorHandlerService.errorCode.mockReturnValue(503);
+      it('shows nothing, without an error, when the review cannot be answered and the user may not list either', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         mockAccessReviewService.listAccounts.mockReturnValue(
           throwError(() => new Error('review failed')),
         );
@@ -2576,9 +2577,25 @@ describe('ResourceTableCard', () => {
         newFixture.detectChanges();
 
         expect(mockResourceService.list).not.toHaveBeenCalled();
-        expect(readFailureChange).toHaveBeenCalledWith(
-          expect.objectContaining({ code: 503 }),
+        expect(newFixture.componentInstance.resources()).toEqual([]);
+        expect(newFixture.componentInstance['listError']()).toBeNull();
+        expect(readFailureChange).toHaveBeenLastCalledWith(null);
+      });
+
+      it('keeps the whole list from the review when the page size changes', () => {
+        const second = { id: 'team-b', metadata: { name: 'team-b' } };
+        mockAccessReviewService.listAccounts.mockReturnValue(
+          of({ ...reviewed, items: [...reviewed.items, second] }),
         );
+
+        const newComponent = create(makeReviewContext());
+        newComponent.onLimitChange(1);
+
+        expect(newComponent.resources().map((r) => r.metadata.name)).toEqual([
+          'team-a',
+          'team-b',
+        ]);
+        expect(newComponent.hasMore()).toBe(false);
       });
 
       it('shows what the review changes to while it is watched', () => {
@@ -2605,14 +2622,64 @@ describe('ResourceTableCard', () => {
           'team-b',
         ]);
 
-        // A watch that fails leaves the list as it was.
+        // A watch that fails leaves the list as it was and reports the error.
         watched.error(new Error('gone'));
         expect(newComponent.resources().map((r) => r.metadata.name)).toEqual([
           'team-b',
         ]);
+        expect(newComponent['watchError']()).toEqual(
+          expect.objectContaining({ message: 'gone' }),
+        );
+      });
+
+      it('does not set the list again when the watch starts with what the list shows', () => {
+        const watched = new Subject<Resource[]>();
+        mockAccessReviewService.listAccounts.mockReturnValue(of(reviewed));
+        mockAccessReviewService.watchAccounts.mockReturnValue(watched);
+
+        const newComponent = create(makeReviewContext());
+        const shown = newComponent.resources();
+        watched.next(structuredClone(reviewed.items));
+
+        expect(newComponent.resources()).toBe(shown);
+      });
+
+      it('lists and watches the review again when a failed watch is retried', () => {
+        mockErrorHandlerService.errorCode.mockReturnValue(503);
+        const watched = new Subject<Resource[]>();
+        mockAccessReviewService.listAccounts.mockReturnValue(of(reviewed));
+        mockAccessReviewService.watchAccounts.mockReturnValue(watched);
+        const readFailureChange = vi.fn();
+        const newFixture = TestBed.createComponent(ResourceTableCard);
+        newFixture.componentRef.setInput('context', makeReviewContext()());
+        newFixture.componentRef.setInput('LuigiClient', makeLuigiClient()());
+        newFixture.componentRef.setInput(
+          'readFailureChange',
+          readFailureChange,
+        );
+        newFixture.detectChanges();
+        const newComponent = newFixture.componentInstance;
+
+        watched.error(new Error('gone'));
+        newFixture.detectChanges();
+        expect(readFailureChange).toHaveBeenLastCalledWith(
+          expect.objectContaining({ code: 503 }),
+        );
+
+        mockAccessReviewService.listAccounts.mockClear();
+        mockAccessReviewService.watchAccounts.mockClear();
+        mockAccessReviewService.watchAccounts.mockReturnValue(NEVER);
+        readFailureChange.mock.lastCall?.[0].retry();
+        newFixture.detectChanges();
+
+        expect(mockAccessReviewService.listAccounts).toHaveBeenCalledTimes(1);
+        expect(mockAccessReviewService.watchAccounts).toHaveBeenCalledTimes(1);
+        expect(newComponent['watchError']()).toBeNull();
+        expect(readFailureChange).toHaveBeenLastCalledWith(null);
       });
 
       it('does not watch the review when the list fell back to the gateway', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         mockAccessReviewService.listAccounts.mockReturnValue(
           throwError(() => new Error('404')),
         );

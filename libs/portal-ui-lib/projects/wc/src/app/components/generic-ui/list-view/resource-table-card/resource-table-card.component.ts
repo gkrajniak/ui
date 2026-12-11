@@ -62,13 +62,17 @@ import {
   permissionKey,
   resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
-import { Observable, Subscription, throwError } from 'rxjs';
+import { Observable, Subscription, of } from 'rxjs';
 import { catchError, finalize, tap } from 'rxjs/operators';
 
 export interface ResourceTableReadFailure {
   code: number;
   retry: () => void;
 }
+
+/** Whether two lists of resources are the same resources in the same state. */
+const sameResources = (a: Resource[], b: Resource[]) =>
+  a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
 
 @Component({
   selector: 'pm-resource-table-card',
@@ -274,11 +278,14 @@ export class ResourceTableCard {
       const sub = this.accessReviewService.watchAccounts(context).subscribe({
         next: (items) => {
           if (context !== untracked(this.context)) return;
+          // The subscription starts with the review as it is, which the list
+          // already shows.
+          if (sameResources(items, untracked(this.resources))) return;
           this.resources.set(items);
         },
-        // The list stays what it was when it was read.
         error: (error) => {
-          console.warn('The access review is no longer watched', error);
+          if (context !== untracked(this.context)) return;
+          this.watchError.set(this.mapError(error));
         },
       });
       onCleanup(() => {
@@ -493,6 +500,8 @@ export class ResourceTableCard {
 
   private resetPagination() {
     this.currentContinueToken = undefined;
+    // A list from the access review is not paged: it is whole as it is.
+    if (this.accessReviewListed()) return;
     this.resources.update((v) => v.slice(0, this.paginationLimit()));
     this.hasMore.set(this.resources().length < this.totalItemsCount());
   }
@@ -536,15 +545,22 @@ export class ResourceTableCard {
         },
       });
     // Where the review is not served (yet) or fails, the list is what it was
-    // without it.
+    // without it: the resources, or nothing where the user may not list them.
     const source: Observable<ResourceListResult> = fromAccessReview
       ? this.accessReviewService.listAccounts(context).pipe(
           tap(() => {
             this.accessReviewListed.set(context);
           }),
-          catchError((error) =>
-            this.canDo('list') ? listFromGateway() : throwError(() => error),
-          ),
+          catchError((error) => {
+            console.warn('The access review cannot be answered', error);
+            return this.canDo('list')
+              ? listFromGateway()
+              : of<ResourceListResult>({
+                  items: [],
+                  resourceVersion: '',
+                  continue: undefined,
+                });
+          }),
         )
       : listFromGateway();
 
