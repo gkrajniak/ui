@@ -22,7 +22,10 @@
               "browser": ""
             },
             "index": "src/index.html",
-            "polyfills": ["zone.js", "@angular/localize/init"],
+            "polyfills": [
+              "zone.js",
+              "@angular/localize/init"
+            ],
             "tsConfig": "tsconfig.app.json",
             "aot": true,
             "assets": [
@@ -143,10 +146,21 @@
             "buildTarget": "generic-resource-ui:build"
           }
         },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
+        "test": {
+          "builder": "@angular/build:unit-test",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "tsConfig": "tsconfig.spec.json",
+            "buildTarget": "generic-resource-ui:build:development",
+            "setupFiles": [
+              "test-setup.ts"
+            ],
+            "runnerConfig": "vitest.config.ts"
+          },
+          "configurations": {
+            "coverage": {
+              "coverage": true,
+              "watch": false
+            }
           }
         }
       }
@@ -156,8 +170,8 @@
     "cache": {
       "enabled": false
     },
-    "schematicCollections": ["@angular-eslint/schematics"],
-    "analytics": false
+    "analytics": false,
+    "packageManager": "pnpm"
   },
   "schematics": {
     "@schematics/angular:component": {

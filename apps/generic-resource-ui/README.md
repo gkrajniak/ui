@@ -6,12 +6,12 @@ The Generic Resource UI is a **zero-configuration, schema-driven** Angular micro
 
 | Document | Description |
 |----------|-------------|
-| [Features](./features.md) | Complete feature reference |
-| [Configuration](./configuration.md) | Luigi context and UI configuration |
-| [Integration](./integration.md) | Portal and GraphQL integration |
-| [Architecture](./architecture.md) | Component and state management architecture |
-| [Customization](./customization.md) | UI customization options |
-| [Development](./development.md) | Development setup and commands |
+| [Features](docs/features.md) | Complete feature reference |
+| [Configuration](docs/configuration.md) | Luigi context and UI configuration |
+| [Integration](docs/integration.md) | Portal and GraphQL integration |
+| [Architecture](docs/architecture.md) | Component and state management architecture |
+| [Customization](docs/customization.md) | UI customization options |
+| [Development](docs/development.md) | Development setup and commands |
 
 ## Quick Start
 

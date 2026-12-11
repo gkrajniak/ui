@@ -4,8 +4,7 @@ Setup and development instructions for the Generic Resource UI.
 
 ## Prerequisites
 
-- Node.js 20+ (LTS recommended)
-- npm 10+
+- Node.js and pnpm, see the root [package.json](../../../package.json) for the pnpm version
 - Local Kubernetes cluster (Kind) for testing
 - mkcert for local SSL certificates
 
@@ -15,11 +14,11 @@ Setup and development instructions for the Generic Resource UI.
 
 ```bash
 # Clone the repository
-git clone https://github.com/platform-mesh/generic-resource-ui.git
-cd generic-resource-ui
+git clone https://github.com/platform-mesh/ui.git
+cd ui/apps/generic-resource-ui
 
-# Install dependencies
-npm install
+# Install the workspace dependencies
+pnpm install
 ```
 
 ### SSL Certificates
@@ -77,7 +76,7 @@ Edit `src/assets/config.json` with your settings:
 ### Start Dev Server
 
 ```bash
-npm start
+pnpm start
 ```
 
 Opens at `https://localhost:4200`
@@ -86,12 +85,12 @@ Opens at `https://localhost:4200`
 
 | Command | Description |
 |---------|-------------|
-| `npm start` | Start dev server with SSL |
-| `npm run build` | Production build |
-| `npm test` | Run unit tests |
-| `npm run lint` | Run ESLint |
-| `npm run lint:fix` | Fix lint issues |
-| `npm run e2e` | Run Playwright tests |
+| `pnpm start` | Start dev server with SSL |
+| `pnpm run build` | Production build |
+| `pnpm test` | Run unit tests with coverage |
+| `pnpm run lint` | Run ESLint |
+| `pnpm exec eslint . --fix` | Fix lint issues |
+| `pnpm run test:e2e` | Run Playwright tests |
 
 ## Project Structure
 
@@ -191,16 +190,14 @@ export const selectFeatureData = createSelector(
 
 ### Unit Tests
 
-Run unit tests with Jest:
+Run unit tests with Vitest:
 
 ```bash
-npm test
+# Run once with coverage
+pnpm test
 
 # Watch mode
-npm test -- --watch
-
-# Coverage report
-npm test -- --coverage
+pnpm exec ng test
 ```
 
 ### E2E Tests
@@ -209,16 +206,16 @@ Run Playwright tests:
 
 ```bash
 # Run all tests
-npm run e2e
+pnpm run test:e2e
 
 # Run specific test
-npx playwright test e2e/list-view.spec.ts
+pnpm exec playwright test e2e/list-view.spec.ts
 
 # Debug mode
-npx playwright test --debug
+pnpm exec playwright test --debug
 
 # UI mode
-npx playwright test --ui
+pnpm exec playwright test --ui
 ```
 
 ### Test Configuration
@@ -230,7 +227,7 @@ E2E tests use config from `.config/config.kind.json`. Ensure your Kind cluster i
 ### Development Build
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 Output: `dist/`
@@ -238,7 +235,7 @@ Output: `dist/`
 ### Production Build
 
 ```bash
-npm run build -- --configuration=production
+pnpm run build --configuration=production
 ```
 
 ### Docker Build
@@ -334,7 +331,7 @@ refactor: simplify component logic
 
 1. Create feature branch
 2. Make changes with tests
-3. Run `npm run lint` and `npm test`
+3. Run `pnpm run lint` and `pnpm test`
 4. Create PR with description
 5. Address review feedback
 

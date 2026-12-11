@@ -42,3 +42,5 @@ certs/
 
 .claude
 CLAUDE.local.md
+# Playwright
+playwright-report/
