@@ -325,15 +325,8 @@ jobs:
           ref: ${{ needs.version.outputs.tag }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-
       - name: Generate release notes
         timeout-minutes: 4
-        env:
-          GIT_CLIFF_VERSION: 2.14.2
         run: |
           set -euo pipefail
           scripts/release-notes.sh "$TAG" "$PREVIOUS_TAG" "$PACKAGE_PATH" "${RUNNER_TEMP}/RELEASE_NOTES.md"
