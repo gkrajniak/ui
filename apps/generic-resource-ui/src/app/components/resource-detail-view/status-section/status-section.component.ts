@@ -20,7 +20,7 @@ import { humanizeFieldName } from 'utils/humanize';
 interface StatusField {
   key: string;
   label: string;
-  value: any;
+  value: unknown;
   type: DetailFieldType;
   description?: string;
 }
@@ -39,7 +39,7 @@ interface StatusField {
       <div class="status-section">
         <!-- Section header -->
         <div class="section-header">
-          <fd-icon glyph="status-in-process" class="header-icon"></fd-icon>
+          <fd-icon class="header-icon" glyph="status-in-process" />
           <h3 class="section-title">Status</h3>
         </div>
 
@@ -51,17 +51,14 @@ interface StatusField {
                   {{ field.label }}
                   @if (field.description) {
                     <fd-icon
-                      glyph="hint"
                       class="info-icon"
+                      glyph="hint"
                       [title]="field.description"
-                    ></fd-icon>
+                    />
                   }
                 </div>
                 <div class="status-value">
-                  <app-value-cell
-                    [value]="field.value"
-                    [type]="field.type"
-                  ></app-value-cell>
+                  <app-value-cell [type]="field.type" [value]="field.value" />
                 </div>
               </div>
             }
@@ -87,12 +84,12 @@ interface StatusField {
                   <td fd-table-cell>
                     <span
                       fd-object-status
-                      [status]="getConditionStatus(condition)"
                       [label]="condition.status"
+                      [status]="getConditionStatus(condition)"
                     ></span>
                   </td>
                   <td fd-table-cell>{{ condition.reason || '-' }}</td>
-                  <td fd-table-cell class="message-cell">
+                  <td class="message-cell" fd-table-cell>
                     {{ condition.message || '-' }}
                   </td>
                   <td fd-table-cell>
@@ -106,82 +103,80 @@ interface StatusField {
       </div>
     }
   `,
-  styles: [
-    `
-      .status-section {
-        padding: 1rem;
-        background: var(--sapGroup_ContentBackground);
-        border-radius: 8px;
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .section-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
-      }
-      .header-icon {
-        font-size: 1.25rem;
-        color: var(--sapContent_IconColor);
-      }
-      .section-title {
-        margin: 0;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-      }
-      .status-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 1rem 2rem;
-        margin-bottom: 1rem;
-      }
-      .status-item {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
-      .status-label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--sapContent_LabelColor);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      .info-icon {
-        font-size: 0.875rem;
-        color: var(--sapContent_NonInteractiveIconColor);
-        cursor: help;
-      }
-      .info-icon:hover {
-        color: var(--sapContent_IconColor);
-      }
-      .status-value {
-        font-size: 0.875rem;
-        color: var(--sapTextColor);
-        word-break: break-word;
-      }
-      .conditions-title {
-        margin: 1.5rem 0 0.75rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--sapContent_LabelColor);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      .message-cell {
-        max-width: 300px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    `,
-  ],
+  styles: `
+    .status-section {
+      padding: 1rem;
+      background: var(--sapGroup_ContentBackground);
+      border-radius: 8px;
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
+    }
+    .header-icon {
+      font-size: 1.25rem;
+      color: var(--sapContent_IconColor);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem 2rem;
+      margin-bottom: 1rem;
+    }
+    .status-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .status-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--sapContent_LabelColor);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .info-icon {
+      font-size: 0.875rem;
+      color: var(--sapContent_NonInteractiveIconColor);
+      cursor: help;
+    }
+    .info-icon:hover {
+      color: var(--sapContent_IconColor);
+    }
+    .status-value {
+      font-size: 0.875rem;
+      color: var(--sapTextColor);
+      word-break: break-word;
+    }
+    .conditions-title {
+      margin: 1.5rem 0 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--sapContent_LabelColor);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .message-cell {
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusSectionComponent {
@@ -240,7 +235,7 @@ export class StatusSectionComponent {
     }
   }
 
-  private isScalarValue(value: any): boolean {
+  private isScalarValue(value: unknown): boolean {
     return (
       value === null ||
       typeof value === 'string' ||
@@ -249,7 +244,7 @@ export class StatusSectionComponent {
     );
   }
 
-  private getFieldType(value: any): DetailFieldType {
+  private getFieldType(value: unknown): DetailFieldType {
     if (typeof value === 'boolean') {
       return 'boolean';
     }

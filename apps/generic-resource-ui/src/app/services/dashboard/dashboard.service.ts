@@ -1,8 +1,13 @@
+import { ENV } from './env.token';
 import { MOCK_DASHBOARD_CARDS } from './mock-dashboard-cards';
 import { Injectable, inject } from '@angular/core';
 import { gql } from '@apollo/client/core';
-import { DashboardCard, ResourceNodeContext } from 'models/index';
-import { Observable, catchError, delay, map, of, startWith } from 'rxjs';
+import {
+  DashboardCard,
+  DashboardCardSpec,
+  ResourceNodeContext,
+} from 'models/index';
+import { Observable, catchError, delay, map, of } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
 
 const DASHBOARD_CARDS_QUERY = gql`
@@ -40,12 +45,20 @@ const DASHBOARD_CARDS_QUERY = gql`
   }
 `;
 
+interface DashboardCardsResponse {
+  ui_platform_mesh_io?: {
+    v1alpha1?: {
+      DashboardCards?: { items?: DashboardCard[] };
+    };
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class DashboardService {
   private apolloFactory = inject(ApolloFactory);
-  private env = inject<{ mockGraphql?: boolean }>('ENV' as any);
+  private env = inject(ENV);
 
   fetchCards(context: ResourceNodeContext): Observable<DashboardCard[]> {
     if (this.env.mockGraphql) {
@@ -61,7 +74,7 @@ export class DashboardService {
   private fetchLive(context: ResourceNodeContext): Observable<DashboardCard[]> {
     const apollo = this.apolloFactory.apollo(context);
     return apollo
-      .query<Record<string, any>>({
+      .query<DashboardCardsResponse>({
         query: DASHBOARD_CARDS_QUERY,
         fetchPolicy: 'no-cache',
       })
@@ -74,16 +87,16 @@ export class DashboardService {
       );
   }
 
-  private extractCards(data: Record<string, any>): DashboardCard[] {
-    const items: any[] =
-      data?.['ui_platform_mesh_io']?.['v1alpha1']?.['DashboardCards']?.[
-        'items'
-      ] ?? [];
+  private extractCards(data: DashboardCardsResponse): DashboardCard[] {
+    const items =
+      data?.ui_platform_mesh_io?.v1alpha1?.DashboardCards?.items ?? [];
     return items.map((item) => ({
       ...item,
       spec: {
         ...item.spec,
-        config: this.parseConfig(item.spec?.config),
+        config: this.parseConfig(
+          item.spec?.config,
+        ) as DashboardCardSpec['config'],
       },
     }));
   }
@@ -92,7 +105,7 @@ export class DashboardService {
    * Parse the config field which may arrive as a Go map[...] string
    * from the gateway instead of a proper JSON object.
    */
-  private parseConfig(config: any): any {
+  private parseConfig(config: unknown): unknown {
     if (!config || typeof config !== 'string') return config;
     // Go serializes maps as "map[key1:value1 key2:value2]" or nested "map[key:map[...]]"
     // Try JSON parse first in case gateway is fixed later
@@ -103,7 +116,7 @@ export class DashboardService {
     }
   }
 
-  private parseGoValue(str: string): any {
+  private parseGoValue(str: string): unknown {
     if (str.startsWith('map[')) return this.parseGoMap(str);
     if (str.startsWith('[') && str.endsWith(']')) return this.parseGoArray(str);
     if (str === 'true') return true;
@@ -113,10 +126,10 @@ export class DashboardService {
     return str;
   }
 
-  private parseGoMap(str: string): Record<string, any> {
+  private parseGoMap(str: string): Record<string, unknown> {
     if (!str.startsWith('map[')) return { _raw: str };
     const inner = str.slice(4, -1); // strip "map[" and "]"
-    const result: Record<string, any> = {};
+    const result: Record<string, unknown> = {};
     let i = 0;
     while (i < inner.length) {
       const colonIdx = inner.indexOf(':', i);
@@ -131,10 +144,10 @@ export class DashboardService {
     return result;
   }
 
-  private parseGoArray(str: string): any[] {
+  private parseGoArray(str: string): unknown[] {
     const inner = str.slice(1, -1); // strip "[" and "]"
     if (inner.length === 0) return [];
-    const items: any[] = [];
+    const items: unknown[] = [];
     let i = 0;
     while (i < inner.length) {
       const { value, end } = this.parseGoToken(inner, i);

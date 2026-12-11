@@ -1,3 +1,4 @@
+import { ENV } from 'services/dashboard/env.token';
 import { DashboardService } from './dashboard.service';
 import { MOCK_DASHBOARD_CARDS } from './mock-dashboard-cards';
 import { TestBed } from '@angular/core/testing';
@@ -28,7 +29,7 @@ describe('DashboardService', () => {
         providers: [
           DashboardService,
           { provide: ApolloFactory, useValue: {} },
-          { provide: 'ENV', useValue: { mockGraphql: true } },
+          { provide: ENV, useValue: { mockGraphql: true } },
         ],
       });
       service = TestBed.inject(DashboardService);
@@ -66,7 +67,7 @@ describe('DashboardService', () => {
         providers: [
           DashboardService,
           { provide: ApolloFactory, useValue: mockApolloFactory },
-          { provide: 'ENV', useValue: { mockGraphql: false } },
+          { provide: ENV, useValue: { mockGraphql: false } },
         ],
       });
       service = TestBed.inject(DashboardService);

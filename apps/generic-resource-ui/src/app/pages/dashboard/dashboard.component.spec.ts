@@ -1,3 +1,4 @@
+import { ENV } from 'services/dashboard/env.token';
 import { DashboardComponent } from './dashboard.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
@@ -113,7 +114,7 @@ describe('DashboardComponent', () => {
               .mockReturnValue(luigiContext$.asObservable()),
           },
         },
-        { provide: 'ENV', useValue: { mockGraphql: true } },
+        { provide: ENV, useValue: { mockGraphql: true } },
       ],
     })
       .overrideComponent(DashboardComponent, {

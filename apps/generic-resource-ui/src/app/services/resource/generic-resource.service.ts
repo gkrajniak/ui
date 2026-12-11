@@ -33,7 +33,7 @@ export class GenericResourceService {
     const kind = this.ensureCapitalized(resourceDefinition.plural);
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = {};
+    const variables: Record<string, unknown> = {};
     let variablesDef = '';
     let kindArgs = '';
 
@@ -84,7 +84,7 @@ export class GenericResourceService {
         errorPolicy: 'all',
       })
       .pipe(
-        map((res: any): ResourceListResult => {
+        map((res): ResourceListResult => {
           const path = group
             ? `${group}.${version}.${kind}`
             : `${version}.${kind}`;
@@ -99,7 +99,7 @@ export class GenericResourceService {
 
           let subVariablesDef = '($resourceVersion: String!)';
           let subArgs = '(resourceVersion: $resourceVersion)';
-          const subVariables: Record<string, any> = { resourceVersion };
+          const subVariables: Record<string, unknown> = { resourceVersion };
 
           if (isNamespaced && context.namespaceId) {
             subVariablesDef = '($resourceVersion: String!, $namespace: String)';
@@ -136,7 +136,7 @@ export class GenericResourceService {
               variables: subVariables,
             })
             .pipe(
-              map((res: any): Resource[] => {
+              map((res): Resource[] => {
                 const resourceResult: ResourceSubscriptionResult | undefined =
                   this.getValueByPath(res.data, subscriptionOperation);
 
@@ -178,7 +178,7 @@ export class GenericResourceService {
     const kind = resourceDefinition.kind;
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = { name: resourceName };
+    const variables: Record<string, unknown> = { name: resourceName };
     let variablesDef = '($name: String!)';
     let kindArgs = '(name: $name)';
 
@@ -221,7 +221,7 @@ export class GenericResourceService {
         errorPolicy: 'all',
       })
       .pipe(
-        map((res: any): Resource => {
+        map((res): Resource => {
           const path = group
             ? `${group}.${version}.${kind}`
             : `${version}.${kind}`;
@@ -247,7 +247,7 @@ export class GenericResourceService {
     const kind = resourceDefinition.kind;
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = { name: resourceName };
+    const variables: Record<string, unknown> = { name: resourceName };
     let variablesDef = '($name: String!)';
     let kindArgs = '(name: $name)';
 
@@ -290,7 +290,7 @@ export class GenericResourceService {
         errorPolicy: 'all',
       })
       .pipe(
-        map((res: any): Resource => {
+        map((res): Resource => {
           const path = group
             ? `${group}.${version}.${kind}`
             : `${version}.${kind}`;
@@ -304,7 +304,7 @@ export class GenericResourceService {
 
           let subVariablesDef = '($resourceVersion: String!)';
           let subArgs = '(resourceVersion: $resourceVersion)';
-          const subVariables: Record<string, any> = { resourceVersion };
+          const subVariables: Record<string, unknown> = { resourceVersion };
 
           if (isNamespaced && context.namespaceId) {
             subVariablesDef = '($resourceVersion: String!, $namespace: String)';
@@ -339,7 +339,7 @@ export class GenericResourceService {
               variables: subVariables,
             })
             .pipe(
-              map((res: any): Resource | null => {
+              map((res): Resource | null => {
                 const resourceResult: ResourceSubscriptionResult | undefined =
                   this.getValueByPath(res.data, subscriptionOperation);
 
@@ -378,13 +378,13 @@ export class GenericResourceService {
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
     dryRun = false,
-  ): Observable<any> {
+  ): Observable<unknown> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
     const kind = resourceDefinition.kind;
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = { object: resource };
+    const variables: Record<string, unknown> = { object: resource };
     const inputTypeName = buildGraphQLInputTypeName(resourceDefinition);
     let variablesDef = `($object: ${inputTypeName}!)`;
     let mutationArgs = '(object: $object)';
@@ -445,7 +445,7 @@ export class GenericResourceService {
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
     dryRun = false,
-  ): Observable<any> {
+  ): Observable<unknown> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
     const kind = resourceDefinition.kind;
@@ -453,7 +453,7 @@ export class GenericResourceService {
 
     const cleanResource = this.stripTypename(resource);
 
-    const variables: Record<string, any> = {
+    const variables: Record<string, unknown> = {
       name: resource.metadata.name,
       object: cleanResource,
     };
@@ -522,7 +522,7 @@ export class GenericResourceService {
     const kind = resourceDefinition.kind;
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = { name: resourceName };
+    const variables: Record<string, unknown> = { name: resourceName };
     let variablesDef = '($name: String!)';
     let kindArgs = '(name: $name)';
 
@@ -562,7 +562,7 @@ export class GenericResourceService {
         fetchPolicy: 'no-cache',
       })
       .pipe(
-        map((res: any): string => {
+        map((res): string => {
           const path = group
             ? `${group}.${version}.${kind}Yaml`
             : `${version}.${kind}Yaml`;
@@ -579,13 +579,13 @@ export class GenericResourceService {
     resourceName: string,
     resourceDefinition: ResourceDefinition,
     context: ResourceNodeContext,
-  ): Observable<any> {
+  ): Observable<unknown> {
     const group = this.normalizeGroupName(resourceDefinition.group);
     const version = resourceDefinition.version;
     const kind = resourceDefinition.kind;
     const isNamespaced = resourceDefinition.scope === 'Namespaced';
 
-    const variables: Record<string, any> = { name: resourceName };
+    const variables: Record<string, unknown> = { name: resourceName };
     let variablesDef = '($name: String!)';
     let mutationArgs = '(name: $name)';
 
@@ -628,7 +628,10 @@ export class GenericResourceService {
       );
   }
 
-  applyYaml(yaml: string, context: ResourceNodeContext): Observable<string> {
+  applyYaml(
+    yaml: string,
+    context: ResourceNodeContext,
+  ): Observable<string | undefined> {
     const applyMutation = `
       mutation ApplyYaml($yaml: String!) {
         applyYaml(yaml: $yaml)
@@ -639,7 +642,7 @@ export class GenericResourceService {
 
     return this.apolloFactory
       .apollo(context)
-      .mutate({
+      .mutate<{ applyYaml: string }>({
         mutation: gql`
           ${applyMutation}
         `,
@@ -647,7 +650,7 @@ export class GenericResourceService {
         fetchPolicy: 'no-cache',
       })
       .pipe(
-        map((res: any) => res.data?.applyYaml),
+        map((res) => res.data?.applyYaml),
         catchError((error) => {
           console.error('Error applying YAML', error);
           return throwError(() => error);
@@ -817,7 +820,7 @@ export class GenericResourceService {
   }
 
   private normalizeGroupName(group: string): string {
-    return group.replace(/[.\-]/g, '_');
+    return group.replace(/[.-]/g, '_');
   }
 
   private ensureCapitalized(str: string): string {
@@ -855,23 +858,28 @@ export class GenericResourceService {
     return str.charAt(0).toUpperCase() + str.slice(1);
   }
 
-  private getValueByPath(obj: any, path: string): any {
-    return path.split('.').reduce((acc, part) => acc?.[part], obj);
+  private getValueByPath<T>(obj: unknown, path: string): T {
+    return path
+      .split('.')
+      .reduce<unknown>(
+        (acc, part) => (acc as Record<string, unknown> | undefined)?.[part],
+        obj,
+      ) as T;
   }
 
-  private stripTypename(obj: any): any {
+  private stripTypename<T>(obj: T): T {
     if (Array.isArray(obj)) {
-      return obj.map((item) => this.stripTypename(item));
+      return obj.map((item: unknown) => this.stripTypename(item)) as T;
     }
 
     if (obj && typeof obj === 'object') {
-      const result: any = {};
-      for (const key of Object.keys(obj)) {
+      const result: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(obj)) {
         if (key !== '__typename') {
-          result[key] = this.stripTypename(obj[key]);
+          result[key] = this.stripTypename(value);
         }
       }
-      return result;
+      return result as T;
     }
 
     return obj;

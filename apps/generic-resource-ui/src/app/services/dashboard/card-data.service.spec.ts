@@ -1,3 +1,4 @@
+import { ENV } from 'services/dashboard/env.token';
 import { CardDataService } from './card-data.service';
 import { MockGraphqlService } from './mock-graphql.service';
 import { TestBed } from '@angular/core/testing';
@@ -56,7 +57,7 @@ describe('CardDataService', () => {
           CardDataService,
           { provide: MockGraphqlService, useValue: mockGraphqlService },
           { provide: ApolloFactory, useValue: {} },
-          { provide: 'ENV', useValue: { mockGraphql: true } },
+          { provide: ENV, useValue: { mockGraphql: true } },
         ],
       });
 
@@ -108,7 +109,7 @@ describe('CardDataService', () => {
           CardDataService,
           { provide: MockGraphqlService, useValue: {} },
           { provide: ApolloFactory, useValue: {} },
-          { provide: 'ENV', useValue: { mockGraphql: false } },
+          { provide: ENV, useValue: { mockGraphql: false } },
         ],
       });
 
@@ -139,7 +140,7 @@ describe('CardDataService', () => {
           CardDataService,
           { provide: MockGraphqlService, useValue: {} },
           { provide: ApolloFactory, useValue: {} },
-          { provide: 'ENV', useValue: { mockGraphql: false } },
+          { provide: ENV, useValue: { mockGraphql: false } },
         ],
       });
 

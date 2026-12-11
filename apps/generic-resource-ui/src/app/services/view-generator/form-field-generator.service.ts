@@ -8,7 +8,7 @@ export interface FormFieldConfig {
   path: string;
   type: FormFieldType;
   required: boolean;
-  defaultValue?: any;
+  defaultValue?: unknown;
   placeholder?: string;
   validators?: FormFieldValidator[];
 }
@@ -18,7 +18,7 @@ export type FormFieldType =
 
 export interface FormFieldValidator {
   type: 'required' | 'minLength' | 'maxLength' | 'pattern' | 'min' | 'max';
-  value?: any;
+  value?: unknown;
   message: string;
 }
 

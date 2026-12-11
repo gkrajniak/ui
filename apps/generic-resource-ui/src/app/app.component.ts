@@ -7,8 +7,8 @@ import { ThemingService } from '@fundamental-ngx/core';
   selector: 'app-root',
   imports: [RouterOutlet, DeleteConfirmationModalComponent],
   template: `
-    <router-outlet></router-outlet>
-    <app-delete-confirmation-modal></app-delete-confirmation-modal>
+    <router-outlet />
+    <app-delete-confirmation-modal />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

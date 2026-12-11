@@ -32,7 +32,6 @@ import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
 
 @Component({
   selector: 'app-create-resource-page',
-  standalone: true,
   imports: [
     ButtonComponent,
     BarComponent,
@@ -41,8 +40,9 @@ import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
     BusyIndicatorComponent,
     MonacoYamlViewerComponent,
   ],
+  standalone: true,
   template: `
-    <fd-busy-indicator [loading]="saving()" size="m" [block]="true">
+    <fd-busy-indicator size="m" [block]="true" [loading]="saving()">
       <div class="modal-container">
         <div class="modal-content">
           <p class="editor-description">{{ description() }}</p>
@@ -63,7 +63,7 @@ import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
           }
         </div>
 
-        <div fd-bar barDesign="footer" class="modal-footer">
+        <div barDesign="footer" class="modal-footer" fd-bar>
           <div fd-bar-right>
             <div fd-bar-element>
               <button fd-button fdType="transparent" (click)="onCancel()">
@@ -74,9 +74,9 @@ import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
               <button
                 fd-button
                 fdType="emphasized"
+                test-id="create-resource-submit"
                 [disabled]="!canSubmit()"
                 (click)="onSubmit()"
-                test-id="create-resource-submit"
               >
                 Create
               </button>
@@ -86,62 +86,60 @@ import { resourceToYaml, yamlToResource } from 'utils/yaml-utils';
       </div>
     </fd-busy-indicator>
   `,
-  styles: [
-    `
-      :host {
-        display: block;
-        height: 100vh;
-      }
-      :host ::ng-deep fd-busy-indicator,
-      :host ::ng-deep .fd-busy-indicator--container,
-      :host ::ng-deep .fd-busy-indicator {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-      }
-      .modal-container {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
-      .modal-content {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        padding: 1rem;
-        overflow-y: auto;
-        min-height: 0;
-      }
-      .modal-footer {
-        flex-shrink: 0;
-      }
-      .editor-description {
-        color: var(--sapContent_LabelColor, #6a6d70);
-        font-size: 0.875rem;
-        margin: 0 0 0.75rem 0;
-        flex-shrink: 0;
-      }
-      .yaml-editor-container {
-        flex: 1;
-        min-height: 300px;
-        border: 1px solid var(--sapField_BorderColor, #89919a);
-        border-radius: 4px;
-        overflow: hidden;
-      }
-      .form-error {
-        color: var(--sapNegativeColor);
-        font-size: 0.875rem;
-        margin-bottom: 0.25rem;
-      }
-      .form-errors {
-        margin-top: 0.5rem;
-        padding: 0.5rem;
-        background-color: var(--sapErrorBackground, #ffebeb);
-        border-radius: 4px;
-        flex-shrink: 0;
-      }
-    `,
-  ],
+  styles: `
+    :host {
+      display: block;
+      height: 100vh;
+    }
+    :host ::ng-deep fd-busy-indicator,
+    :host ::ng-deep .fd-busy-indicator--container,
+    :host ::ng-deep .fd-busy-indicator {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .modal-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .modal-footer {
+      flex-shrink: 0;
+    }
+    .editor-description {
+      color: var(--sapContent_LabelColor, #6a6d70);
+      font-size: 0.875rem;
+      margin: 0 0 0.75rem 0;
+      flex-shrink: 0;
+    }
+    .yaml-editor-container {
+      flex: 1;
+      min-height: 300px;
+      border: 1px solid var(--sapField_BorderColor, #89919a);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .form-error {
+      color: var(--sapNegativeColor);
+      font-size: 0.875rem;
+      margin-bottom: 0.25rem;
+    }
+    .form-errors {
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      background-color: var(--sapErrorBackground, #ffebeb);
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateResourcePageComponent implements OnInit {

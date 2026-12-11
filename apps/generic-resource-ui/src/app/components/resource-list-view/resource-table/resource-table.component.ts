@@ -32,7 +32,7 @@ import { getValueByPath } from 'utils/yaml-utils';
   template: `
     @if (resources().length === 0) {
       <div class="empty-state">
-        <fd-icon glyph="document" size="xl"></fd-icon>
+        <fd-icon glyph="document" size="xl" />
         <p>No resources found</p>
       </div>
     } @else {
@@ -52,45 +52,40 @@ import { getValueByPath } from 'utils/yaml-utils';
               @for (column of columns(); track column.key) {
                 <td fd-table-cell>
                   @if (column.type === 'link') {
-                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
                     <a class="fd-link" (click)="onRowClick(resource)">
                       {{ getColumnValue(resource, column) }}
                     </a>
                   } @else if (column.type === 'labels') {
                     <app-labels-display
-                      [labels]="getColumnValue(resource, column)"
+                      [labels]="getColumnLabels(resource, column)"
                       [maxLabels]="3"
-                    ></app-labels-display>
+                    />
                   } @else {
                     <app-value-cell
-                      [value]="getColumnValue(resource, column)"
                       [type]="column.type"
-                    ></app-value-cell>
+                      [value]="getColumnValue(resource, column)"
+                    />
                   }
                 </td>
               }
               <td fd-table-cell>
-                <app-ready-status-badge
-                  [status]="getReadyStatus(resource)"
-                ></app-ready-status-badge>
+                <app-ready-status-badge [status]="getReadyStatus(resource)" />
               </td>
               <td fd-table-cell>
-                <!-- eslint-disable @angular-eslint/template/elements-content -->
                 <button
+                  ariaLabel="Edit"
                   fd-button
                   fdType="transparent"
                   glyph="edit"
-                  ariaLabel="Edit"
                   (click)="onEdit(resource)"
                 ></button>
                 <button
+                  ariaLabel="Delete"
                   fd-button
                   fdType="transparent"
                   glyph="delete"
-                  ariaLabel="Delete"
                   (click)="onDelete(resource)"
                 ></button>
-                <!-- eslint-enable @angular-eslint/template/elements-content -->
               </td>
             </tr>
           }
@@ -98,32 +93,30 @@ import { getValueByPath } from 'utils/yaml-utils';
       </table>
     }
   `,
-  styles: [
-    `
-      :host {
-        display: block;
-      }
-      .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 3rem;
-        color: var(--sapContent_DisabledTextColor);
-      }
-      .empty-state fd-icon {
-        margin-bottom: 1rem;
-      }
-      .fd-link {
-        cursor: pointer;
-        color: var(--sapLinkColor);
-        text-decoration: none;
-      }
-      .fd-link:hover {
-        text-decoration: underline;
-      }
-    `,
-  ],
+  styles: `
+    :host {
+      display: block;
+    }
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      color: var(--sapContent_DisabledTextColor);
+    }
+    .empty-state fd-icon {
+      margin-bottom: 1rem;
+    }
+    .fd-link {
+      cursor: pointer;
+      color: var(--sapLinkColor);
+      text-decoration: none;
+    }
+    .fd-link:hover {
+      text-decoration: underline;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResourceTableComponent {
@@ -159,8 +152,16 @@ export class ResourceTableComponent {
     return base;
   });
 
-  protected getColumnValue(resource: Resource, column: ListColumn): any {
+  protected getColumnValue(resource: Resource, column: ListColumn): unknown {
     return getValueByPath(resource, column.path);
+  }
+
+  protected getColumnLabels(
+    resource: Resource,
+    column: ListColumn,
+  ): Record<string, string> | undefined {
+    return getValueByPath(resource, column.path) as
+      Record<string, string> | undefined;
   }
 
   protected getReadyStatus(resource: Resource) {

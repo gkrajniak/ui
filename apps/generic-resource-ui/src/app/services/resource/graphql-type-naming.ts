@@ -24,7 +24,7 @@ export function buildGraphQLInputTypeName(
 
 function sanitizeGroup(group: string): string {
   if (!group) return '';
-  return group.replace(/[.\-]/g, '_').replace(/^(\d)/, '_$1');
+  return group.replace(/[.-]/g, '_').replace(/^(\d)/, '_$1');
 }
 
 function pascalize(str: string): string {

@@ -15,7 +15,8 @@ import { humanizeFieldName } from 'utils/humanize';
 interface ScalarFieldEntry {
   key: string;
   label: string;
-  value: any;
+  value: unknown;
+  stringValue: string;
   displayValue: string;
   type: DetailFieldType;
   description?: string;
@@ -27,7 +28,7 @@ interface ScalarFieldEntry {
 interface NestedFieldEntry {
   key: string;
   fieldInfo: NestedFieldInfo;
-  data: Record<string, any>;
+  data: Record<string, unknown>;
 }
 
 @Component({
@@ -37,12 +38,12 @@ interface NestedFieldEntry {
     @if (hasData()) {
       <fd-card
         class="nested-card"
-        [class.nested-depth]="depth() > 0"
         [class.flattened]="shouldFlatten()"
+        [class.nested-depth]="depth() > 0"
       >
         <div class="card-header">
           <div class="header-icon-wrapper">
-            <fd-icon [glyph]="icon()" class="header-icon"></fd-icon>
+            <fd-icon class="header-icon" [glyph]="icon()" />
           </div>
           <h3 class="header-title">{{ displayTitle() }}</h3>
         </div>
@@ -61,30 +62,29 @@ interface NestedFieldEntry {
                       @if (field.isUrl) {
                         <span class="value-with-copy">
                           <a
-                            [href]="field.value"
-                            target="_blank"
-                            rel="noopener noreferrer"
                             class="url-link"
+                            rel="noopener noreferrer"
+                            target="_blank"
+                            [href]="field.value"
                           >
-                            <fd-icon
-                              glyph="chain-link"
-                              class="url-icon"
-                            ></fd-icon>
+                            <fd-icon class="url-icon" glyph="chain-link" />
                             <span class="url-text" [title]="field.value">{{
                               field.displayValue
                             }}</span>
                           </a>
                           <app-copy-button
-                            [value]="field.value"
                             [label]="field.label"
-                          ></app-copy-button>
+                            [value]="field.stringValue"
+                          />
                         </span>
-                        @if (isUrlTruncated(field.value, field.displayValue)) {
+                        @if (
+                          isUrlTruncated(field.stringValue, field.displayValue)
+                        ) {
                           <button
-                            type="button"
                             class="show-url-btn"
-                            (click)="toggleUrl($event, field.key)"
+                            type="button"
                             [attr.aria-expanded]="expandedUrls().has(field.key)"
+                            (click)="toggleUrl($event, field.key)"
                           >
                             {{
                               expandedUrls().has(field.key)
@@ -102,31 +102,33 @@ interface NestedFieldEntry {
                             field.displayValue
                           }}</span>
                           <app-copy-button
-                            [value]="field.value"
                             [label]="field.label"
-                          ></app-copy-button>
+                            [value]="field.stringValue"
+                          />
                         </span>
                       } @else if (isLongValue(field.value)) {
                         <details class="expandable-value">
-                          <summary>{{ truncateValue(field.value) }}</summary>
+                          <summary>
+                            {{ truncateValue(field.stringValue) }}
+                          </summary>
                           <pre class="full-value">{{ field.value }}</pre>
                         </details>
                       } @else if (field.isCopyable) {
                         <span class="value-with-copy">
                           <app-value-cell
-                            [value]="field.displayValue"
                             [type]="field.type"
-                          ></app-value-cell>
+                            [value]="field.displayValue"
+                          />
                           <app-copy-button
-                            [value]="field.value"
                             [label]="field.label"
-                          ></app-copy-button>
+                            [value]="field.stringValue"
+                          />
                         </span>
                       } @else {
                         <app-value-cell
-                          [value]="field.displayValue"
                           [type]="field.type"
-                        ></app-value-cell>
+                          [value]="field.displayValue"
+                        />
                       }
                     </div>
                   </div>
@@ -138,11 +140,11 @@ interface NestedFieldEntry {
               <div class="nested-cards">
                 @for (nested of displayNestedEntries(); track nested.key) {
                   <app-nested-object-card
-                    [fieldInfo]="nested.fieldInfo"
                     [data]="nested.data"
                     [depth]="depth() + 1"
+                    [fieldInfo]="nested.fieldInfo"
                     [maxDepth]="maxDepth()"
-                  ></app-nested-object-card>
+                  />
                 }
               </div>
             }
@@ -151,179 +153,177 @@ interface NestedFieldEntry {
       </fd-card>
     }
   `,
-  styles: [
-    `
-      .nested-card {
-        margin-bottom: 1rem;
-        min-width: 280px;
-        max-width: 520px;
-        width: fit-content;
-      }
-      .nested-depth {
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .flattened {
-        /* Flattened cards with merged child content */
-      }
-      .card-header {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        padding: 1rem;
-        border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .header-icon-wrapper {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 2rem;
-        height: 2rem;
-        border-radius: 50%;
-        background: var(--sapButton_Lite_Background);
-        margin-right: 0.75rem;
-        flex-shrink: 0;
-      }
-      .header-icon {
-        font-size: 1rem;
-        color: var(--sapContent_IconColor);
-      }
-      .header-title {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-      }
-      .card-content-inner {
-        padding: 1rem;
-      }
-      .field-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.625rem;
-      }
-      .field-row {
-        display: flex;
-        flex-direction: row;
-        align-items: baseline;
-        gap: 1rem;
-        padding: 0.375rem 0;
-        border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
-      }
-      .field-row:last-child {
-        border-bottom: none;
-      }
-      .field-label {
-        flex: 0 0 auto;
-        min-width: 100px;
-        max-width: 160px;
-        font-size: 0.8125rem;
-        font-weight: 500;
-        color: var(--sapContent_LabelColor);
-      }
-      .field-value {
-        flex: 1 1 auto;
-        font-size: 0.875rem;
-        color: var(--sapTextColor);
-        word-break: break-word;
-        line-height: 1.4;
-        min-width: 120px;
-      }
-      .value-with-copy {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-      .value-with-copy:hover app-copy-button {
-        opacity: 1;
-      }
-      .long-value {
-        font-family: var(--sapFontMonospacedFamily, monospace);
-        font-size: 0.8125rem;
-      }
-      .expandable-value {
-        cursor: pointer;
-      }
-      .expandable-value summary {
-        color: var(--sapLinkColor);
-        text-overflow: ellipsis;
-        overflow: hidden;
-        white-space: nowrap;
-        max-width: 100%;
-      }
-      .expandable-value summary:hover {
-        text-decoration: underline;
-      }
-      .full-value {
-        margin: 0.5rem 0 0 0;
-        padding: 0.75rem;
-        background: var(--sapBackgroundColor);
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-        border-radius: 4px;
-        font-size: 0.75rem;
-        white-space: pre-wrap;
-        word-break: break-all;
-        max-height: 150px;
-        overflow: auto;
-      }
-      .nested-cards {
-        margin-top: 1rem;
-      }
-      .url-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-        color: var(--sapLinkColor);
-        text-decoration: none;
-      }
-      .url-link:hover {
-        text-decoration: underline;
-      }
-      .url-icon {
-        font-size: 0.875rem;
-      }
-      .url-text {
-        max-width: 200px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .show-url-btn {
-        display: block;
-        margin-top: 0.25rem;
-        padding: 0.125rem 0.5rem;
-        font-size: 0.6875rem;
-        color: var(--sapLinkColor);
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        text-decoration: underline;
-      }
-      .show-url-btn:hover {
-        color: var(--sapLink_Hover_Color);
-      }
-      .full-url {
-        margin: 0.5rem 0 0 0;
-        padding: 0.5rem;
-        background: var(--sapBackgroundColor);
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-family: var(--sapFontMonospacedFamily, monospace);
-        white-space: pre-wrap;
-        word-break: break-all;
-      }
-      .path-breadcrumb {
-        font-family: var(--sapFontMonospacedFamily, monospace);
-        font-size: 0.8125rem;
-        color: var(--sapTextColor);
-      }
-    `,
-  ],
+  styles: `
+    .nested-card {
+      margin-bottom: 1rem;
+      min-width: 280px;
+      max-width: 520px;
+      width: fit-content;
+    }
+    .nested-depth {
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .flattened {
+      /* Flattened cards with merged child content */
+    }
+    .card-header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      padding: 1rem;
+      border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .header-icon-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: var(--sapButton_Lite_Background);
+      margin-right: 0.75rem;
+      flex-shrink: 0;
+    }
+    .header-icon {
+      font-size: 1rem;
+      color: var(--sapContent_IconColor);
+    }
+    .header-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+    }
+    .card-content-inner {
+      padding: 1rem;
+    }
+    .field-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+    .field-row {
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.375rem 0;
+      border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
+    }
+    .field-row:last-child {
+      border-bottom: none;
+    }
+    .field-label {
+      flex: 0 0 auto;
+      min-width: 100px;
+      max-width: 160px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--sapContent_LabelColor);
+    }
+    .field-value {
+      flex: 1 1 auto;
+      font-size: 0.875rem;
+      color: var(--sapTextColor);
+      word-break: break-word;
+      line-height: 1.4;
+      min-width: 120px;
+    }
+    .value-with-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    .value-with-copy:hover app-copy-button {
+      opacity: 1;
+    }
+    .long-value {
+      font-family: var(--sapFontMonospacedFamily, monospace);
+      font-size: 0.8125rem;
+    }
+    .expandable-value {
+      cursor: pointer;
+    }
+    .expandable-value summary {
+      color: var(--sapLinkColor);
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .expandable-value summary:hover {
+      text-decoration: underline;
+    }
+    .full-value {
+      margin: 0.5rem 0 0 0;
+      padding: 0.75rem;
+      background: var(--sapBackgroundColor);
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 150px;
+      overflow: auto;
+    }
+    .nested-cards {
+      margin-top: 1rem;
+    }
+    .url-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: var(--sapLinkColor);
+      text-decoration: none;
+    }
+    .url-link:hover {
+      text-decoration: underline;
+    }
+    .url-icon {
+      font-size: 0.875rem;
+    }
+    .url-text {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .show-url-btn {
+      display: block;
+      margin-top: 0.25rem;
+      padding: 0.125rem 0.5rem;
+      font-size: 0.6875rem;
+      color: var(--sapLinkColor);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .show-url-btn:hover {
+      color: var(--sapLink_Hover_Color);
+    }
+    .full-url {
+      margin: 0.5rem 0 0 0;
+      padding: 0.5rem;
+      background: var(--sapBackgroundColor);
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: var(--sapFontMonospacedFamily, monospace);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .path-breadcrumb {
+      font-family: var(--sapFontMonospacedFamily, monospace);
+      font-size: 0.8125rem;
+      color: var(--sapTextColor);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NestedObjectCardComponent {
   readonly fieldInfo = input.required<NestedFieldInfo>();
-  readonly data = input.required<Record<string, any>>();
+  readonly data = input.required<Record<string, unknown>>();
   readonly depth = input(0);
   readonly maxDepth = input(3);
 
@@ -398,7 +398,7 @@ export class NestedObjectCardComponent {
         .map(([key, value]) => ({
           key,
           fieldInfo: this.createFallbackNestedInfo(key),
-          data: value as Record<string, any>,
+          data: value as Record<string, unknown>,
         }));
     }
     return this.nestedFieldEntries();
@@ -416,7 +416,7 @@ export class NestedObjectCardComponent {
   });
 
   private extractFieldsFromData(
-    d: Record<string, any>,
+    d: Record<string, unknown>,
     info: NestedFieldInfo,
   ): ScalarFieldEntry[] {
     // If we have schema children defined, use them
@@ -436,7 +436,7 @@ export class NestedObjectCardComponent {
 
   private createFieldEntry(
     key: string,
-    value: any,
+    value: unknown,
     description?: string,
   ): ScalarFieldEntry {
     const isUrl = this.isUrlValue(value);
@@ -447,6 +447,7 @@ export class NestedObjectCardComponent {
       key,
       label: humanizeFieldName(key),
       value,
+      stringValue: typeof value === 'string' ? value : '',
       displayValue: this.getDisplayValue(key, value),
       type: this.getFieldType(value),
       description,
@@ -471,7 +472,7 @@ export class NestedObjectCardComponent {
         .map((nested) => ({
           key: nested.field.name,
           fieldInfo: nested,
-          data: d[nested.field.name] ?? {},
+          data: (d[nested.field.name] ?? {}) as Record<string, unknown>,
         }));
     }
 
@@ -482,11 +483,11 @@ export class NestedObjectCardComponent {
       .map(([key, value]) => ({
         key,
         fieldInfo: this.createFallbackNestedInfo(key),
-        data: value as Record<string, any>,
+        data: value as Record<string, unknown>,
       }));
   });
 
-  private getFieldType(value: any): DetailFieldType {
+  private getFieldType(value: unknown): DetailFieldType {
     if (typeof value === 'boolean') {
       return 'boolean';
     }
@@ -507,7 +508,7 @@ export class NestedObjectCardComponent {
     return datePattern.test(value);
   }
 
-  protected isLongValue(value: any): boolean {
+  protected isLongValue(value: unknown): boolean {
     if (typeof value !== 'string') return false;
     return (
       value.length > 60 || value.includes('\n') || value.startsWith('-----')
@@ -571,14 +572,14 @@ export class NestedObjectCardComponent {
     );
   }
 
-  private getDisplayValue(key: string, value: any): string {
-    if (this.isPathField(key, value)) {
+  private getDisplayValue(key: string, value: unknown): string {
+    if (typeof value === 'string' && this.isPathField(key, value)) {
       return this.formatPathAsBreadcrumb(value);
     }
-    if (this.isUrlValue(value)) {
+    if (typeof value === 'string' && this.isUrlValue(value)) {
       return this.getUrlDisplay(value);
     }
-    return value;
+    return value as string;
   }
 
   private formatPathAsBreadcrumb(path: string): string {
@@ -594,7 +595,7 @@ export class NestedObjectCardComponent {
     return path;
   }
 
-  private isPathField(key: string, value: any): boolean {
+  private isPathField(key: string, value: unknown): boolean {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
     // Check if field name suggests it's a path
@@ -616,7 +617,7 @@ export class NestedObjectCardComponent {
     return false;
   }
 
-  private isCopyableField(key: string, value: any): boolean {
+  private isCopyableField(key: string, value: unknown): boolean {
     if (typeof value !== 'string') return false;
     const keyLower = key.toLowerCase();
     // Check if field name suggests it's an ID that should be copyable
@@ -629,12 +630,12 @@ export class NestedObjectCardComponent {
     );
   }
 
-  private isUrlValue(value: any): boolean {
+  private isUrlValue(value: unknown): boolean {
     if (typeof value !== 'string') return false;
     return value.startsWith('http://') || value.startsWith('https://');
   }
 
-  private isScalarValue(value: any): boolean {
+  private isScalarValue(value: unknown): boolean {
     return (
       value === null ||
       typeof value === 'string' ||
@@ -643,7 +644,7 @@ export class NestedObjectCardComponent {
     );
   }
 
-  private isNestedObject(value: any): boolean {
+  private isNestedObject(value: unknown): boolean {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 

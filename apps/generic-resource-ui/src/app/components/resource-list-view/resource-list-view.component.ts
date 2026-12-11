@@ -51,7 +51,7 @@ import { humanizeFieldName } from 'utils/humanize';
     DynamicPageContentComponent,
   ],
   template: `
-    <fd-busy-indicator [loading]="loading()" size="m" [block]="true">
+    <fd-busy-indicator size="m" [block]="true" [loading]="loading()">
       <fdp-dynamic-page
         ariaLabel="Resources"
         size="large"
@@ -59,42 +59,38 @@ import { humanizeFieldName } from 'utils/humanize';
       >
         <fdp-dynamic-page-title [title]="title()">
           <fdp-dynamic-page-global-actions>
-            <!-- eslint-disable @angular-eslint/template/elements-content -->
             <fd-toolbar fdType="transparent" [clearBorder]="true">
               <button
                 fd-button
                 fdType="emphasized"
-                glyphPosition="before"
                 glyph="add"
+                glyphPosition="before"
                 label="Create"
-                (click)="onCreate()"
                 test-id="generic-list-view-create-button"
+                (click)="onCreate()"
               ></button>
             </fd-toolbar>
-            <!-- eslint-enable @angular-eslint/template/elements-content -->
           </fdp-dynamic-page-global-actions>
         </fdp-dynamic-page-title>
 
         <fdp-dynamic-page-content>
-          <app-list-filters></app-list-filters>
+          <app-list-filters />
           <app-resource-table
-            [resources]="filteredResources()"
             [fieldAnalysis]="fieldAnalysis()"
+            [resources]="filteredResources()"
             [searchTerm]="searchTerm()"
             [showNamespaceColumn]="showNamespaceColumn()"
-          ></app-resource-table>
+          />
         </fdp-dynamic-page-content>
       </fdp-dynamic-page>
     </fd-busy-indicator>
   `,
-  styles: [
-    `
-      :host {
-        display: block;
-        height: 100%;
-      }
-    `,
-  ],
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResourceListViewComponent implements OnInit {

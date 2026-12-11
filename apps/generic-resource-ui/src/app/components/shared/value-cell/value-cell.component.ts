@@ -18,10 +18,10 @@ import { formatRelativeTime } from 'utils/humanize';
         <fd-icon
           [glyph]="value() ? 'accept' : 'decline'"
           [ngClass]="value() ? 'fd-color--positive' : 'fd-color--negative'"
-        ></fd-icon>
+        />
       }
       @case ('date') {
-        <span [title]="value() | date: 'medium'">{{ relativeTime() }}</span>
+        <span [title]="timestamp() | date: 'medium'">{{ relativeTime() }}</span>
       }
       @case ('number') {
         <span class="fd-text--numeric">{{ value() }}</span>
@@ -56,38 +56,36 @@ import { formatRelativeTime } from 'utils/humanize';
       }
     }
   `,
-  styles: [
-    `
-      :host {
-        display: inline;
-      }
-      .fd-text--numeric {
-        font-variant-numeric: tabular-nums;
-      }
-      .fd-text--muted {
-        color: var(--sapContent_DisabledTextColor);
-      }
-      .fd-color--positive {
-        color: var(--sapPositiveColor);
-      }
-      .fd-color--negative {
-        color: var(--sapNegativeColor);
-      }
-      .fd-color--warning {
-        color: var(--sapWarningColor);
-      }
-      .fd-color--informative {
-        color: var(--sapInformativeColor);
-      }
-      .status-text {
-        font-weight: 500;
-      }
-    `,
-  ],
+  styles: `
+    :host {
+      display: inline;
+    }
+    .fd-text--numeric {
+      font-variant-numeric: tabular-nums;
+    }
+    .fd-text--muted {
+      color: var(--sapContent_DisabledTextColor);
+    }
+    .fd-color--positive {
+      color: var(--sapPositiveColor);
+    }
+    .fd-color--negative {
+      color: var(--sapNegativeColor);
+    }
+    .fd-color--warning {
+      color: var(--sapWarningColor);
+    }
+    .fd-color--informative {
+      color: var(--sapInformativeColor);
+    }
+    .status-text {
+      font-weight: 500;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ValueCellComponent {
-  readonly value = input<any>();
+  readonly value = input<unknown>();
   readonly type = input<DetailFieldType>('text');
   readonly maxLength = input(50);
 
@@ -114,8 +112,12 @@ export class ValueCellComponent {
     return val;
   });
 
+  protected readonly timestamp = computed(
+    () => this.value() as string | undefined,
+  );
+
   protected readonly relativeTime = computed(() => {
-    return formatRelativeTime(this.value());
+    return formatRelativeTime(this.timestamp());
   });
 
   protected readonly statusColorClass = computed(() => {

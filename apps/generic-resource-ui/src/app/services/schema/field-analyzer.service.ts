@@ -88,7 +88,9 @@ export class FieldAnalyzerService {
     }
 
     return metadataType.fields
-      .filter((f) => CORE_METADATA_FIELDS.includes(f.name as any))
+      .filter((f) =>
+        (CORE_METADATA_FIELDS as readonly string[]).includes(f.name),
+      )
       .map((f) => this.convertToSchemaField(f.name, f.type, f.description));
   }
 

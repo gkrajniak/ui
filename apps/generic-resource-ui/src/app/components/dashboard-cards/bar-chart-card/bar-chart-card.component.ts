@@ -51,10 +51,7 @@ const BAR_COLORS = [
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator
-            [loading]="true"
-            label="Loading..."
-          ></fd-busy-indicator>
+          <fd-busy-indicator label="Loading..." [loading]="true" />
         } @else if (cardData().error) {
           <span
             fd-object-status
@@ -71,8 +68,8 @@ const BAR_COLORS = [
                 <div class="bar-track">
                   <div
                     class="bar-fill"
-                    [style.width.%]="bar.percentage"
                     [style.background-color]="bar.color"
+                    [style.width.%]="bar.percentage"
                   ></div>
                 </div>
                 <span class="bar-count">{{ bar.count }}</span>
@@ -83,58 +80,56 @@ const BAR_COLORS = [
       </fd-card-content>
     </fd-card>
   `,
-  styles: [
-    `
-      .chart {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-      }
-      .bar-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .bar-label {
-        flex: 0 0 auto;
-        min-width: 80px;
-        max-width: 120px;
-        font-size: 0.8125rem;
-        color: var(--sapTextColor);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .bar-track {
-        flex: 1 1 auto;
-        height: 16px;
-        background: var(--sapField_Background, #f5f6f7);
-        border-radius: 2px;
-        overflow: hidden;
-      }
-      .bar-fill {
-        height: 100%;
-        border-radius: 2px;
-        transition: width 0.3s ease;
-        min-width: 2px;
-      }
-      .bar-count {
-        flex: 0 0 auto;
-        min-width: 24px;
-        text-align: right;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-      }
-      .empty-message {
-        font-size: 0.875rem;
-        color: var(--sapContent_LabelColor);
-        text-align: center;
-        padding: 1rem 0;
-        margin: 0;
-      }
-    `,
-  ],
+  styles: `
+    .chart {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .bar-label {
+      flex: 0 0 auto;
+      min-width: 80px;
+      max-width: 120px;
+      font-size: 0.8125rem;
+      color: var(--sapTextColor);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bar-track {
+      flex: 1 1 auto;
+      height: 16px;
+      background: var(--sapField_Background, #f5f6f7);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s ease;
+      min-width: 2px;
+    }
+    .bar-count {
+      flex: 0 0 auto;
+      min-width: 24px;
+      text-align: right;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+    }
+    .empty-message {
+      font-size: 0.875rem;
+      color: var(--sapContent_LabelColor);
+      text-align: center;
+      padding: 1rem 0;
+      margin: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BarChartCardComponent implements OnInit {
@@ -183,15 +178,17 @@ export class BarChartCardComponent implements OnInit {
     this.cardDataService
       .fetchCardData(this.spec(), this.context())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((data) => this.cardData.set(data));
+      .subscribe((data) => {
+        this.cardData.set(data);
+      });
   }
 
-  private resolveField(obj: any, path: string): any {
+  private resolveField(obj: unknown, path: string): unknown {
     const parts = path.split('.');
     let current = obj;
     for (const part of parts) {
       if (current == null) return undefined;
-      current = current[part];
+      current = (current as Record<string, unknown>)[part];
     }
     return current;
   }

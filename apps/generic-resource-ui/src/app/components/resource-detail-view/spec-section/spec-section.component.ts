@@ -19,7 +19,7 @@ import { humanizeFieldName } from 'utils/humanize';
 interface ScalarField {
   key: string;
   label: string;
-  value: any;
+  value: unknown;
   type: DetailFieldType;
   description?: string;
 }
@@ -39,12 +39,12 @@ interface NestedObjectEntry {
       <div class="spec-section">
         <!-- Section header -->
         <div class="section-header">
-          <fd-icon glyph="settings" class="header-icon"></fd-icon>
+          <fd-icon class="header-icon" glyph="settings" />
           <h3 class="section-title">Spec</h3>
           @if (hiddenEmptyFieldsCount() > 0) {
             <button
-              type="button"
               class="show-hidden-link"
+              type="button"
               (click)="toggleShowEmptyFields()"
             >
               {{
@@ -65,17 +65,14 @@ interface NestedObjectEntry {
                   {{ field.label }}
                   @if (field.description) {
                     <fd-icon
-                      glyph="hint"
                       class="info-icon"
+                      glyph="hint"
                       [title]="field.description"
-                    ></fd-icon>
+                    />
                   }
                 </div>
                 <div class="spec-value">
-                  <app-value-cell
-                    [value]="field.value"
-                    [type]="field.type"
-                  ></app-value-cell>
+                  <app-value-cell [type]="field.type" [value]="field.value" />
                 </div>
               </div>
             }
@@ -87,98 +84,96 @@ interface NestedObjectEntry {
           <div class="nested-sections">
             @for (nested of visibleNestedObjectFields(); track nested.key) {
               <app-nested-object-section
-                [fieldInfo]="nested.fieldInfo"
                 [data]="nested.data"
                 [depth]="0"
+                [fieldInfo]="nested.fieldInfo"
                 [maxDepth]="3"
                 [showEmptyFields]="showEmptyFields()"
-              ></app-nested-object-section>
+              />
             }
           </div>
         }
       </div>
     }
   `,
-  styles: [
-    `
-      .spec-section {
-        padding: 1rem;
-        background: var(--sapGroup_ContentBackground);
-        border-radius: 8px;
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .section-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
-      }
-      .header-icon {
-        font-size: 1.25rem;
-        color: var(--sapContent_IconColor);
-      }
-      .section-title {
-        margin: 0;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-        flex: 1;
-      }
-      .show-hidden-link {
-        background: transparent;
-        border: none;
-        color: var(--sapLinkColor);
-        font-size: 0.75rem;
-        cursor: pointer;
-        padding: 0.25rem 0.5rem;
-      }
-      .show-hidden-link:hover {
-        text-decoration: underline;
-      }
-      .spec-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 1rem 2rem;
-        margin-bottom: 1rem;
-      }
-      .spec-item {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
-      .spec-label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--sapContent_LabelColor);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      .info-icon {
-        font-size: 0.875rem;
-        color: var(--sapContent_NonInteractiveIconColor);
-        cursor: help;
-      }
-      .info-icon:hover {
-        color: var(--sapContent_IconColor);
-      }
-      .spec-value {
-        font-size: 0.875rem;
-        color: var(--sapTextColor);
-        word-break: break-word;
-      }
-      .nested-sections {
-        margin-top: 1.5rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-      }
-    `,
-  ],
+  styles: `
+    .spec-section {
+      padding: 1rem;
+      background: var(--sapGroup_ContentBackground);
+      border-radius: 8px;
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
+    }
+    .header-icon {
+      font-size: 1.25rem;
+      color: var(--sapContent_IconColor);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+      flex: 1;
+    }
+    .show-hidden-link {
+      background: transparent;
+      border: none;
+      color: var(--sapLinkColor);
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+    }
+    .show-hidden-link:hover {
+      text-decoration: underline;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem 2rem;
+      margin-bottom: 1rem;
+    }
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .spec-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--sapContent_LabelColor);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .info-icon {
+      font-size: 0.875rem;
+      color: var(--sapContent_NonInteractiveIconColor);
+      cursor: help;
+    }
+    .info-icon:hover {
+      color: var(--sapContent_IconColor);
+    }
+    .spec-value {
+      font-size: 0.875rem;
+      color: var(--sapTextColor);
+      word-break: break-word;
+    }
+    .nested-sections {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpecSectionComponent {
@@ -236,7 +231,7 @@ export class SpecSectionComponent {
       .map((nested) => ({
         key: nested.field.name,
         fieldInfo: nested,
-        data: spec[nested.field.name] ?? {},
+        data: (spec[nested.field.name] ?? {}) as Record<string, unknown>,
         isEmpty: this.isEmptyObject(spec[nested.field.name]),
       }));
   });

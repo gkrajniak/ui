@@ -9,6 +9,11 @@ import { IconComponent } from '@fundamental-ngx/core/icon';
 import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.component';
 import { Resource, ResourceDefinition } from 'models/index';
 
+interface DataResource extends Resource {
+  data?: Record<string, unknown> | null;
+  binaryData?: Record<string, unknown> | null;
+}
+
 interface DataEntry {
   key: string;
   value: string;
@@ -31,7 +36,7 @@ interface DataEntry {
     @if (hasData()) {
       <div class="data-section">
         <div class="section-header">
-          <fd-icon glyph="documents" class="header-icon"></fd-icon>
+          <fd-icon class="header-icon" glyph="documents" />
           <h3 class="section-title">Data</h3>
           <span class="entry-count"
             >{{ dataEntries().length }}
@@ -56,17 +61,14 @@ interface DataEntry {
                 "
               >
                 <fd-icon
+                  class="expand-icon"
                   [glyph]="
                     expandedKeys().has(entry.key)
                       ? 'navigation-down-arrow'
                       : 'navigation-right-arrow'
                   "
-                  class="expand-icon"
-                ></fd-icon>
-                <fd-icon
-                  [glyph]="getFileIcon(entry.key)"
-                  class="file-icon"
-                ></fd-icon>
+                />
+                <fd-icon class="file-icon" [glyph]="getFileIcon(entry.key)" />
                 <span class="entry-key">{{ entry.key }}</span>
                 @if (entry.isBinary) {
                   <span class="binary-badge">binary</span>
@@ -76,8 +78,8 @@ interface DataEntry {
                 }}</span>
                 @if (isSecret() && !entry.isBinary) {
                   <button
-                    type="button"
                     class="reveal-button"
+                    type="button"
                     [attr.aria-label]="
                       revealedKeys().has(entry.key)
                         ? 'Hide value'
@@ -92,13 +94,10 @@ interface DataEntry {
                   >
                     <fd-icon
                       [glyph]="revealedKeys().has(entry.key) ? 'hide' : 'show'"
-                    ></fd-icon>
+                    />
                   </button>
                 }
-                <app-copy-button
-                  [value]="entry.value"
-                  [label]="entry.key"
-                ></app-copy-button>
+                <app-copy-button [label]="entry.key" [value]="entry.value" />
               </div>
 
               @if (expandedKeys().has(entry.key)) {
@@ -113,17 +112,16 @@ interface DataEntry {
                     </div>
                   } @else if (isSecret() && !revealedKeys().has(entry.key)) {
                     <div class="secret-hidden">
-                      <fd-icon glyph="locked" class="secret-icon"></fd-icon>
+                      <fd-icon class="secret-icon" glyph="locked" />
                       <span class="secret-message"
                         >Secret value hidden. Click the eye icon to
                         reveal.</span
                       >
                     </div>
                   } @else {
-                    <pre
-                      class="code-block"
-                      [class]="'language-' + entry.language"
-                      >{{ entry.value }}</pre>
+                    <pre [class]="'code-block language-' + entry.language">{{
+                      entry.value
+                    }}</pre>
                   }
                 </div>
               }
@@ -133,180 +131,175 @@ interface DataEntry {
       </div>
     }
   `,
-  styles: [
-    `
-      .data-section {
-        padding: 1rem;
-        background: var(--sapGroup_ContentBackground);
-        border-radius: 8px;
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .section-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
-      }
-      .header-icon {
-        font-size: 1.25rem;
-        color: var(--sapContent_IconColor);
-      }
-      .section-title {
-        margin: 0;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-        flex: 1;
-      }
-      .entry-count {
-        font-size: 0.75rem;
-        color: var(--sapContent_LabelColor);
-        background: var(--sapButton_Lite_Background);
-        padding: 0.25rem 0.5rem;
-        border-radius: 4px;
-      }
-      .data-entries {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-      }
-      .data-entry {
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-        border-radius: 6px;
-        overflow: hidden;
-      }
-      .data-entry.expanded {
-        border-color: var(--sapContent_ForegroundBorderColor);
-      }
-      .entry-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.75rem 1rem;
-        background: var(--sapList_Background);
-        cursor: pointer;
-        transition: background 0.15s ease;
-      }
-      .entry-header:hover {
-        background: var(--sapList_Hover_Background);
-      }
-      .expand-icon {
-        font-size: 0.75rem;
-        color: var(--sapContent_NonInteractiveIconColor);
-        flex-shrink: 0;
-      }
-      .file-icon {
-        font-size: 1rem;
-        color: var(--sapContent_IconColor);
-        flex-shrink: 0;
-      }
-      .entry-key {
-        font-family: var(--sapFontMonospacedFamily, monospace);
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--sapTextColor);
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .binary-badge {
-        font-size: 0.625rem;
-        text-transform: uppercase;
-        padding: 0.125rem 0.375rem;
-        background: var(--sapInformationBackground);
-        color: var(--sapInformativeTextColor);
-        border-radius: 3px;
-        font-weight: 600;
-      }
-      .entry-size {
-        font-size: 0.75rem;
-        color: var(--sapContent_LabelColor);
-        flex-shrink: 0;
-      }
-      .entry-content {
-        border-top: 1px solid var(--sapGroup_TitleBorderColor);
-      }
+  styles: `
+    .data-section {
+      padding: 1rem;
+      background: var(--sapGroup_ContentBackground);
+      border-radius: 8px;
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--sapGroup_TitleBorderColor);
+    }
+    .header-icon {
+      font-size: 1.25rem;
+      color: var(--sapContent_IconColor);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+      flex: 1;
+    }
+    .entry-count {
+      font-size: 0.75rem;
+      color: var(--sapContent_LabelColor);
+      background: var(--sapButton_Lite_Background);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+    .data-entries {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .data-entry {
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .data-entry.expanded {
+      border-color: var(--sapContent_ForegroundBorderColor);
+    }
+    .entry-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: var(--sapList_Background);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .entry-header:hover {
+      background: var(--sapList_Hover_Background);
+    }
+    .expand-icon {
+      font-size: 0.75rem;
+      color: var(--sapContent_NonInteractiveIconColor);
+      flex-shrink: 0;
+    }
+    .file-icon {
+      font-size: 1rem;
+      color: var(--sapContent_IconColor);
+      flex-shrink: 0;
+    }
+    .entry-key {
+      font-family: var(--sapFontMonospacedFamily, monospace);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--sapTextColor);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .binary-badge {
+      font-size: 0.625rem;
+      text-transform: uppercase;
+      padding: 0.125rem 0.375rem;
+      background: var(--sapInformationBackground);
+      color: var(--sapInformativeTextColor);
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .entry-size {
+      font-size: 0.75rem;
+      color: var(--sapContent_LabelColor);
+      flex-shrink: 0;
+    }
+    .entry-content {
+      border-top: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .code-block {
+      margin: 0;
+      padding: 1rem;
+      background: var(--sapShell_Background, #1e1e1e);
+      color: var(--sapShell_TextColor, #d4d4d4);
+      font-family: var(
+        --sapFontMonospacedFamily,
+        'Consolas',
+        'Monaco',
+        monospace
+      );
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .binary-preview {
+      padding: 1rem;
+      background: var(--sapBackgroundColor);
+      text-align: center;
+    }
+    .binary-message {
+      font-size: 0.875rem;
+      color: var(--sapContent_LabelColor);
+      font-style: italic;
+    }
+    .reveal-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.25rem;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--sapContent_IconColor);
+      transition:
+        background 0.15s ease,
+        color 0.15s ease;
+    }
+    .reveal-button:hover {
+      background: var(--sapButton_Lite_Hover_Background);
+      color: var(--sapButton_Emphasized_TextColor, var(--sapContent_IconColor));
+    }
+    .reveal-button fd-icon {
+      font-size: 0.875rem;
+    }
+    .secret-hidden {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1.5rem;
+      background: var(--sapBackgroundColor);
+    }
+    .secret-icon {
+      font-size: 1rem;
+      color: var(--sapContent_NonInteractiveIconColor);
+    }
+    .secret-message {
+      font-size: 0.875rem;
+      color: var(--sapContent_LabelColor);
+      font-style: italic;
+    }
+    /* Light theme adjustments */
+    @media (prefers-color-scheme: light) {
       .code-block {
-        margin: 0;
-        padding: 1rem;
-        background: var(--sapShell_Background, #1e1e1e);
-        color: var(--sapShell_TextColor, #d4d4d4);
-        font-family: var(
-          --sapFontMonospacedFamily,
-          'Consolas',
-          'Monaco',
-          monospace
-        );
-        font-size: 0.8125rem;
-        line-height: 1.5;
-        overflow-x: auto;
-        white-space: pre;
-        max-height: 400px;
-        overflow-y: auto;
+        background: #f5f5f5;
+        color: #333;
       }
-      .binary-preview {
-        padding: 1rem;
-        background: var(--sapBackgroundColor);
-        text-align: center;
-      }
-      .binary-message {
-        font-size: 0.875rem;
-        color: var(--sapContent_LabelColor);
-        font-style: italic;
-      }
-      .reveal-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.25rem;
-        background: transparent;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        color: var(--sapContent_IconColor);
-        transition:
-          background 0.15s ease,
-          color 0.15s ease;
-      }
-      .reveal-button:hover {
-        background: var(--sapButton_Lite_Hover_Background);
-        color: var(
-          --sapButton_Emphasized_TextColor,
-          var(--sapContent_IconColor)
-        );
-      }
-      .reveal-button fd-icon {
-        font-size: 0.875rem;
-      }
-      .secret-hidden {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        padding: 1.5rem;
-        background: var(--sapBackgroundColor);
-      }
-      .secret-icon {
-        font-size: 1rem;
-        color: var(--sapContent_NonInteractiveIconColor);
-      }
-      .secret-message {
-        font-size: 0.875rem;
-        color: var(--sapContent_LabelColor);
-        font-style: italic;
-      }
-      /* Light theme adjustments */
-      @media (prefers-color-scheme: light) {
-        .code-block {
-          background: #f5f5f5;
-          color: #333;
-        }
-      }
-    `,
-  ],
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DataSectionComponent {
@@ -323,8 +316,7 @@ export class DataSectionComponent {
 
   protected readonly hasData = computed(() => {
     const res = this.resource();
-    const data = (res as any).data;
-    const binaryData = (res as any).binaryData;
+    const { data, binaryData } = res as DataResource;
     return (
       (data && Object.keys(data).length > 0) ||
       (binaryData && Object.keys(binaryData).length > 0)
@@ -333,8 +325,9 @@ export class DataSectionComponent {
 
   protected readonly dataEntries = computed((): DataEntry[] => {
     const res = this.resource();
-    const data = (res as any).data ?? {};
-    const binaryData = (res as any).binaryData ?? {};
+    const resource = res as DataResource;
+    const data = resource.data ?? {};
+    const binaryData = resource.binaryData ?? {};
     const entries: DataEntry[] = [];
     const isSecret = this.isSecret();
 

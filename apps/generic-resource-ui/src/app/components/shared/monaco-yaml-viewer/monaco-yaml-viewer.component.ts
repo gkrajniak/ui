@@ -11,23 +11,31 @@ import {
 } from '@angular/core';
 import type * as Monaco from 'monaco-editor';
 
+interface AmdRequire {
+  (modules: string[], onLoad: () => void): void;
+  config(options: { paths: Record<string, string> }): void;
+}
+
+interface MonacoAmdWindow {
+  require?: AmdRequire;
+  monaco?: typeof Monaco;
+}
+
 @Component({
   selector: 'app-monaco-yaml-viewer',
   standalone: true,
   template: `<div #editorContainer class="editor-container"></div>`,
-  styles: [
-    `
-      :host {
-        display: block;
-        height: 100%;
-        width: 100%;
-      }
-      .editor-container {
-        height: 100%;
-        width: 100%;
-      }
-    `,
-  ],
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+      width: 100%;
+    }
+    .editor-container {
+      height: 100%;
+      width: 100%;
+    }
+  `,
 })
 export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
   readonly content = input<string>('');
@@ -90,18 +98,19 @@ export class MonacoYamlViewerComponent implements OnInit, OnDestroy {
   }
 
   private loadMonaco(): void {
+    const amdWindow = window as unknown as MonacoAmdWindow;
     const onGotAmdLoader = () => {
-      (window as any).require.config({
+      amdWindow.require?.config({
         paths: { vs: 'assets/monaco/vs' },
       });
 
-      (window as any).require(['vs/editor/editor.main'], () => {
-        this.monaco = (window as any).monaco;
+      amdWindow.require?.(['vs/editor/editor.main'], () => {
+        this.monaco = amdWindow.monaco ?? null;
         this.initEditor();
       });
     };
 
-    if (!(window as any).require) {
+    if (!amdWindow.require) {
       const loaderScript = document.createElement('script');
       loaderScript.type = 'text/javascript';
       loaderScript.src = 'assets/monaco/vs/loader.js';

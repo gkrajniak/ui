@@ -27,8 +27,7 @@ interface LabelEntry {
           </span>
         }
         @if (hiddenEntries().length > 0 && !showHidden()) {
-          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-          <a fd-link (click)="toggleHidden()" class="show-more-link">
+          <a class="show-more-link" fd-link (click)="toggleHidden()">
             +{{ hiddenEntries().length }} hidden
           </a>
         }
@@ -42,8 +41,7 @@ interface LabelEntry {
               <span class="label-value">{{ truncateValue(label.value) }}</span>
             </span>
           }
-          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-          <a fd-link (click)="toggleHidden()" class="show-more-link">
+          <a class="show-more-link" fd-link (click)="toggleHidden()">
             Show less
           </a>
         }
@@ -52,53 +50,51 @@ interface LabelEntry {
       <span class="empty-text">None</span>
     }
   `,
-  styles: [
-    `
-      .labels-container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.375rem;
-        align-items: center;
-      }
-      .label-tag {
-        display: inline-flex;
-        font-size: 0.75rem;
-        border-radius: 4px;
-        overflow: hidden;
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-        max-width: 100%;
-      }
-      .label-key {
-        background: var(--sapList_Background);
-        padding: 0.25rem 0.5rem;
-        color: var(--sapContent_LabelColor);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 200px;
-      }
-      .label-value {
-        background: var(--sapBackgroundColor);
-        padding: 0.25rem 0.5rem;
-        color: var(--sapTextColor);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 250px;
-      }
-      .hidden-tag {
-        opacity: 0.7;
-      }
-      .show-more-link {
-        font-size: 0.75rem;
-        cursor: pointer;
-      }
-      .empty-text {
-        color: var(--sapContent_DisabledTextColor);
-        font-size: 0.875rem;
-      }
-    `,
-  ],
+  styles: `
+    .labels-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+      align-items: center;
+    }
+    .label-tag {
+      display: inline-flex;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+      max-width: 100%;
+    }
+    .label-key {
+      background: var(--sapList_Background);
+      padding: 0.25rem 0.5rem;
+      color: var(--sapContent_LabelColor);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+    .label-value {
+      background: var(--sapBackgroundColor);
+      padding: 0.25rem 0.5rem;
+      color: var(--sapTextColor);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 250px;
+    }
+    .hidden-tag {
+      opacity: 0.7;
+    }
+    .show-more-link {
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .empty-text {
+      color: var(--sapContent_DisabledTextColor);
+      font-size: 0.875rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LabelsDisplayComponent {

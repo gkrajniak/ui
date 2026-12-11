@@ -34,15 +34,14 @@ import {
   ],
   template: `
     @if (isOpen()) {
-      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div class="dialog-backdrop" (click)="onCancel()"></div>
-      <div class="dialog-container" role="dialog" aria-modal="true">
+      <div aria-modal="true" class="dialog-container" role="dialog">
         <div class="dialog-header">
           <h3 class="dialog-title">Delete Resource</h3>
         </div>
 
         <div class="dialog-body">
-          <fd-busy-indicator [loading]="deleting()" size="m" [block]="true">
+          <fd-busy-indicator size="m" [block]="true" [loading]="deleting()">
             <fd-message-strip type="warning" [dismissible]="false">
               This action cannot be undone. The resource will be permanently
               deleted.
@@ -58,15 +57,15 @@ import {
               <label fd-form-label>Resource Name</label>
               <input
                 fd-form-control
+                placeholder="Enter resource name"
                 type="text"
                 [(ngModel)]="confirmationInput"
-                placeholder="Enter resource name"
               />
             </div>
           </fd-busy-indicator>
         </div>
 
-        <div fd-bar barDesign="footer" class="dialog-footer">
+        <div barDesign="footer" class="dialog-footer" fd-bar>
           <div fd-bar-element>
             <button fd-button fdType="transparent" (click)="onCancel()">
               Cancel
@@ -86,54 +85,52 @@ import {
       </div>
     }
   `,
-  styles: [
-    `
-      .dialog-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: 1000;
-      }
-      .dialog-container {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: var(--sapBackgroundColor, white);
-        border-radius: 8px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-        z-index: 1001;
-        min-width: 400px;
-        max-width: 90vw;
-      }
-      .dialog-header {
-        padding: 1rem;
-        border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .dialog-title {
-        margin: 0;
-        font-size: 1.125rem;
-      }
-      .dialog-body {
-        padding: 1rem;
-      }
-      .dialog-footer {
-        border-top: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .confirmation-text {
-        margin: 1rem 0;
-      }
-      strong {
-        font-family: monospace;
-        background: var(--sapBackgroundColor);
-        padding: 0.125rem 0.25rem;
-        border-radius: 4px;
-      }
-    `,
-  ],
+  styles: `
+    .dialog-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+    }
+    .dialog-container {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--sapBackgroundColor, white);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      z-index: 1001;
+      min-width: 400px;
+      max-width: 90vw;
+    }
+    .dialog-header {
+      padding: 1rem;
+      border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .dialog-title {
+      margin: 0;
+      font-size: 1.125rem;
+    }
+    .dialog-body {
+      padding: 1rem;
+    }
+    .dialog-footer {
+      border-top: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .confirmation-text {
+      margin: 1rem 0;
+    }
+    strong {
+      font-family: monospace;
+      background: var(--sapBackgroundColor);
+      padding: 0.125rem 0.25rem;
+      border-radius: 4px;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeleteConfirmationModalComponent {

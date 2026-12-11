@@ -1,7 +1,13 @@
+import { ENV } from './env.token';
 import { MockGraphqlService } from './mock-graphql.service';
 import { Injectable, inject } from '@angular/core';
 import { gql } from '@apollo/client/core';
-import { CardData, DashboardCardSpec, ResourceNodeContext } from 'models/index';
+import {
+  CardData,
+  DashboardCardSpec,
+  Resource,
+  ResourceNodeContext,
+} from 'models/index';
 import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
 
@@ -11,7 +17,7 @@ import { ApolloFactory } from 'services/resource/apollo-factory';
 export class CardDataService {
   private apolloFactory = inject(ApolloFactory);
   private mockGraphql = inject(MockGraphqlService);
-  private env = inject<{ mockGraphql?: boolean }>('ENV' as any);
+  private env = inject(ENV);
 
   fetchCardData(
     spec: DashboardCardSpec,
@@ -57,7 +63,7 @@ export class CardDataService {
 
     const apollo = this.apolloFactory.apollo(context);
     return apollo
-      .query<Record<string, any>>({
+      .query<Record<string, unknown>>({
         query: gql`
           ${spec.dataQuery}
         `,
@@ -81,18 +87,21 @@ export class CardDataService {
       );
   }
 
-  private extractItems(data: Record<string, any>): any[] {
+  private extractItems(data: Record<string, unknown> | null): Resource[] {
     if (!data) return [];
     return this.findItems(data, 5);
   }
 
   /** Recursively walk the response tree to find the first `items` array. */
-  private findItems(obj: Record<string, any>, depth: number): any[] {
+  private findItems(obj: Record<string, unknown>, depth: number): Resource[] {
     if (depth <= 0 || !obj || typeof obj !== 'object') return [];
-    if (Array.isArray(obj['items'])) return obj['items'];
+    if (Array.isArray(obj['items'])) return obj['items'] as Resource[];
     for (const value of Object.values(obj)) {
       if (value && typeof value === 'object' && !Array.isArray(value)) {
-        const found = this.findItems(value as Record<string, any>, depth - 1);
+        const found = this.findItems(
+          value as Record<string, unknown>,
+          depth - 1,
+        );
         if (found.length > 0) return found;
       }
     }

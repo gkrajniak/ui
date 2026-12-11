@@ -31,8 +31,8 @@ import {
           <input
             fd-input-group-input
             id="search"
-            type="text"
             placeholder="Filter by name..."
+            type="text"
             [ngModel]="searchTerm()"
             (ngModelChange)="onSearchChange($event)"
           />
@@ -40,28 +40,25 @@ import {
       </div>
 
       @if (hasActiveFilters()) {
-        <!-- eslint-disable-next-line @angular-eslint/template/elements-content -->
         <button
           fd-button
           fdType="transparent"
-          label="Clear Filters"
           glyph="clear-filter"
+          label="Clear Filters"
           (click)="onClearFilters()"
         ></button>
       }
     </div>
   `,
-  styles: [
-    `
-      .filters-container {
-        display: flex;
-        align-items: flex-end;
-        gap: 1rem;
-        padding: 0.5rem 0;
-        margin-bottom: 1rem;
-      }
-    `,
-  ],
+  styles: `
+    .filters-container {
+      display: flex;
+      align-items: flex-end;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      margin-bottom: 1rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListFiltersComponent {

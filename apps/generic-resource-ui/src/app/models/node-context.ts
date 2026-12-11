@@ -26,8 +26,10 @@ export interface ResourceNodeContext {
   ui?: UiConfig;
 }
 
-export interface NodeContext extends Record<string, any> {
+export interface NodeContext extends Record<string, unknown> {
   token: string;
+  resourceId?: string;
+  'core_platform-mesh_io_accountId'?: string;
   accountId?: string;
   userId?: string;
   tenantId?: string;

@@ -18,28 +18,19 @@ import { DashboardCardSpec, ResourceNodeContext } from 'models/index';
   template: `
     @switch (spec().type) {
       @case ('count-card') {
-        <app-count-card [spec]="spec()" [context]="context()"></app-count-card>
+        <app-count-card [context]="context()" [spec]="spec()" />
       }
       @case ('list') {
-        <app-list-card [spec]="spec()" [context]="context()"></app-list-card>
+        <app-list-card [context]="context()" [spec]="spec()" />
       }
       @case ('status-summary') {
-        <app-status-summary-card
-          [spec]="spec()"
-          [context]="context()"
-        ></app-status-summary-card>
+        <app-status-summary-card [context]="context()" [spec]="spec()" />
       }
       @case ('status-table') {
-        <app-status-table-card
-          [spec]="spec()"
-          [context]="context()"
-        ></app-status-table-card>
+        <app-status-table-card [context]="context()" [spec]="spec()" />
       }
       @case ('bar-chart') {
-        <app-bar-chart-card
-          [spec]="spec()"
-          [context]="context()"
-        ></app-bar-chart-card>
+        <app-bar-chart-card [context]="context()" [spec]="spec()" />
       }
     }
   `,

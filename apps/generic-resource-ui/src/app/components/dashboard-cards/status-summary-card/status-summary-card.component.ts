@@ -35,10 +35,7 @@ import { ReadyStatusDetectorService } from 'services/view-generator/ready-status
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator
-            [loading]="true"
-            label="Loading..."
-          ></fd-busy-indicator>
+          <fd-busy-indicator label="Loading..." [loading]="true" />
         } @else if (cardData().error) {
           <span
             fd-object-status
@@ -67,54 +64,52 @@ import { ReadyStatusDetectorService } from 'services/view-generator/ready-status
       </fd-card-content>
     </fd-card>
   `,
-  styles: [
-    `
-      .summary-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.75rem;
-      }
-      .summary-tile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 0.75rem 0.5rem;
-        border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
-        border-radius: 4px;
-      }
-      .tile-count {
-        font-size: 1.5rem;
-        font-weight: 700;
-        line-height: 1;
-      }
-      .tile-label {
-        font-size: 0.75rem;
-        color: var(--sapContent_LabelColor);
-        margin-top: 0.25rem;
-      }
-      .tile-pct {
-        font-size: 0.6875rem;
-        color: var(--sapContent_LabelColor);
-      }
-      .total-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-top: 0.75rem;
-        margin-top: 0.75rem;
-        border-top: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .total-label {
-        font-size: 0.8125rem;
-        color: var(--sapContent_LabelColor);
-      }
-      .total-value {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-      }
-    `,
-  ],
+  styles: `
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+    .summary-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.75rem 0.5rem;
+      border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
+      border-radius: 4px;
+    }
+    .tile-count {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .tile-label {
+      font-size: 0.75rem;
+      color: var(--sapContent_LabelColor);
+      margin-top: 0.25rem;
+    }
+    .tile-pct {
+      font-size: 0.6875rem;
+      color: var(--sapContent_LabelColor);
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.75rem;
+      margin-top: 0.75rem;
+      border-top: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .total-label {
+      font-size: 0.8125rem;
+      color: var(--sapContent_LabelColor);
+    }
+    .total-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusSummaryCardComponent implements OnInit {
@@ -187,6 +182,8 @@ export class StatusSummaryCardComponent implements OnInit {
     this.cardDataService
       .fetchCardData(this.spec(), this.context())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((data) => this.cardData.set(data));
+      .subscribe((data) => {
+        this.cardData.set(data);
+      });
   }
 }

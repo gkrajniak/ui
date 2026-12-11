@@ -1,5 +1,6 @@
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
+import { ENV } from './services/dashboard/env.token';
 import { ContextEffects } from './state/context/context.effects';
 import { contextReducer } from './state/context/context.reducer';
 import { ResourcesEffects } from './state/resources/resources.effects';
@@ -85,6 +86,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptorsFromDi()),
     provideNoopAnimations(),
 
-    { provide: 'ENV', useValue: environment },
+    { provide: ENV, useValue: environment },
   ],
 };

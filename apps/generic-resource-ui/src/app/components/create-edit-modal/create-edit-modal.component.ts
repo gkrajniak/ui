@@ -59,7 +59,7 @@ import {
         </fd-dialog-header>
 
         <fd-dialog-body>
-          <fd-busy-indicator [loading]="saving()" size="m" [block]="true">
+          <fd-busy-indicator size="m" [block]="true" [loading]="saving()">
             <p class="editor-description">{{ description() }}</p>
             <div class="yaml-editor-container">
               <app-monaco-yaml-viewer
@@ -92,29 +92,27 @@ import {
       </fd-dialog>
     </ng-template>
   `,
-  styles: [
-    `
-      .editor-description {
-        color: var(--sapContent_LabelColor, #6a6d70);
-        font-size: 0.875rem;
-        margin: 0 0 0.75rem 0;
-      }
-      .yaml-editor-container {
-        height: 400px;
-        border: 1px solid var(--sapField_BorderColor, #89919a);
-        border-radius: 4px;
-        overflow: hidden;
-      }
-      .yaml-error {
-        color: var(--sapNegativeColor);
-        font-size: 0.875rem;
-        margin-bottom: 0.25rem;
-      }
-      .yaml-errors {
-        margin-top: 0.5rem;
-      }
-    `,
-  ],
+  styles: `
+    .editor-description {
+      color: var(--sapContent_LabelColor, #6a6d70);
+      font-size: 0.875rem;
+      margin: 0 0 0.75rem 0;
+    }
+    .yaml-editor-container {
+      height: 400px;
+      border: 1px solid var(--sapField_BorderColor, #89919a);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .yaml-error {
+      color: var(--sapNegativeColor);
+      font-size: 0.875rem;
+      margin-bottom: 0.25rem;
+    }
+    .yaml-errors {
+      margin-top: 0.5rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateEditModalComponent implements OnInit, OnDestroy {

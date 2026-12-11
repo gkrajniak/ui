@@ -46,10 +46,7 @@ interface ListItem {
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator
-            [loading]="true"
-            label="Loading..."
-          ></fd-busy-indicator>
+          <fd-busy-indicator label="Loading..." [loading]="true" />
         } @else if (cardData().error) {
           <span
             fd-object-status
@@ -67,7 +64,7 @@ interface ListItem {
                   [status]="
                     readyStatusDetector.detectReadyStatus(item.resource)
                   "
-                ></app-ready-status-badge>
+                />
               </li>
             }
           </ul>
@@ -78,46 +75,44 @@ interface ListItem {
       </fd-card-content>
     </fd-card>
   `,
-  styles: [
-    `
-      .list-items {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-      .list-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.5rem 0;
-        border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
-      }
-      .list-item:last-child {
-        border-bottom: none;
-      }
-      .item-name {
-        font-size: 0.875rem;
-        color: var(--sapTextColor);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        margin-right: 0.5rem;
-      }
-      .overflow-label {
-        font-size: 0.8125rem;
-        color: var(--sapContent_LabelColor);
-        text-align: center;
-        margin: 0.5rem 0 0;
-      }
-      .empty-message {
-        font-size: 0.875rem;
-        color: var(--sapContent_LabelColor);
-        text-align: center;
-        padding: 1rem 0;
-        margin: 0;
-      }
-    `,
-  ],
+  styles: `
+    .list-items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
+    }
+    .list-item:last-child {
+      border-bottom: none;
+    }
+    .item-name {
+      font-size: 0.875rem;
+      color: var(--sapTextColor);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-right: 0.5rem;
+    }
+    .overflow-label {
+      font-size: 0.8125rem;
+      color: var(--sapContent_LabelColor);
+      text-align: center;
+      margin: 0.5rem 0 0;
+    }
+    .empty-message {
+      font-size: 0.875rem;
+      color: var(--sapContent_LabelColor);
+      text-align: center;
+      padding: 1rem 0;
+      margin: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListCardComponent implements OnInit {
@@ -162,15 +157,17 @@ export class ListCardComponent implements OnInit {
     this.cardDataService
       .fetchCardData(this.spec(), this.context())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((data) => this.cardData.set(data));
+      .subscribe((data) => {
+        this.cardData.set(data);
+      });
   }
 
-  private resolveField(obj: any, path: string): string {
+  private resolveField(obj: unknown, path: string): string {
     const parts = path.split('.');
     let current = obj;
     for (const part of parts) {
       if (current == null) return '';
-      current = current[part];
+      current = (current as Record<string, unknown>)[part];
     }
     return String(current ?? '');
   }

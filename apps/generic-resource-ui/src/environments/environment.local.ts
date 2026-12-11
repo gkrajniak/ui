@@ -1,3 +1,5 @@
+import type { NodeContext } from '../app/models/node-context';
+
 export const environment = {
   production: false,
   mockGraphql: true,
@@ -14,5 +16,5 @@ export const environment = {
       singular: 'account',
       scope: 'Cluster',
     },
-  } as Partial<any>,
+  } as Partial<NodeContext>,
 };

@@ -33,7 +33,7 @@ export function stripManagedFields(resource: Resource): Resource {
 
   if (cleaned.metadata) {
     cleaned.metadata = { ...cleaned.metadata };
-    delete (cleaned.metadata as any).managedFields;
+    delete cleaned.metadata.managedFields;
   }
 
   return cleaned;
@@ -59,7 +59,7 @@ export function stripHiddenAnnotations(resource: Resource): Resource {
     if (Object.keys(filteredAnnotations).length > 0) {
       cleaned.metadata.annotations = filteredAnnotations;
     } else {
-      delete (cleaned.metadata as any).annotations;
+      delete cleaned.metadata.annotations;
     }
   }
 
@@ -78,38 +78,42 @@ export function countHiddenAnnotations(resource: Resource): number {
   ).length;
 }
 
-export function stripTypename(obj: any): any {
+export function stripTypename<T>(obj: T): T {
   if (Array.isArray(obj)) {
-    return obj.map((item) => stripTypename(item));
+    return obj.map((item: unknown) => stripTypename(item)) as T;
   }
 
   if (obj && typeof obj === 'object') {
-    const result: any = {};
-    for (const key of Object.keys(obj)) {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
       if (key !== '__typename') {
-        result[key] = stripTypename(obj[key]);
+        result[key] = stripTypename(value);
       }
     }
-    return result;
+    return result as T;
   }
 
   return obj;
 }
 
-export function getValueByPath(obj: any, path: string): any {
+export function getValueByPath(obj: unknown, path: string): unknown {
   if (!obj || !path) {
     return undefined;
   }
 
-  return path.split('.').reduce((acc, part) => {
+  return path.split('.').reduce<unknown>((acc, part) => {
     if (acc === undefined || acc === null) {
       return undefined;
     }
-    return acc[part];
+    return (acc as Record<string, unknown>)[part];
   }, obj);
 }
 
-export function setValueByPath(obj: any, path: string, value: any): void {
+export function setValueByPath(
+  obj: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): void {
   if (!obj || !path) {
     return;
   }
@@ -126,7 +130,7 @@ export function setValueByPath(obj: any, path: string, value: any): void {
     if (current[part] === undefined) {
       current[part] = {};
     }
-    current = current[part];
+    current = current[part] as Record<string, unknown>;
   }
 
   current[lastPart] = value;

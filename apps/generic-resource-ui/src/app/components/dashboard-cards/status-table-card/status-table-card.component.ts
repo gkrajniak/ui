@@ -17,6 +17,7 @@ import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/
 import {
   CardData,
   DashboardCardSpec,
+  Resource,
   ResourceNodeContext,
   StatusTableColumn,
   StatusTableConfig,
@@ -26,8 +27,8 @@ import { ReadyStatusDetectorService } from 'services/view-generator/ready-status
 import { humanizeFieldName } from 'utils/humanize';
 
 interface TableRow {
-  cells: Record<string, any>;
-  resource: any;
+  cells: Record<string, unknown>;
+  resource: Resource;
 }
 
 @Component({
@@ -49,10 +50,7 @@ interface TableRow {
       </fd-card-header>
       <fd-card-content>
         @if (cardData().loading) {
-          <fd-busy-indicator
-            [loading]="true"
-            label="Loading..."
-          ></fd-busy-indicator>
+          <fd-busy-indicator label="Loading..." [loading]="true" />
         } @else if (cardData().error) {
           <span
             fd-object-status
@@ -82,7 +80,7 @@ interface TableRow {
                       [status]="
                         readyStatusDetector.detectReadyStatus(row.resource)
                       "
-                    ></app-ready-status-badge>
+                    />
                   </td>
                 </tr>
               }
@@ -92,20 +90,18 @@ interface TableRow {
       </fd-card-content>
     </fd-card>
   `,
-  styles: [
-    `
-      table[fd-table] {
-        width: 100%;
-      }
-      .empty-message {
-        font-size: 0.875rem;
-        color: var(--sapContent_LabelColor);
-        text-align: center;
-        padding: 1rem 0;
-        margin: 0;
-      }
-    `,
-  ],
+  styles: `
+    table[fd-table] {
+      width: 100%;
+    }
+    .empty-message {
+      font-size: 0.875rem;
+      color: var(--sapContent_LabelColor);
+      text-align: center;
+      padding: 1rem 0;
+      margin: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusTableCardComponent implements OnInit {
@@ -149,7 +145,9 @@ export class StatusTableCardComponent implements OnInit {
     this.cardDataService
       .fetchCardData(this.spec(), this.context())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((data) => this.cardData.set(data));
+      .subscribe((data) => {
+        this.cardData.set(data);
+      });
   }
 
   private autoGenerateColumns(): StatusTableColumn[] {
@@ -190,12 +188,12 @@ export class StatusTableCardComponent implements OnInit {
     return columns;
   }
 
-  private resolveField(obj: any, path: string): any {
+  private resolveField(obj: unknown, path: string): unknown {
     const parts = path.split('.');
     let current = obj;
     for (const part of parts) {
       if (current == null) return undefined;
-      current = current[part];
+      current = (current as Record<string, unknown>)[part];
     }
     return current;
   }

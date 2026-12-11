@@ -51,7 +51,9 @@ export class SchemaService {
               subscriber.complete();
             }
           },
-          error: (err) => subscriber.error(err),
+          error: (err) => {
+            subscriber.error(err);
+          },
         });
       });
     });

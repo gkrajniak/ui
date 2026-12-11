@@ -87,19 +87,16 @@ interface CategoryGroup {
 
       @if (loading()) {
         <div class="dashboard-loading">
-          <fd-busy-indicator
-            [loading]="true"
-            label="Loading dashboard..."
-          ></fd-busy-indicator>
+          <fd-busy-indicator label="Loading dashboard..." [loading]="true" />
         </div>
       } @else if (error()) {
         <div class="dashboard-error">
-          <fd-icon glyph="message-warning" class="error-icon"></fd-icon>
+          <fd-icon class="error-icon" glyph="message-warning" />
           <span>{{ error() }}</span>
         </div>
       } @else if (cardsByCategory().length === 0) {
         <div class="dashboard-empty">
-          <fd-icon glyph="dashboard" class="empty-icon"></fd-icon>
+          <fd-icon class="empty-icon" glyph="dashboard" />
           <span>No dashboard cards available</span>
         </div>
       } @else {
@@ -107,36 +104,33 @@ interface CategoryGroup {
           <section class="category-section">
             <h3 class="category-title">{{ group.displayName }}</h3>
             <div
-              class="card-grid"
               cdkDropList
+              class="card-grid"
               [cdkDropListData]="group.name"
               (cdkDropListDropped)="onDrop($event)"
             >
               @for (card of group.cards; track getCardId(card)) {
                 <div
-                  class="card-wrapper"
-                  [class.card-pinned]="isPinned(card)"
-                  [class.card-hidden-style]="isHidden(card)"
-                  [class.card-wide]="isWide(card)"
                   cdkDrag
+                  class="card-wrapper"
+                  [class.card-hidden-style]="isHidden(card)"
+                  [class.card-pinned]="isPinned(card)"
+                  [class.card-wide]="isWide(card)"
                 >
-                  <div class="card-drag-placeholder" *cdkDragPlaceholder></div>
+                  <div *cdkDragPlaceholder class="card-drag-placeholder"></div>
                   <div class="card-inner">
                     <div class="card-overlay-actions">
                       @if (isPinned(card)) {
-                        <fd-icon
-                          glyph="pushpin-on"
-                          class="pin-indicator"
-                        ></fd-icon>
+                        <fd-icon class="pin-indicator" glyph="pushpin-on" />
                       }
                       <div class="card-action-buttons">
-                        <fd-popover [noArrow]="true" [placement]="'bottom-end'">
+                        <fd-popover placement="bottom-end" [noArrow]="true">
                           <fd-popover-control>
                             <button
+                              class="card-menu-trigger"
                               fd-button
                               fdType="transparent"
                               glyph="overflow"
-                              class="card-menu-trigger"
                             ></button>
                           </fd-popover-control>
                           <fd-popover-body>
@@ -164,10 +158,7 @@ interface CategoryGroup {
                         </fd-popover>
                       </div>
                     </div>
-                    <app-card-host
-                      [spec]="card.spec"
-                      [context]="context()!"
-                    ></app-card-host>
+                    <app-card-host [context]="context()!" [spec]="card.spec" />
                   </div>
                 </div>
               }
@@ -177,160 +168,157 @@ interface CategoryGroup {
       }
     </div>
   `,
-  styles: [
-    `
-      .dashboard {
-        padding: 1.5rem;
-        max-width: 1400px;
-        margin: 0 auto;
-      }
-      .dashboard-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-      }
-      .dashboard-title {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: var(--sapTextColor);
-        margin: 0;
-      }
-      .dashboard-loading,
-      .dashboard-error,
-      .dashboard-empty {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.75rem;
-        padding: 3rem 1rem;
-        color: var(--sapContent_LabelColor);
-      }
-      .error-icon {
-        font-size: 2rem;
-        color: var(--sapNegativeColor);
-      }
-      .empty-icon {
-        font-size: 2rem;
-        color: var(--sapContent_IconColor);
-      }
-      .category-section {
-        margin-bottom: 1.5rem;
-      }
-      .category-title {
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--sapContent_LabelColor);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin: 0 0 0.75rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .card-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-        gap: 1rem;
-      }
-      .card-wrapper {
-        min-width: 0;
-      }
+  styles: `
+    .dashboard {
+      padding: 1.5rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .dashboard-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .dashboard-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--sapTextColor);
+      margin: 0;
+    }
+    .dashboard-loading,
+    .dashboard-error,
+    .dashboard-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 3rem 1rem;
+      color: var(--sapContent_LabelColor);
+    }
+    .error-icon {
+      font-size: 2rem;
+      color: var(--sapNegativeColor);
+    }
+    .empty-icon {
+      font-size: 2rem;
+      color: var(--sapContent_IconColor);
+    }
+    .category-section {
+      margin-bottom: 1.5rem;
+    }
+    .category-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--sapContent_LabelColor);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+    .card-wrapper {
+      min-width: 0;
+    }
+    .card-wrapper.card-wide {
+      grid-column: span 2;
+    }
+    @media (max-width: 700px) {
       .card-wrapper.card-wide {
-        grid-column: span 2;
+        grid-column: span 1;
       }
-      @media (max-width: 700px) {
-        .card-wrapper.card-wide {
-          grid-column: span 1;
-        }
-      }
-      .card-wrapper.card-pinned .card-inner {
-        border-left: 3px solid var(--sapInformativeColor, #0a6ed1);
-        border-radius: var(--fdCard_Border_Corner_Radius, 0.75rem);
-      }
-      .card-wrapper.card-hidden-style .card-inner {
-        opacity: 0.5;
-      }
-      .card-inner {
-        position: relative;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-      }
-      :host ::ng-deep app-card-host {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-      }
-      :host ::ng-deep app-card-host > * {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-      }
-      :host ::ng-deep fd-card {
-        flex: 1;
-      }
-      :host ::ng-deep .fd-card__header {
-        padding: 1rem 1rem 0.5rem;
-      }
-      :host ::ng-deep .fd-card__content {
-        padding: 0 1rem 1rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        flex: 1;
-      }
-      .card-overlay-actions {
-        position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        z-index: 10;
-        pointer-events: none;
-      }
-      .card-action-buttons {
-        pointer-events: all;
-        opacity: 0;
-        transition: opacity 0.15s ease;
-      }
-      .card-wrapper:hover .card-action-buttons {
-        opacity: 1;
-      }
-      .pin-indicator {
-        font-size: 0.75rem;
-        color: var(--sapInformativeColor, #0a6ed1);
-        pointer-events: none;
-      }
-      .card-menu-trigger {
-        min-width: unset !important;
-        min-height: unset !important;
-        padding: 0.25rem !important;
-      }
+    }
+    .card-wrapper.card-pinned .card-inner {
+      border-left: 3px solid var(--sapInformativeColor, #0a6ed1);
+      border-radius: var(--fdCard_Border_Corner_Radius, 0.75rem);
+    }
+    .card-wrapper.card-hidden-style .card-inner {
+      opacity: 0.5;
+    }
+    .card-inner {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    :host ::ng-deep app-card-host {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    :host ::ng-deep app-card-host > * {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    :host ::ng-deep fd-card {
+      flex: 1;
+    }
+    :host ::ng-deep .fd-card__header {
+      padding: 1rem 1rem 0.5rem;
+    }
+    :host ::ng-deep .fd-card__content {
+      padding: 0 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      flex: 1;
+    }
+    .card-overlay-actions {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .card-action-buttons {
+      pointer-events: all;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .card-wrapper:hover .card-action-buttons {
+      opacity: 1;
+    }
+    .pin-indicator {
+      font-size: 0.75rem;
+      color: var(--sapInformativeColor, #0a6ed1);
+      pointer-events: none;
+    }
+    .card-menu-trigger {
+      min-width: unset !important;
+      min-height: unset !important;
+      padding: 0.25rem !important;
+    }
 
-      /* CDK Drag & Drop */
-      .cdk-drag-preview {
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
-        border-radius: 4px;
-        opacity: 0.9;
-      }
-      .cdk-drag-animating {
-        transition: transform 200ms ease;
-      }
-      .card-drag-placeholder {
-        background: var(--sapField_Background, #f5f6f7);
-        border: 2px dashed var(--sapGroup_ContentBorderColor, #d9d9d9);
-        border-radius: 4px;
-        min-height: 120px;
-        transition: transform 200ms ease;
-      }
-      .card-grid.cdk-drop-list-dragging
-        .card-wrapper:not(.cdk-drag-placeholder) {
-        transition: transform 200ms ease;
-      }
-    `,
-  ],
+    /* CDK Drag & Drop */
+    .cdk-drag-preview {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+      border-radius: 4px;
+      opacity: 0.9;
+    }
+    .cdk-drag-animating {
+      transition: transform 200ms ease;
+    }
+    .card-drag-placeholder {
+      background: var(--sapField_Background, #f5f6f7);
+      border: 2px dashed var(--sapGroup_ContentBorderColor, #d9d9d9);
+      border-radius: 4px;
+      min-height: 120px;
+      transition: transform 200ms ease;
+    }
+    .card-grid.cdk-drop-list-dragging .card-wrapper:not(.cdk-drag-placeholder) {
+      transition: transform 200ms ease;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit {

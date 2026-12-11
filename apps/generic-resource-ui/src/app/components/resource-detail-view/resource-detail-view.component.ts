@@ -33,14 +33,7 @@ import { CopyButtonComponent } from 'components/shared/copy-button/copy-button.c
 import { LabelsDisplayComponent } from 'components/shared/labels-display/labels-display.component';
 import { ReadyStatusBadgeComponent } from 'components/shared/ready-status-badge/ready-status-badge.component';
 import { ValueCellComponent } from 'components/shared/value-cell/value-cell.component';
-import {
-  combineLatest,
-  distinctUntilChanged,
-  filter,
-  map,
-  switchMap,
-  take,
-} from 'rxjs';
+import { combineLatest, distinctUntilChanged, filter, map, take } from 'rxjs';
 import { ContextService } from 'services/context/context.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import { setNamespace } from 'state/context/context.actions';
@@ -88,7 +81,7 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
     CopyButtonComponent,
   ],
   template: `
-    <fd-busy-indicator [loading]="loading()" size="m" [block]="true">
+    <fd-busy-indicator size="m" [block]="true" [loading]="loading()">
       @if (resource()) {
         <fdp-dynamic-page
           ariaLabel="Resource Detail"
@@ -96,11 +89,10 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
           [autoResponsive]="false"
         >
           <fdp-dynamic-page-title
-            [title]="resource()!.metadata.name"
             [subtitle]="subtitle()"
+            [title]="resource()!.metadata.name"
           >
             <fdp-dynamic-page-global-actions>
-              <!-- eslint-disable @angular-eslint/template/elements-content -->
               <fd-toolbar fdType="transparent" [clearBorder]="true">
                 <button
                   fd-button
@@ -123,7 +115,6 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                   (click)="onDelete()"
                 ></button>
               </fd-toolbar>
-              <!-- eslint-enable @angular-eslint/template/elements-content -->
             </fdp-dynamic-page-global-actions>
           </fdp-dynamic-page-title>
 
@@ -134,9 +125,9 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                 <fd-facet type="key-value">
                   <label fd-form-label [colon]="true">Status</label>
                   <app-ready-status-badge
-                    [status]="readyStatus()"
                     [showMessage]="true"
-                  ></app-ready-status-badge>
+                    [status]="readyStatus()"
+                  />
                 </fd-facet>
               }
 
@@ -154,26 +145,25 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                 <label fd-form-label [colon]="true">Created</label>
                 <span>
                   <app-value-cell
-                    [value]="resource()!.metadata.creationTimestamp"
                     type="date"
-                  ></app-value-cell>
+                    [value]="resource()!.metadata.creationTimestamp"
+                  />
                 </span>
               </fd-facet>
 
               @if (hasLabels()) {
-                <fd-facet type="custom" class="labels-facet">
+                <fd-facet class="labels-facet" type="custom">
                   <div class="facet-labels-section">
                     <label fd-form-label [colon]="true">Labels</label>
                     <app-labels-display
                       [labels]="resource()!.metadata.labels"
                       [maxLabels]="5"
-                    ></app-labels-display>
+                    />
                   </div>
                 </fd-facet>
               }
 
-              <fd-facet type="custom" class="more-link-facet">
-                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+              <fd-facet class="more-link-facet" type="custom">
                 <span class="show-more-link" (click)="toggleExtendedMetadata()">
                   {{ showExtendedMetadata() ? 'Show less' : 'More...' }}
                 </span>
@@ -205,34 +195,34 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                   </fd-facet>
                 }
 
-                <fd-facet type="key-value" class="uid-facet">
+                <fd-facet class="uid-facet" type="key-value">
                   <label fd-form-label [colon]="true">UID</label>
                   <span class="uid-container">
                     <span class="uid-text">
                       {{ resource()!.metadata.uid }}
                     </span>
                     <app-copy-button
-                      [value]="resource()!.metadata.uid ?? ''"
                       label="UID"
-                    ></app-copy-button>
+                      [value]="resource()!.metadata.uid ?? ''"
+                    />
                   </span>
                 </fd-facet>
 
                 @if (hasAnnotations()) {
-                  <fd-facet type="custom" class="labels-facet">
+                  <fd-facet class="labels-facet" type="custom">
                     <div class="facet-labels-section">
                       <label fd-form-label [colon]="true">Annotations</label>
                       <app-labels-display
+                        [hideAnnotations]="true"
                         [labels]="resource()!.metadata.annotations"
                         [maxLabels]="10"
-                        [hideAnnotations]="true"
-                      ></app-labels-display>
+                      />
                     </div>
                   </fd-facet>
                 }
 
                 @if (hasFinalizers()) {
-                  <fd-facet type="custom" class="labels-facet">
+                  <fd-facet class="labels-facet" type="custom">
                     <div class="facet-labels-section">
                       <label fd-form-label [colon]="true">Finalizers</label>
                       <div class="finalizers-list">
@@ -248,7 +238,7 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
                 }
 
                 @if (hasOwnerReferences()) {
-                  <fd-facet type="custom" class="labels-facet">
+                  <fd-facet class="labels-facet" type="custom">
                     <div class="facet-labels-section">
                       <label fd-form-label [colon]="true"
                         >Owner References</label
@@ -274,19 +264,19 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
           <fdp-dynamic-page-content>
             <div class="sections-container">
               <app-spec-section
-                [resource]="resource()!"
                 [fieldAnalysis]="fieldAnalysis()"
-              ></app-spec-section>
+                [resource]="resource()!"
+              />
 
               <app-data-section
                 [resource]="resource()!"
                 [resourceDefinition]="resourceDefinition()"
-              ></app-data-section>
+              />
 
               <app-status-section
-                [resource]="resource()!"
                 [fieldAnalysis]="fieldAnalysis()"
-              ></app-status-section>
+                [resource]="resource()!"
+              />
             </div>
           </fdp-dynamic-page-content>
         </fdp-dynamic-page>
@@ -295,107 +285,105 @@ import { selectYamlPanelOpen } from 'state/ui/ui.selectors';
 
     <div class="yaml-panel" [class.open]="yamlPanelOpen()">
       @if (resource() && yamlPanelOpen()) {
-        <app-yaml-panel [resource]="resource()!"></app-yaml-panel>
+        <app-yaml-panel [resource]="resource()!" />
       }
     </div>
   `,
-  styles: [
-    `
-      :host {
-        display: block;
-        height: 100%;
-        position: relative;
-      }
-      .sections-container {
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+      position: relative;
+    }
+    .sections-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .yaml-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 50vw;
+      min-width: 500px;
+      max-width: 900px;
+      height: 100%;
+      background: var(--sapBackgroundColor);
+      border-left: 1px solid var(--sapGroup_TitleBorderColor);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      box-shadow: -4px 0 12px rgba(0, 0, 0, 0.1);
+    }
+    .yaml-panel.open {
+      transform: translateX(0);
+    }
+    .uid-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .uid-text {
+      font-family: monospace;
+      font-size: 0.8125rem;
+    }
+    .uid-facet {
+      max-width: 220px;
+    }
+    .labels-facet {
+      min-width: 200px;
+    }
+    .facet-labels-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .more-link-facet {
+      display: flex;
+      align-items: center;
+    }
+    .show-more-link {
+      color: var(--sapLinkColor);
+      cursor: pointer;
+      font-size: 0.875rem;
+      padding: 0.25rem 0.5rem;
+    }
+    .show-more-link:hover {
+      text-decoration: underline;
+    }
+    .extended-metadata {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--sapGroup_TitleBorderColor);
+    }
+    .finalizers-list,
+    .owner-refs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+    }
+    .finalizer-tag,
+    .owner-ref-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--sapList_Background);
+      border: 1px solid var(--sapGroup_TitleBorderColor);
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    :host ::ng-deep {
+      .fd-facet-group {
         display: flex;
-        flex-direction: column;
-        gap: 1rem;
-      }
-      .yaml-panel {
-        position: fixed;
-        top: 0;
-        right: 0;
-        width: 50vw;
-        min-width: 500px;
-        max-width: 900px;
-        height: 100%;
-        background: var(--sapBackgroundColor);
-        border-left: 1px solid var(--sapGroup_TitleBorderColor);
-        transform: translateX(100%);
-        transition: transform 0.3s ease;
-        z-index: 1000;
-        box-shadow: -4px 0 12px rgba(0, 0, 0, 0.1);
-      }
-      .yaml-panel.open {
-        transform: translateX(0);
-      }
-      .uid-container {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      .uid-text {
-        font-family: monospace;
-        font-size: 0.8125rem;
-      }
-      .uid-facet {
-        max-width: 220px;
-      }
-      .labels-facet {
-        min-width: 200px;
-      }
-      .facet-labels-section {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
-      .more-link-facet {
-        display: flex;
-        align-items: center;
-      }
-      .show-more-link {
-        color: var(--sapLinkColor);
-        cursor: pointer;
-        font-size: 0.875rem;
-        padding: 0.25rem 0.5rem;
-      }
-      .show-more-link:hover {
-        text-decoration: underline;
-      }
-      .extended-metadata {
-        margin-top: 0.75rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid var(--sapGroup_TitleBorderColor);
-      }
-      .finalizers-list,
-      .owner-refs-list {
-        display: flex;
+        align-items: flex-start;
         flex-wrap: wrap;
-        gap: 0.375rem;
+        gap: 0.5rem;
       }
-      .finalizer-tag,
-      .owner-ref-tag {
-        display: inline-block;
-        font-size: 0.75rem;
-        padding: 0.25rem 0.5rem;
-        background: var(--sapList_Background);
-        border: 1px solid var(--sapGroup_TitleBorderColor);
-        border-radius: 4px;
-        font-family: monospace;
+      .fd-facet {
+        margin-bottom: 0;
       }
-      :host ::ng-deep {
-        .fd-facet-group {
-          display: flex;
-          align-items: flex-start;
-          flex-wrap: wrap;
-          gap: 0.5rem;
-        }
-        .fd-facet {
-          margin-bottom: 0;
-        }
-      }
-    `,
-  ],
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResourceDetailViewComponent implements OnInit {

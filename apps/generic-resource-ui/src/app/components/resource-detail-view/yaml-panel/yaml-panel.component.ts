@@ -49,102 +49,101 @@ import { closeYamlPanel } from 'state/ui/ui.actions';
     <div class="yaml-panel-container">
       <fd-toolbar size="xs">
         <h5 fd-title [headerSize]="5">YAML</h5>
-        <fd-toolbar-spacer></fd-toolbar-spacer>
+        <fd-toolbar-spacer />
         @if (editMode()) {
           <button
+            ariaLabel="Save"
             fd-button
             fdType="emphasized"
             glyph="save"
-            ariaLabel="Save"
             [disabled]="saving() || !hasChanges()"
             (click)="onSave()"
           >
             Save
           </button>
           <button
+            ariaLabel="Cancel editing"
             fd-button
             fdType="transparent"
             glyph="decline"
-            ariaLabel="Cancel editing"
             [disabled]="saving()"
             (click)="onCancelEdit()"
           >
             Cancel
           </button>
-          <fd-toolbar-separator></fd-toolbar-separator>
+          <fd-toolbar-separator />
         } @else {
           @if (isOutdated()) {
             <button
+              ariaLabel="Refresh - newer version available"
               fd-button
               fdType="transparent"
               glyph="refresh"
-              ariaLabel="Refresh - newer version available"
               [disabled]="loading()"
               (click)="onRefresh()"
             >
               Refresh
             </button>
-            <fd-toolbar-separator></fd-toolbar-separator>
+            <fd-toolbar-separator />
           }
           <button
+            ariaLabel="Edit"
             fd-button
             fdType="transparent"
             glyph="edit"
-            ariaLabel="Edit"
             [disabled]="loading()"
             (click)="onEdit()"
           >
             Edit
           </button>
-          <fd-toolbar-separator></fd-toolbar-separator>
+          <fd-toolbar-separator />
           <button
             fd-button
             fdType="transparent"
-            [glyph]="hideManagedFields() ? 'show' : 'hide'"
             [ariaLabel]="
               hideManagedFields() ? 'Show system fields' : 'Hide system fields'
             "
             [disabled]="loading()"
+            [glyph]="hideManagedFields() ? 'show' : 'hide'"
             (click)="toggleManagedFields()"
           >
             {{
               hideManagedFields() ? 'Show system fields' : 'Hide system fields'
             }}
           </button>
-          <fd-toolbar-separator></fd-toolbar-separator>
+          <fd-toolbar-separator />
         }
-        <!-- eslint-disable @angular-eslint/template/elements-content -->
+
         <button
+          ariaLabel="Copy"
           fd-button
           fdType="transparent"
           glyph="copy"
-          ariaLabel="Copy"
           [disabled]="loading() || saving()"
           (click)="onCopy()"
         ></button>
         <button
+          ariaLabel="Download"
           fd-button
           fdType="transparent"
           glyph="download"
-          ariaLabel="Download"
           [disabled]="loading() || saving()"
           (click)="onDownload()"
         ></button>
         <button
+          ariaLabel="Close"
           fd-button
           fdType="transparent"
           glyph="decline"
-          ariaLabel="Close"
           (click)="onClose()"
         ></button>
-        <!-- eslint-enable @angular-eslint/template/elements-content -->
       </fd-toolbar>
 
       <fd-busy-indicator
-        [loading]="loading() || saving()"
+        class="yaml-content-container"
         size="m"
         [block]="true"
-        class="yaml-content-container"
+        [loading]="loading() || saving()"
       >
         @if (error()) {
           <div class="error-message">
@@ -156,35 +155,33 @@ import { closeYamlPanel } from 'state/ui/ui.actions';
             [content]="displayContent()"
             [readOnly]="!editMode()"
             (contentChanged)="onContentChanged($event)"
-          ></app-monaco-yaml-viewer>
+          />
         }
       </fd-busy-indicator>
     </div>
   `,
-  styles: [
-    `
-      .yaml-panel-container {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        background: var(--sapBackgroundColor);
-      }
-      .yaml-content-container {
-        flex: 1;
-        overflow: hidden;
-      }
-      .error-message {
-        padding: 1rem;
-        color: var(--sapNegativeTextColor);
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .error-icon {
-        font-size: 1.25rem;
-      }
-    `,
-  ],
+  styles: `
+    .yaml-panel-container {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--sapBackgroundColor);
+    }
+    .yaml-content-container {
+      flex: 1;
+      overflow: hidden;
+    }
+    .error-message {
+      padding: 1rem;
+      color: var(--sapNegativeTextColor);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .error-icon {
+      font-size: 1.25rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class YamlPanelComponent implements OnInit {

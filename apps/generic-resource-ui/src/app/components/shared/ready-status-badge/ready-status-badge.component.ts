@@ -13,9 +13,9 @@ import { ReadyStatus, ReadyStatusType } from 'models/index';
   template: `
     <span
       fd-object-status
-      [status]="fdStatus()"
       [inverted]="inverted()"
       [label]="displayLabel()"
+      [status]="fdStatus()"
     ></span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

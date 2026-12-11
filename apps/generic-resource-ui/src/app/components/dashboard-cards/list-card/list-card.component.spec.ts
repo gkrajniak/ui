@@ -9,6 +9,7 @@ import {
 } from 'models/index';
 import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
+import { ENV } from 'services/dashboard/env.token';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
 import type { Mock } from 'vitest';
 
@@ -45,7 +46,7 @@ describe('ListCardComponent', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: CardDataService, useValue: mockCardDataService },
-        { provide: 'ENV', useValue: { mockGraphql: true } },
+        { provide: ENV, useValue: { mockGraphql: true } },
         ReadyStatusDetectorService,
       ],
     }).compileComponents();

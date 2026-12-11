@@ -2,8 +2,8 @@ export interface Resource {
   apiVersion?: string;
   kind?: string;
   metadata: ResourceMetadata;
-  spec?: Record<string, any>;
-  status?: Record<string, any>;
+  spec?: Record<string, unknown>;
+  status?: Record<string, unknown>;
 }
 
 export interface ResourceMetadata {
@@ -18,6 +18,7 @@ export interface ResourceMetadata {
   finalizers?: string[];
   ownerReferences?: OwnerReference[];
   generation?: number;
+  managedFields?: unknown[];
 }
 
 export interface OwnerReference {
