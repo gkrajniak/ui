@@ -245,7 +245,7 @@ pnpm run build --configuration=production
 
 ```bash
 # Build Docker image
-docker build -t generic-resource-ui:local .
+docker build -t generic-resource-ui:local --file Dockerfile ../..
 
 # Load into Kind
 kind load docker-image generic-resource-ui:local --name platform-mesh

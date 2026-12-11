@@ -21,6 +21,7 @@ jobs:
       packages: ${{ steps.affected.outputs.packages }}
       portal-image: ${{ steps.portal-image.outputs.affected }}
       iam-ui-image: ${{ steps.iam-ui-image.outputs.affected }}
+      generic-resource-ui-image: ${{ steps.generic-resource-ui-image.outputs.affected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,6 +73,21 @@ jobs:
           fi
           echo "affected=${affected}" >> "$GITHUB_OUTPUT"
           echo "iam-ui image affected: ${affected}"
+
+      - name: Check whether the generic-resource-ui image is affected
+        id: generic-resource-ui-image
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PACKAGES: ${{ steps.affected.outputs.packages }}
+        run: |
+          if jq --exit-status 'any(.[]; .path == "apps/generic-resource-ui")' <<<"$PACKAGES" >/dev/null ||
+            git diff --name-only "$BASE" HEAD -- apps/generic-resource-ui | grep -q .; then
+            affected=true
+          else
+            affected=false
+          fi
+          echo "affected=${affected}" >> "$GITHUB_OUTPUT"
+          echo "generic-resource-ui image affected: ${affected}"
 
   workspace:
     name: Check workspace files
@@ -149,3 +165,17 @@ jobs:
 
       - name: Build the image
         run: docker build --file apps/iam-ui/Dockerfile .
+
+  generic-resource-ui-image:
+    name: Build the generic-resource-ui image
+    needs: affected
+    if: needs.affected.outputs.generic-resource-ui-image == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --file apps/generic-resource-ui/Dockerfile .

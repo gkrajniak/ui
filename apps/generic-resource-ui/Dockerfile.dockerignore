@@ -1,0 +1,21 @@
+## ignore everything
+**
+
+## positive list the workspace files the generic-resource-ui build needs
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!tsconfig.angular.json
+!apps/generic-resource-ui
+
+## leave out local installs, build output, local secrets and test output
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+apps/generic-resource-ui/certs
+apps/generic-resource-ui/.secret
+apps/generic-resource-ui/e2e
+apps/generic-resource-ui/test-results
+apps/generic-resource-ui/playwright-report
