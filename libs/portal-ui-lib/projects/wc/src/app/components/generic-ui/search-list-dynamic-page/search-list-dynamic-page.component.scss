@@ -26,19 +26,19 @@ ui5-dynamic-page.has-filters::part(fit-content) {
   padding-block: 0;
 }
 
-ui5-tabcontainer + .table-content {
+ui5-tabcontainer ~ :is(.table-content, .sort-settings-bar) {
   --search-list-table-padding: var(--_ui5_dynamic_page_title_padding_S);
 }
 
-ui5-tabcontainer[media-range='M'] + .table-content {
+ui5-tabcontainer[media-range='M'] ~ :is(.table-content, .sort-settings-bar) {
   --search-list-table-padding: var(--_ui5_dynamic_page_title_padding_M);
 }
 
-ui5-tabcontainer[media-range='L'] + .table-content {
+ui5-tabcontainer[media-range='L'] ~ :is(.table-content, .sort-settings-bar) {
   --search-list-table-padding: var(--_ui5_dynamic_page_title_padding_L);
 }
 
-ui5-tabcontainer[media-range='XL'] + .table-content {
+ui5-tabcontainer[media-range='XL'] ~ :is(.table-content, .sort-settings-bar) {
   --search-list-table-padding: var(--_ui5_dynamic_page_title_padding_XL);
 }
 
@@ -51,6 +51,18 @@ ui5-tabcontainer[media-range='XL'] + .table-content {
 mfp-declarative-table {
   display: block;
   margin-top: 1rem;
+}
+
+.sort-settings-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: var(--search-list-table-padding, 0);
+  padding-top: 1rem;
+}
+
+// The gear sits directly on top of the table header.
+.sort-settings-bar ~ .table-content mfp-declarative-table {
+  margin-top: 0.25rem;
 }
 
 ui5-tabcontainer {

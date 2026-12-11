@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { GenericResource } from '@openmfp/ngx';
+import { GenericResource, TableSortState } from '@openmfp/ngx';
 import {
   ReadResources,
   ReadResourcesPagination,
@@ -9,8 +9,8 @@ import {
   ReadResourcesSubscriptionResult,
   ResourceNodeContext,
 } from '@platform-mesh/portal-ui-lib/services';
-import { EMPTY, Observable, throwError } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { EMPTY, Observable, of, throwError } from 'rxjs';
+import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 
 export interface OpenSearchRequest {
   q: string; // (required): free-text query
@@ -19,6 +19,15 @@ export interface OpenSearchRequest {
   cursor?: string; // (optional): opaque pagination cursor
   page?: number; // (optional): 1-based page number for page-based pagination
   filters?: Record<string, string>; // (optional, repeatable): exact-match filters, sent as `filter.<field>=<value>`; requires `resource`
+  fields?: string[]; // (optional): fields the query searches in; sent as `fields=a,b,c`; must be index fields (default, filterable, or semantic)
+  sort?: TableSortState; // (optional): sort by field; sent as `sort=<property>&ascending=<true|false>`
+}
+
+interface IndexedResource {
+  resource: string;
+  defaultFields?: string[];
+  filterableFields?: string[];
+  semanticFields?: string[];
 }
 
 export interface OpenSearchResult {
@@ -55,6 +64,77 @@ export interface OpenSearchResource extends GenericResource {
 @Injectable({ providedIn: 'root' })
 export class OpenSearchService {
   private httpClient = inject(HttpClient);
+
+  private indexedResourcesCache = new Map<
+    string,
+    Observable<IndexedResource[]>
+  >();
+
+  /**
+   * Fetches `<openSearchApiUrl>/resources` and returns an observable of all
+   * index entries for the given URL. The response depends on the organization,
+   * so it is cached per base URL and organization using `shareReplay(1)`. On error the cache entry is removed so the next call
+   * retries the HTTP request rather than replaying the error.
+   */
+  private fetchIndexedResources(
+    openSearchApiUrl: string,
+    organization: string | undefined,
+    token: string | undefined,
+  ): Observable<IndexedResource[]> {
+    const baseUrl = openSearchApiUrl.replace(/\/$/, '');
+    const cacheKey = `${baseUrl}|${organization ?? ''}`;
+    const cached = this.indexedResourcesCache.get(cacheKey);
+    if (cached) return cached;
+
+    const obs$ = this.httpClient
+      .get<{ resources: IndexedResource[] }>(`${baseUrl}/resources`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .pipe(
+        map((r) => r.resources ?? []),
+        tap({ error: () => this.indexedResourcesCache.delete(cacheKey) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.indexedResourcesCache.set(cacheKey, obs$);
+    return obs$;
+  }
+
+  /**
+   * Returns the intersection of `candidates` with the index fields
+   * (defaultFields ∪ filterableFields ∪ semanticFields) for `resource`. If
+   * `resource` is absent, `openSearchApiUrl` is missing, `candidates` is empty,
+   * the resource is not found in the response, or the request fails, an empty
+   * array is returned — the caller must then omit the `fields` param entirely
+   * so search falls back to all default fields.
+   */
+  getEffectiveFields(
+    nodeContext: ResourceNodeContext,
+    resource: string | undefined,
+    candidates: string[],
+  ): Observable<string[]> {
+    if (!resource || !candidates.length) return of([]);
+
+    const openSearchApiUrl = nodeContext.portalContext.openSearchApiUrl;
+    if (!openSearchApiUrl) return of([]);
+
+    return this.fetchIndexedResources(
+      openSearchApiUrl,
+      nodeContext.organization,
+      nodeContext.token,
+    ).pipe(
+      map((entries) => {
+        const entry = entries.find((e) => e.resource === resource);
+        if (!entry) return [];
+        const indexFields = new Set([
+          ...(entry.defaultFields ?? []),
+          ...(entry.filterableFields ?? []),
+          ...(entry.semanticFields ?? []),
+        ]);
+        return candidates.filter((p) => indexFields.has(p));
+      }),
+      catchError(() => of([] as string[])),
+    );
+  }
 
   listResources = (
     nodeContext: ResourceNodeContext,
@@ -115,6 +195,16 @@ export class OpenSearchService {
 
     for (const [field, value] of Object.entries(request.filters ?? {})) {
       params = params.set(`filter.${field}`, value);
+    }
+
+    if (request.fields?.length) {
+      params = params.set('fields', request.fields.join(','));
+    }
+
+    if (request.sort) {
+      params = params
+        .set('sort', request.sort.property)
+        .set('ascending', String(request.sort.ascending));
     }
 
     return params;

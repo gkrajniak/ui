@@ -528,6 +528,12 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list page shows the header and the found resources' --debug
   ```
 
+- search list page › search runs and omits fields when the resources index endpoint fails
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list page search runs and omits fields when the resources index endpoint fails' --debug
+  ```
+
 - when the search fails › keeps the header, the URL and the side navigation and shows the 401 error instead of the table for HTTP 401 Unauthorized
 
   ```bash
@@ -610,4 +616,82 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list node parameters uses defaults for invalid pagination and tab without rewriting canonical node parameters' --debug
+  ```
+
+- search list sorting › shows the tab counts and a filled sort dialog after navigating from the account dashboard
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting shows the tab counts and a filled sort dialog after navigating from the account dashboard' --debug
+  ```
+
+- search list sorting › sends fields on result and count requests when unsorted, with no sort and no interactive header
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting sends fields on result and count requests when unsorted, with no sort and no interactive header' --debug
+  ```
+
+- search list sorting › gear button opens the sort settings dialog — Name Descending confirms, URL and row order update
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting gear button opens the sort settings dialog — Name Descending confirms, URL and row order update' --debug
+  ```
+
+- search list sorting › dialog OK applies the chosen sort and Escape discards unconfirmed changes
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting dialog OK applies the chosen sort and Escape discards unconfirmed changes' --debug
+  ```
+
+- search list sorting › header menu on the sorted column switches direction to ascending
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting header menu on the sorted column switches direction to ascending' --debug
+  ```
+
+- search list sorting › dialog Cancel closes the dialog without emitting a sort request
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting dialog Cancel closes the dialog without emitting a sort request' --debug
+  ```
+
+- search list sorting › dialog re-created after close: new element when sortSettingsOpen is reset
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting dialog re-created after close: new element when sortSettingsOpen is reset' --debug
+  ```
+
+- search list sorting › Not Sorted clears the sort, keeps fields in the request, and removes URL params
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting Not Sorted clears the sort, keeps fields in the request, and removes URL params' --debug
+  ```
+
+- search list sorting › tab switch resets the sort: request unsorted, URL and header indicator cleared
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting tab switch resets the sort: request unsorted, URL and header indicator cleared' --debug
+  ```
+
+- search list sorting › sort survives navigating to page 2
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting sort survives navigating to page 2' --debug
+  ```
+
+- search list sorting › deep link with ~sort and ~ascending=false applies sort from the first request
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting deep link with ~sort and ~ascending=false applies sort from the first request' --debug
+  ```
+
+- search list sorting › invalid ~sort param is ignored
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting invalid ~sort param is ignored' --debug
+  ```
+
+- search list sorting › widgets node has no gear button, and its requests carry fields but no sort
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list sorting widgets node has no gear button, and its requests carry fields but no sort' --debug
   ```

@@ -30,6 +30,7 @@ import {
   DynamicPageHeader,
   DynamicPageTitle,
 } from '@fundamental-ngx/ui5-webcomponents-fiori';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
 import { Icon } from '@fundamental-ngx/ui5-webcomponents/icon';
 import { Input } from '@fundamental-ngx/ui5-webcomponents/input';
 import { Tab } from '@fundamental-ngx/ui5-webcomponents/tab';
@@ -45,6 +46,7 @@ import {
   ResourceField,
   ResourceFieldButtonClickEvent,
   TableErrorConfig,
+  TableSortState,
 } from '@openmfp/ngx';
 import {
   ModalResult,
@@ -62,7 +64,7 @@ import {
   resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
 import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError, finalize, map } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 interface SearchErrorDetails {
   status?: number;
@@ -80,6 +82,7 @@ interface SearchErrorDetails {
     Title,
     Toolbar,
     ToolbarButton,
+    Button,
     ResourceLogo,
     ResourceField,
     ResourceFormModal,
@@ -171,6 +174,7 @@ export class SearchListDynamicPage {
       const key = this.filterKey(f);
       const count = counts[key];
       return {
+        key,
         text: count !== undefined ? `${f.label} (${count})` : f.label,
         selected: this.isSameFilter(selected, f),
       };
@@ -204,7 +208,11 @@ export class SearchListDynamicPage {
       columns = [
         {
           ...readyCondition,
-          columnSettings: { ...readyCondition.columnSettings, width: '30px' },
+          columnSettings: {
+            ...readyCondition.columnSettings,
+            width: '30px',
+            sortable: false,
+          },
           uiSettings: {
             ...readyCondition.uiSettings,
             displayAs: 'alert',
@@ -216,6 +224,38 @@ export class SearchListDynamicPage {
 
     return columns;
   });
+
+  private readonly searchProperties = computed(() => [
+    ...new Set(
+      (this.resourceDefinition()?.ui?.listView?.fields ?? [])
+        .map((f) => f.property)
+        .filter((p): p is string => typeof p === 'string' && p !== ''),
+    ),
+  ]);
+
+  private readonly sortableProperties = computed(() => {
+    if (this.resourceDefinition()?.ui?.listView?.showSortSettings !== true)
+      return [];
+    return [
+      ...new Set(
+        (this.resourceDefinition()?.ui?.listView?.fields ?? [])
+          .filter((f) => f.columnSettings?.sortable === true)
+          .map((f) => f.property)
+          .filter((p): p is string => typeof p === 'string' && p !== ''),
+      ),
+    ];
+  });
+
+  readonly showSortSettings = computed(
+    () =>
+      this.resourceDefinition()?.ui?.listView?.showSortSettings === true &&
+      this.sortableProperties().length > 0 &&
+      !this.error(),
+  );
+
+  readonly appliedSort = signal<TableSortState | null>(null);
+
+  readonly sortSettingsOpen = signal(false);
 
   paginationLimit = signal<number>(20);
   currentPage = signal<number>(1);
@@ -360,6 +400,7 @@ export class SearchListDynamicPage {
         status: 403,
         title: 'Permission denied',
       });
+      this.sortSettingsOpen.set(false);
 
       return;
     }
@@ -370,12 +411,15 @@ export class SearchListDynamicPage {
     const limit = this.paginationLimit();
     const filter = this.selectedSearchFilter();
     const q = this.searchKey().trim();
+    const sort = this.appliedSort();
 
     const nodeParams = {
       q: q || undefined,
       page: page > 1 ? String(page) : undefined,
       limit: limit !== 20 ? String(limit) : undefined,
       tab: filter ? this.tabSlug(filter) : undefined,
+      sort: sort?.property,
+      ascending: sort ? String(sort.ascending) : undefined,
     };
     if (this.shouldUpdateNodeParams(nodeParams)) {
       this.LuigiClient().addNodeParams(nodeParams, false);
@@ -383,6 +427,7 @@ export class SearchListDynamicPage {
 
     const context = this.context();
     const resource = this.resourceDefinition()?.entityCollection;
+    const candidates = this.searchProperties();
 
     this.loading.set(true);
     const selected = filter?.property
@@ -390,14 +435,19 @@ export class SearchListDynamicPage {
       : {};
     const merged = { ...this.baselineFilters(), ...selected };
     this.listSubscription = this.openSearchService
-      .listResources(context, {
-        q: q || '*',
-        resource,
-        limit,
-        page,
-        filters: Object.keys(merged).length ? merged : undefined,
-      })
+      .getEffectiveFields(context, resource, candidates)
       .pipe(
+        switchMap((fields) =>
+          this.openSearchService.listResources(context, {
+            q: q || '*',
+            resource,
+            limit,
+            page,
+            filters: Object.keys(merged).length ? merged : undefined,
+            fields: fields.length ? fields : undefined,
+            sort: sort ?? undefined,
+          }),
+        ),
         finalize(() => {
           if (context === this.context()) this.loading.set(false);
         }),
@@ -432,6 +482,7 @@ export class SearchListDynamicPage {
             title: details?.title,
             withRetryButton: true,
           });
+          this.sortSettingsOpen.set(false);
           console.error(error);
         },
       });
@@ -458,20 +509,25 @@ export class SearchListDynamicPage {
 
     const context = this.context();
     const resource = this.resourceDefinition()?.entityCollection;
+    const candidates = this.searchProperties();
 
     const observables = filters.map((f) => {
       const key = this.filterKey(f);
       const tabFilter = f.property ? { [f.property]: f.value } : {};
       const merged = { ...this.baselineFilters(), ...tabFilter };
       return this.openSearchService
-        .listResources(context, {
-          q: '*',
-          resource,
-          limit: 1,
-          page: 1,
-          filters: Object.keys(merged).length ? merged : undefined,
-        })
+        .getEffectiveFields(context, resource, candidates)
         .pipe(
+          switchMap((fields) =>
+            this.openSearchService.listResources(context, {
+              q: '*',
+              resource,
+              limit: 1,
+              page: 1,
+              filters: Object.keys(merged).length ? merged : undefined,
+              fields: fields.length ? fields : undefined,
+            }),
+          ),
           map((r) => ({ key, count: r.totalCount ?? 0 })),
           catchError(() => of({ key, count: undefined })),
         );
@@ -495,6 +551,7 @@ export class SearchListDynamicPage {
     const filters = this.searchFilters();
     const next = filters?.[index];
     this.selectedSearchFilter.set(next);
+    this.appliedSort.set(null);
     this.currentPage.set(1);
     this.list();
   }
@@ -507,6 +564,15 @@ export class SearchListDynamicPage {
 
   onPageChange(page: number): void {
     this.currentPage.set(page);
+    this.list();
+  }
+
+  applySort(next: TableSortState | null): void {
+    const cur = this.appliedSort();
+    if (cur?.property === next?.property && cur?.ascending === next?.ascending)
+      return;
+    this.appliedSort.set(next);
+    this.currentPage.set(1);
     this.list();
   }
 
@@ -566,6 +632,16 @@ export class SearchListDynamicPage {
       (candidate) => this.tabSlug(candidate) === params['tab'],
     );
     this.selectedSearchFilter.set(filter ?? this.defaultSearchFilter(filters));
+
+    const sortable = this.sortableProperties();
+    this.appliedSort.set(
+      params['sort'] && sortable.includes(params['sort'])
+        ? {
+            property: params['sort'],
+            ascending: params['ascending'] !== 'false',
+          }
+        : null,
+    );
   }
 
   private defaultSearchFilter(

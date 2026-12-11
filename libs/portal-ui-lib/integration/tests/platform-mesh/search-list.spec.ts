@@ -74,6 +74,22 @@ test.describe('search list page', () => {
     await expect(portalShell.alert).toHaveCount(0);
   });
 
+  test('search runs and omits fields when the resources index endpoint fails', async ({
+    page,
+    portalBackend,
+  }) => {
+    portalBackend.respondToSearchResources(searchMocks.indexedResourcesError);
+
+    await page.goto(SearchListPage.path(selectedAccount));
+
+    await expect(searchList.table).toBeVisible();
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.fields).toBeUndefined();
+  });
+
   test.describe('when the search fails', () => {
     for (const failure of searchFailures) {
       test(`keeps the header, the URL and the side navigation and shows the ${failure.errorCode} error instead of the table for ${failure.description}`, async ({
@@ -329,6 +345,7 @@ test.describe('search list node parameters', () => {
         limit: 5,
         resource: 'HttpBins',
         filters: { 'metadata.namespace': 'team-b' },
+        fields: 'metadata.name,metadata.namespace',
       });
     }
   });
@@ -387,6 +404,7 @@ test.describe('search list node parameters', () => {
       limit: 10,
       resource: 'HttpBins',
       filters: { 'metadata.namespace': 'team-b' },
+      fields: 'metadata.name,metadata.namespace',
     });
   });
 
@@ -414,6 +432,468 @@ test.describe('search list node parameters', () => {
     expect(
       portalBackend.requestsTo('searchResources').slice(beforeReload),
     ).toHaveLength(4);
+  });
+});
+
+test.describe('search list sorting', () => {
+  let searchList: SearchListPage;
+
+  test.beforeEach(async ({ page, portalBackend }) => {
+    const portalShell = new PortalShell(page);
+    const accountsList = new AccountsListPage(page);
+    const dashboard = new AccountDashboardPage(page);
+    searchList = new SearchListPage(page);
+    portalBackend.respondToAccountEntityConfig(
+      selectedAccount,
+      restMocks.accountEntityConfigWithDashboardAndSearch,
+    );
+    portalBackend.respondToSearch(searchMocks.httpBinsWithTwelveSearchResults);
+
+    await portalShell.open();
+    await expect(page).toHaveURL(OverviewPage.path);
+    await portalShell.navigationItem(AccountsListPage.navigation).click();
+    await accountsList.openAccount(selectedAccount);
+    await expect(dashboard.field('spec.displayName')).toContainText(
+      `Display name of ${selectedAccount}`,
+    );
+    await expect
+      .poll(() => portalShell.renderedViews())
+      .toEqual([AccountDashboardPage.viewName]);
+    await portalShell.navigationItem(SearchListPage.httpBinsNavigation).click();
+    await expect(searchList.resourceRow('httpbin-001', 'team-a')).toBeVisible();
+  });
+
+  test('shows the tab counts and a filled sort dialog after navigating from the account dashboard', async () => {
+    await expect(searchList.tab('All', 12)).toBeVisible();
+    await expect(searchList.tab('Team A', 6)).toBeVisible();
+    await expect(searchList.tab('Team B', 6)).toBeVisible();
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await expect(
+      searchList.sortDialog.locator('ui5-list[sort-by] ui5-li'),
+    ).toHaveCount(3);
+  });
+
+  test('sends fields on result and count requests when unsorted, with no sort and no interactive header', async ({
+    page,
+    portalBackend,
+  }) => {
+    const resultRequests = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1);
+    const lastResult = resultRequests.at(-1)!;
+    expect(lastResult.search?.fields).toBe('metadata.name,metadata.namespace');
+    expect(lastResult.search?.sort).toBeUndefined();
+    expect(lastResult.search?.ascending).toBeUndefined();
+
+    // No interactive Name header when unsorted
+    const nameHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.name"]');
+    await expect(nameHeader).not.toHaveAttribute('interactive');
+    await expect(nameHeader).not.toHaveAttribute('aria-haspopup');
+  });
+
+  test('gear button opens the sort settings dialog — Name Descending confirms, URL and row order update', async ({
+    page,
+    portalBackend,
+  }) => {
+    // The dialog tests below dispatch ui5Confirm/ui5Close for brevity; the
+    // real dialog interaction is covered by the direct-link test.
+
+    await expect(searchList.sortSettingsButton).toBeVisible();
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+
+    await page.evaluate(() => {
+      const tableEl = document.querySelector('mfp-declarative-table');
+      const vsd = tableEl?.shadowRoot?.querySelector(
+        '[data-testid="generic-table-sort-settings-dialog"]',
+      );
+      if (!vsd) throw new Error('VSD element not found');
+      const sortByItem = document.createElement('span');
+      sortByItem.setAttribute('data-property', 'metadata.name');
+      vsd.dispatchEvent(
+        new CustomEvent('ui5Confirm', {
+          detail: { sortByItem, sortDescending: true },
+          bubbles: true,
+        }),
+      );
+    });
+
+    // After sort, first row should be httpbin-012 (Name descending)
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-012');
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.sort).toBe('metadata.name');
+    expect(lastResult.search?.ascending).toBe('false');
+    expect(lastResult.search?.fields).toBe('metadata.name,metadata.namespace');
+    expect(lastResult.search?.page).toBe(1);
+
+    const nameHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.name"]');
+    await expect(nameHeader).toHaveAttribute('interactive', '');
+
+    const nsHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.namespace"]');
+    await expect(nsHeader).not.toHaveAttribute('interactive');
+
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get('~sort') === 'metadata.name' &&
+        url.searchParams.get('~ascending') === 'false',
+    );
+  });
+
+  test('dialog OK applies the chosen sort and Escape discards unconfirmed changes', async ({
+    page,
+    portalBackend,
+  }) => {
+    const resultRequests = () =>
+      portalBackend
+        .requestsTo('searchResources')
+        .filter((r) => r.search?.limit !== 1);
+    const sortOrder = searchList.sortDialog.locator(
+      'ui5-list[sort-order] ui5-li',
+    );
+    const sortBy = searchList.sortDialog.locator('ui5-list[sort-by] ui5-li');
+    const firstRow = searchList.table.locator(
+      '[data-testid="generic-table-row-0"]',
+    );
+    await page.goto(SearchListPage.httpBinsPath(selectedAccount));
+    await expect(searchList.resourceRow('httpbin-001', 'team-a')).toBeVisible();
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await expect(sortBy).toHaveCount(3);
+    await sortOrder.nth(1).click();
+    await sortBy.nth(1).click();
+    await searchList.sortDialog
+      .locator('ui5-button', { hasText: 'OK' })
+      .click();
+
+    await expect(firstRow).toContainText('httpbin-012');
+    const sorted = resultRequests().at(-1)!;
+    expect(sorted.search?.sort).toBe('metadata.name');
+    expect(sorted.search?.ascending).toBe('false');
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await sortOrder.nth(0).click();
+    await sortBy.nth(2).click();
+    await page.keyboard.press('Escape');
+    await searchList.waitForSortDialogClosed();
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await expect(sortOrder.nth(1)).toHaveAttribute('selected', '');
+    await expect(sortBy.nth(1)).toHaveAttribute('selected', '');
+    const countBeforeOk = resultRequests().length;
+    await searchList.sortDialog
+      .locator('ui5-button', { hasText: 'OK' })
+      .click();
+    await searchList.waitForSortDialogClosed();
+    await expect(firstRow).toContainText('httpbin-012');
+    expect(resultRequests()).toHaveLength(countBeforeOk);
+  });
+
+  test('header menu on the sorted column switches direction to ascending', async ({
+    page,
+    portalBackend,
+  }) => {
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=metadata.name&~ascending=false`,
+    );
+
+    const nameHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.name"]');
+    await expect(nameHeader).toHaveAttribute('interactive', '');
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-012');
+
+    await nameHeader.click();
+
+    const ascendingItem = page.locator(
+      '[data-testid="generic-table-sort-ascending"]',
+    );
+    await expect(ascendingItem).toBeVisible();
+    await ascendingItem.click();
+
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-001');
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.ascending).toBe('true');
+  });
+
+  test('dialog Cancel closes the dialog without emitting a sort request', async ({
+    page,
+    portalBackend,
+  }) => {
+    const dispatchClose = () =>
+      page.evaluate(() => {
+        const tableEl = document.querySelector('mfp-declarative-table');
+        const vsd = tableEl?.shadowRoot?.querySelector(
+          '[data-testid="generic-table-sort-settings-dialog"]',
+        );
+        vsd?.dispatchEvent(new Event('ui5Close', { bubbles: true }));
+      });
+
+    const countBefore = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1).length;
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await dispatchClose();
+    await searchList.waitForSortDialogClosed();
+
+    expect(
+      portalBackend
+        .requestsTo('searchResources')
+        .filter((r) => r.search?.limit !== 1).length,
+    ).toBe(countBefore);
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await dispatchClose();
+    await searchList.waitForSortDialogClosed();
+    expect(
+      portalBackend
+        .requestsTo('searchResources')
+        .filter((r) => r.search?.limit !== 1).length,
+    ).toBe(countBefore);
+  });
+
+  test('dialog re-created after close: new element when sortSettingsOpen is reset', async ({
+    page,
+    portalBackend: _portalBackend,
+  }) => {
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+
+    await searchList.sortDialog.evaluate((el) => {
+      (el as HTMLElement & Record<string, unknown>)['__marker'] = 'original';
+    });
+
+    await page.evaluate(() => {
+      const tableEl = document.querySelector('mfp-declarative-table');
+      const vsd = tableEl?.shadowRoot?.querySelector(
+        '[data-testid="generic-table-sort-settings-dialog"]',
+      );
+      vsd?.dispatchEvent(new Event('ui5Close', { bubbles: true }));
+    });
+    await searchList.waitForSortDialogClosed();
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+
+    const marker = await searchList.sortDialog.evaluate(
+      (el) => (el as HTMLElement & Record<string, unknown>)['__marker'],
+    );
+    expect(marker).toBeUndefined();
+  });
+
+  test('Not Sorted clears the sort, keeps fields in the request, and removes URL params', async ({
+    page,
+    portalBackend,
+  }) => {
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=metadata.name&~ascending=false`,
+    );
+    const nameHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.name"]');
+    await expect(nameHeader).toHaveAttribute('interactive', '');
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-012');
+
+    await searchList.sortSettingsButton.click();
+    await searchList.waitForSortDialog();
+    await page.evaluate(() => {
+      const tableEl = document.querySelector('mfp-declarative-table');
+      const vsd = tableEl?.shadowRoot?.querySelector(
+        '[data-testid="generic-table-sort-settings-dialog"]',
+      );
+      if (!vsd) throw new Error('VSD not found');
+      const noneItem = document.createElement('span');
+      vsd.dispatchEvent(
+        new CustomEvent('ui5Confirm', {
+          detail: { sortByItem: noneItem, sortDescending: false },
+          bubbles: true,
+        }),
+      );
+    });
+
+    await expect(page).toHaveURL(
+      (url) =>
+        !url.searchParams.has('~sort') && !url.searchParams.has('~ascending'),
+    );
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.sort).toBeUndefined();
+    expect(lastResult.search?.fields).toBe('metadata.name,metadata.namespace');
+  });
+
+  test('tab switch resets the sort: request unsorted, URL and header indicator cleared', async ({
+    page,
+    portalBackend,
+  }) => {
+    // Start with Name Descending applied via URL
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=metadata.name&~ascending=false`,
+    );
+    const nameHeader = page
+      .getByTestId('search-list-table')
+      .locator('[data-testid="generic-table-header-metadata.name"]');
+    await expect(nameHeader).toHaveAttribute('interactive', '');
+
+    // Switch to Team B tab
+    await searchList.tab('Team B', 6).click();
+    // Wait for the table to reload
+    await expect(searchList.resourceRow('httpbin-002', 'team-b')).toBeVisible();
+
+    // Sort must be cleared: no sort in last request
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.sort).toBeUndefined();
+    expect(lastResult.search?.ascending).toBeUndefined();
+    expect(lastResult.search?.fields).toBe('metadata.name,metadata.namespace');
+
+    // URL must not carry sort params
+    await expect(page).toHaveURL(
+      (url) =>
+        !url.searchParams.has('~sort') && !url.searchParams.has('~ascending'),
+    );
+
+    // Name header must no longer be interactive
+    await expect(nameHeader).not.toHaveAttribute('interactive');
+  });
+
+  test('sort survives navigating to page 2', async ({
+    page,
+    portalBackend,
+  }) => {
+    // Name Descending with limit 5 → page 2 starts at httpbin-007
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=metadata.name&~ascending=false&~limit=5`,
+    );
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-012');
+
+    await searchList.selectPage(2);
+
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toContainText('httpbin-007');
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.sort).toBe('metadata.name');
+    expect(lastResult.search?.ascending).toBe('false');
+    expect(lastResult.search?.page).toBe(2);
+  });
+
+  test('deep link with ~sort and ~ascending=false applies sort from the first request', async ({
+    page,
+    portalBackend,
+  }) => {
+    // Record how many result requests exist before this test navigates
+    const beforeCount = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1).length;
+
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=metadata.namespace&~ascending=false`,
+    );
+
+    await expect(
+      page
+        .getByTestId('search-list-table')
+        .locator('[data-testid="generic-table-row-0"]'),
+    ).toBeVisible();
+
+    // First result request after navigation must carry the sort from the URL
+    const firstResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .slice(beforeCount)[0];
+    expect(firstResult.search?.sort).toBe('metadata.namespace');
+    expect(firstResult.search?.ascending).toBe('false');
+  });
+
+  test('invalid ~sort param is ignored', async ({ page, portalBackend }) => {
+    await page.goto(
+      `${SearchListPage.httpBinsPath(selectedAccount)}?~sort=unknown.field`,
+    );
+
+    await expect(searchList.resourceRow('httpbin-001', 'team-a')).toBeVisible();
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.sort).toBeUndefined();
+  });
+
+  test('widgets node has no gear button, and its requests carry fields but no sort', async ({
+    page,
+    portalBackend,
+  }) => {
+    portalBackend.respondToAccountEntityConfig(
+      selectedAccount,
+      restMocks.accountEntityConfigWithSearchList,
+    );
+    portalBackend.respondToSearch(searchMocks.resultsWithTwoWidgets);
+
+    await page.goto(SearchListPage.path(selectedAccount));
+    await expect(searchList.table).toBeVisible();
+
+    // No gear button for widgets
+    await expect(searchList.sortSettingsButton).toHaveCount(0);
+
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.fields).toBe('metadata.name,spec.description');
+    expect(lastResult.search?.sort).toBeUndefined();
   });
 });
 

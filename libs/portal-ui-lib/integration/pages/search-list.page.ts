@@ -1,5 +1,5 @@
 import type { NavigationNode } from './portal-shell.ts';
-import type { Locator, Page } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 export class SearchListPage {
   static readonly viewName = 'search-list-dynamic-page';
@@ -21,6 +21,7 @@ export class SearchListPage {
   readonly tabs: Locator;
   readonly table: Locator;
   readonly errorState: Locator;
+  readonly sortSettingsButton: Locator;
   private readonly page: Page;
 
   constructor(page: Page) {
@@ -36,6 +37,9 @@ export class SearchListPage {
     this.tabs = page.getByTestId('search-list-tab-container');
     this.table = page.getByTestId('search-list-table');
     this.errorState = page.getByTestId('search-list-error-state');
+    this.sortSettingsButton = page.getByTestId(
+      'search-list-sort-settings-button',
+    );
   }
 
   static path(accountName: string): string {
@@ -81,5 +85,43 @@ export class SearchListPage {
     await this.page
       .getByRole('button', { name: String(page), exact: true })
       .click();
+  }
+
+  // ── Sort settings dialog ──────────────────────────────────────────────────
+
+  /** The ui5-view-settings-dialog element. Playwright pierces its open shadow root. */
+  get sortDialog(): Locator {
+    return this.page.getByTestId('generic-table-sort-settings-dialog');
+  }
+
+  /**
+   * Returns true when the VSD's `open` DOM property is true (the dialog is
+   * fully open and its list items are ready to interact with).
+   */
+  async isSortDialogOpen(): Promise<boolean> {
+    const count = await this.sortDialog.count();
+    if (!count) return false;
+    return this.sortDialog
+      .first()
+      .evaluate((d) => !!(d as HTMLElement & Record<string, unknown>)['open']);
+  }
+
+  /**
+   * Waits for the VSD to be open by polling its `open` DOM property (which is
+   * true once Angular sets `sortSettingsOpen=true`).
+   */
+  async waitForSortDialog(): Promise<void> {
+    await expect
+      .poll(() => this.isSortDialogOpen(), { timeout: 5000 })
+      .toBe(true);
+  }
+
+  /**
+   * Waits for the VSD to close (d.open property false).
+   */
+  async waitForSortDialogClosed(): Promise<void> {
+    await expect
+      .poll(() => this.isSortDialogOpen(), { timeout: 5000 })
+      .toBe(false);
   }
 }

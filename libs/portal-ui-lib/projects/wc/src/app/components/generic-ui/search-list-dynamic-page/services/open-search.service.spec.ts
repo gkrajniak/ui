@@ -2,7 +2,7 @@ import { OpenSearchRequest, OpenSearchService } from './open-search.service';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
-import { EMPTY, firstValueFrom, of } from 'rxjs';
+import { EMPTY, firstValueFrom, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -379,6 +379,294 @@ describe('OpenSearchService', () => {
           metadata: { namespace: 'ns' },
         }),
       );
+    });
+  });
+
+  describe('buildParams — fields', () => {
+    it('sends fields as a comma-joined string when the array is non-empty', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          fields: ['metadata.name', 'metadata.namespace'],
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('fields')).toBe('metadata.name,metadata.namespace');
+    });
+
+    it('omits the fields param when the array is empty', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, { q: '*', fields: [] }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+    });
+
+    it('omits the fields param when fields is undefined', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(service.listResources(baseContext, { q: '*' }));
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+    });
+  });
+
+  describe('buildParams — sort', () => {
+    it('sends sort and ascending=true when sort.ascending is true', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          sort: { property: 'metadata.name', ascending: true },
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('sort')).toBe('metadata.name');
+      expect(params.get('ascending')).toBe('true');
+    });
+
+    it('sends ascending=false (literal string) when sort.ascending is false', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          sort: { property: 'metadata.name', ascending: false },
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('ascending')).toBe('false');
+    });
+
+    it('omits sort and ascending when sort is undefined', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(service.listResources(baseContext, { q: '*' }));
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('sort')).toBe(false);
+      expect(params.has('ascending')).toBe(false);
+    });
+
+    it('does not send ascending without sort', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      // Passing sort:undefined explicitly should not produce ascending
+      await firstValueFrom(
+        service.listResources(baseContext, { q: '*', sort: undefined }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('ascending')).toBe(false);
+    });
+  });
+
+  describe('asReadResources — no fields or sort forwarded', () => {
+    it('does not send fields or sort through the read-resources adapter', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.asReadResources().list(baseContext, {}, { q: 'x' }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+      expect(params.has('sort')).toBe(false);
+      expect(params.has('ascending')).toBe(false);
+    });
+  });
+
+  describe('getEffectiveFields', () => {
+    const resourcesUrl = 'https://os.example/search/resources';
+
+    it('calls the resources endpoint with Bearer token and returns the intersection over all three field lists', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({
+          resources: [
+            {
+              resource: 'testkinds',
+              defaultFields: ['metadata.name'],
+              filterableFields: ['spec.type'],
+              semanticFields: ['spec.description'],
+            },
+          ],
+        }),
+      );
+
+      const result = await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', [
+          'metadata.name',
+          'spec.type',
+          'spec.description',
+          'spec.other',
+        ]),
+      );
+
+      expect(mockHttpClient.get).toHaveBeenCalledWith(resourcesUrl, {
+        headers: { Authorization: 'Bearer tkn' },
+      });
+      expect(result).toEqual([
+        'metadata.name',
+        'spec.type',
+        'spec.description',
+      ]);
+    });
+
+    it('strips a trailing slash from the openSearchApiUrl before appending /resources', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({
+          resources: [
+            { resource: 'testkinds', defaultFields: ['metadata.name'] },
+          ],
+        }),
+      );
+      const ctx = {
+        ...baseContext,
+        portalContext: {
+          ...baseContext.portalContext,
+          openSearchApiUrl: 'https://os.example/search/',
+        },
+      };
+
+      await firstValueFrom(
+        service.getEffectiveFields(ctx, 'testkinds', ['metadata.name']),
+      );
+
+      expect(mockHttpClient.get).toHaveBeenCalledWith(
+        resourcesUrl,
+        expect.any(Object),
+      );
+    });
+
+    it('returns [] when the resource is not listed in the index response', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({
+          resources: [{ resource: 'other', defaultFields: ['metadata.name'] }],
+        }),
+      );
+
+      const result = await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', ['metadata.name']),
+      );
+
+      expect(result).toEqual([]);
+    });
+
+    it('returns [] on HTTP error and a later call issues a new request (error not cached)', async () => {
+      mockHttpClient.get
+        .mockReturnValueOnce(throwError(() => new Error('network error')))
+        .mockReturnValue(
+          of({
+            resources: [
+              { resource: 'testkinds', defaultFields: ['metadata.name'] },
+            ],
+          }),
+        );
+
+      const result1 = await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', ['metadata.name']),
+      );
+      expect(result1).toEqual([]);
+
+      const result2 = await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', ['metadata.name']),
+      );
+      expect(result2).toEqual(['metadata.name']);
+      expect(mockHttpClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('two calls to the same base URL share one HTTP request (cached)', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({
+          resources: [
+            { resource: 'testkinds', defaultFields: ['metadata.name'] },
+          ],
+        }),
+      );
+
+      await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', ['metadata.name']),
+      );
+      await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', ['metadata.name']),
+      );
+
+      expect(mockHttpClient.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('issues a separate request for another organization with the same base URL', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({
+          resources: [
+            { resource: 'testkinds', defaultFields: ['metadata.name'] },
+          ],
+        }),
+      );
+
+      await firstValueFrom(
+        service.getEffectiveFields(
+          { ...baseContext, organization: 'org-a' },
+          'testkinds',
+          ['metadata.name'],
+        ),
+      );
+      await firstValueFrom(
+        service.getEffectiveFields(
+          { ...baseContext, organization: 'org-b' },
+          'testkinds',
+          ['metadata.name'],
+        ),
+      );
+
+      expect(mockHttpClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns [] without an HTTP request when resource, candidates, or openSearchApiUrl is missing', async () => {
+      const ctxNoUrl = {
+        ...baseContext,
+        portalContext: { crdGatewayApiUrl: 'x' },
+      } as ResourceNodeContext;
+
+      const r1 = await firstValueFrom(
+        service.getEffectiveFields(baseContext, undefined, ['metadata.name']),
+      );
+      const r2 = await firstValueFrom(
+        service.getEffectiveFields(baseContext, 'testkinds', []),
+      );
+      const r3 = await firstValueFrom(
+        service.getEffectiveFields(ctxNoUrl, 'testkinds', ['metadata.name']),
+      );
+
+      expect(r1).toEqual([]);
+      expect(r2).toEqual([]);
+      expect(r3).toEqual([]);
+      expect(mockHttpClient.get).not.toHaveBeenCalled();
     });
   });
 });

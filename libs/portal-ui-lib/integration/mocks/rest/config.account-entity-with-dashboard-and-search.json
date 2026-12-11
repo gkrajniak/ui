@@ -61,14 +61,21 @@
                 "namespace": null,
                 "ui": {
                   "listView": {
+                    "showSortSettings": true,
                     "fields": [
                       {
                         "label": "Name",
-                        "property": "metadata.name"
+                        "property": "metadata.name",
+                        "columnSettings": {
+                          "sortable": true
+                        }
                       },
                       {
                         "label": "Namespace",
-                        "property": "metadata.namespace"
+                        "property": "metadata.namespace",
+                        "columnSettings": {
+                          "sortable": true
+                        }
                       }
                     ],
                     "filters": [

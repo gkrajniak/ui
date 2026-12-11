@@ -97,6 +97,8 @@ export interface ListView extends UiView {
    * kept up to date by a subscription to the review.
    */
   accessReview?: boolean | AccessReviewOptions;
+  /** Shows the sort settings button in the Search List toolbar. */
+  showSortSettings?: boolean;
 }
 
 export interface AccessReviewOptions {

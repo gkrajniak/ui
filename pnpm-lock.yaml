@@ -820,8 +820,8 @@ importers:
         specifier: 2.33.0
         version: 2.33.0
       '@openmfp/ngx':
-        specifier: 2.3.4
-        version: 2.3.4(5ec33060a616f5eb4db238ebb726a249)
+        specifier: 2.4.0
+        version: 2.4.0(f960949982fd490ecc0427e4ce82d992)
       '@openmfp/portal-ui-lib':
         specifier: 0.199.40
         version: 0.199.40(5a71b0a1876ba6a13e37c5529e30c828)
@@ -944,6 +944,7 @@ packages:
   '@angular-devkit/build-angular@22.3.0':
     resolution: {integrity: sha512-cx5Ew8DvzQzSflYbJB4IAn1OLsyeDW7k89k2ux6g7n6HdEpU7DqVdF8hfLbA5TaHmtxEQalOk01l5Vk4y9AHlw==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0, npm: ^6.11.0 || ^7.5.6 || >=8.0.0, yarn: '>= 1.13.0'}
+    deprecated: Angular's Webpack support is deprecated. Use the esbuild and Vite-based "@angular/build" package instead.
     peerDependencies:
       '@angular/compiler-cli': ^22.0.0
       '@angular/core': ^22.0.0
@@ -3165,6 +3166,7 @@ packages:
   '@ngtools/webpack@22.3.0':
     resolution: {integrity: sha512-heXwMJ03ztjUNzOePhdYWEeCdFG+8fQtOrC8Vdx0Q6zbfl6dkHWgooRepytGi85LyCw/8SWEQc3+miQkZ3+Owg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0, npm: ^6.11.0 || ^7.5.6 || >=8.0.0, yarn: '>= 1.13.0'}
+    deprecated: Angular's Webpack support is deprecated. Use the esbuild and Vite-based "@angular/build" package instead.
     peerDependencies:
       '@angular/compiler-cli': ^22.0.0
       typescript: '>=6.0 <6.1'
@@ -3211,6 +3213,23 @@ packages:
       '@fundamental-ngx/ui5-webcomponents': ^0.59.1 || ^0.64.0 || ^0.66.0
       '@fundamental-ngx/ui5-webcomponents-fiori': ^0.59.1 || ^0.64.0 || ^0.66.0
       '@ui5/webcomponents-fiori': ^2.19.0
+      jsonpath-plus: ^10.4.0 || ^11.0.0
+      rxjs: ^7.8.2
+
+  '@openmfp/ngx@2.4.0':
+    resolution: {integrity: sha512-l1iHqc2hGNt9hQYSvkfVtsaQVbdxaie0LIQF6RrOcPB7XpHw+XnioCJ5zGFg/iCfSQ0lIgJvM+HmlG8ErKA83A==}
+    peerDependencies:
+      '@angular/animations': ^22.0.0
+      '@angular/common': ^22.0.0
+      '@angular/compiler': ^22.0.0
+      '@angular/core': ^22.0.0
+      '@angular/elements': ^22.0.0
+      '@angular/forms': ^22.0.0
+      '@angular/platform-browser': ^22.0.0
+      '@fundamental-ngx/ui5-webcomponents': ^0.66.0
+      '@fundamental-ngx/ui5-webcomponents-fiori': ^0.66.0
+      '@ui5/webcomponents': ^2.29.0
+      '@ui5/webcomponents-fiori': ^2.29.0
       jsonpath-plus: ^10.4.0 || ^11.0.0
       rxjs: ^7.8.2
 
@@ -5963,6 +5982,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -7329,6 +7349,7 @@ packages:
   ng-packagr@22.2.6:
     resolution: {integrity: sha512-nScWmyg2zI+nkGwURWVZQqvaDvW3VmBJJjaCnzuRz/GkwcrsVwN4FN+LnGbl2jjPrB0uStAtPiwBnK/BiZUWNw==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
+    deprecated: This package is deprecated. Use the Angular CLI library builder (@angular/build:library) instead.
     hasBin: true
     peerDependencies:
       '@angular/compiler-cli': ^22.0.0 || ^22.2.0-next || ^22.3.0-next
@@ -12177,6 +12198,24 @@ snapshots:
       '@angular/platform-browser': 22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))
       '@fundamental-ngx/ui5-webcomponents': 0.66.0(8532514b7c6f14f4a30f7871e779c0e7)
       '@fundamental-ngx/ui5-webcomponents-fiori': 0.66.0(ebb04ed2b1a1073d29f14957572c1af2)
+      '@ui5/webcomponents-fiori': 2.29.0(react@19.3.1)
+      gridstack: 14.1.1
+      jsonpath-plus: 11.3.0
+      rxjs: 7.8.2
+      tslib: 2.9.1
+
+  '@openmfp/ngx@2.4.0(f960949982fd490ecc0427e4ce82d992)':
+    dependencies:
+      '@angular/animations': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))
+      '@angular/common': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler': 22.2.6
+      '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)
+      '@angular/elements': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/forms': 22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@angular/platform-browser': 22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))
+      '@fundamental-ngx/ui5-webcomponents': 0.66.0(8532514b7c6f14f4a30f7871e779c0e7)
+      '@fundamental-ngx/ui5-webcomponents-fiori': 0.66.0(ebb04ed2b1a1073d29f14957572c1af2)
+      '@ui5/webcomponents': 2.29.0(react@19.3.1)
       '@ui5/webcomponents-fiori': 2.29.0(react@19.3.1)
       gridstack: 14.1.1
       jsonpath-plus: 11.3.0
