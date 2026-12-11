@@ -319,8 +319,7 @@ describe('OpenSearchService', () => {
     });
   });
 
-  describe('expandDotNotation (via listResources)', () => {
-    it('preserves default-field description when filterable fields contain a nested spec', async () => {
+  describe('expandDotNotation (via listResources)', () => {    it('preserves default-field description when filterable fields contain a nested spec', async () => {
       const hit = {
         ...sampleHit,
         source: {
@@ -379,6 +378,126 @@ describe('OpenSearchService', () => {
           metadata: { namespace: 'ns' },
         }),
       );
+    });
+  });
+
+  describe('buildParams — fields', () => {
+    it('sends fields as a comma-joined string when the array is non-empty', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          fields: ['metadata.name', 'metadata.namespace'],
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('fields')).toBe('metadata.name,metadata.namespace');
+    });
+
+    it('omits the fields param when the array is empty', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, { q: '*', fields: [] }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+    });
+
+    it('omits the fields param when fields is undefined', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(service.listResources(baseContext, { q: '*' }));
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+    });
+  });
+
+  describe('buildParams — sort', () => {
+    it('sends sort and ascending=true when sort.ascending is true', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          sort: { property: 'metadata.name', ascending: true },
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('sort')).toBe('metadata.name');
+      expect(params.get('ascending')).toBe('true');
+    });
+
+    it('sends ascending=false (literal string) when sort.ascending is false', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.listResources(baseContext, {
+          q: '*',
+          sort: { property: 'metadata.name', ascending: false },
+        }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.get('ascending')).toBe('false');
+    });
+
+    it('omits sort and ascending when sort is undefined', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(service.listResources(baseContext, { q: '*' }));
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('sort')).toBe(false);
+      expect(params.has('ascending')).toBe(false);
+    });
+
+    it('does not send ascending without sort', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      // Passing sort:undefined explicitly should not produce ascending
+      await firstValueFrom(
+        service.listResources(baseContext, { q: '*', sort: undefined }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('ascending')).toBe(false);
+    });
+  });
+
+  describe('asReadResources — no fields or sort forwarded', () => {
+    it('does not send fields or sort through the read-resources adapter', async () => {
+      mockHttpClient.get.mockReturnValue(
+        of({ results: [], source: 'os', nextCursor: '' }),
+      );
+
+      await firstValueFrom(
+        service.asReadResources().list(baseContext, {}, { q: 'x' }),
+      );
+
+      const params = mockHttpClient.get.mock.calls[0][1]?.params as HttpParams;
+      expect(params.has('fields')).toBe(false);
+      expect(params.has('sort')).toBe(false);
+      expect(params.has('ascending')).toBe(false);
     });
   });
 });

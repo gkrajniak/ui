@@ -1336,6 +1336,7 @@ describe('SearchListDynamicPage', () => {
 
       const tabs = f.componentInstance.filterTabs();
       expect(tabs[0].text).toBe('All (7)');
+      expect(tabs[0].key).toBe('All=p=*');
     });
   });
 
@@ -1382,6 +1383,44 @@ describe('SearchListDynamicPage', () => {
       expect(
         mockOpenSearchService.listResources.mock.calls.length,
       ).toBeGreaterThan(callsBefore);
+    });
+
+    it('resets appliedSort to null and sends no sort in the request after a tab switch', () => {
+      // Set up with a sortable field
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              showSortSettings: true,
+              filters: [
+                { label: 'All' },
+                { label: 'Active', property: 'status', value: 'active' },
+              ],
+              fields: [
+                {
+                  property: 'metadata.name',
+                  columnSettings: { sortable: true },
+                },
+              ],
+            },
+          },
+        },
+      });
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: false,
+      });
+
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+
+      f.componentInstance['onFilterTabSelect'](1);
+
+      expect(f.componentInstance.appliedSort()).toBeNull();
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].sort).toBeUndefined();
     });
 
     it('recovers a failed tab by switching tabs, returning and retrying', () => {
@@ -2097,6 +2136,652 @@ describe('SearchListDynamicPage', () => {
           expect.objectContaining({ workspace_path: '/ws/test' }),
         );
       }
+    });
+  });
+
+  // ─── Search properties and sortable properties ─────────────────────────────
+
+  describe('searchProperties computed', () => {
+    it('collects non-empty string properties from listView.fields in config order', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                { property: 'metadata.name', label: 'Name' },
+                { property: 'metadata.namespace', label: 'Namespace' },
+                { property: 'spec.description', label: 'Description' },
+              ],
+            },
+          },
+        },
+      });
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].fields).toEqual([
+        'metadata.name',
+        'metadata.namespace',
+        'spec.description',
+      ]);
+    });
+
+    it('deduplicates repeated properties', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                { property: 'metadata.name', label: 'Name' },
+                { property: 'metadata.name', label: 'Also Name' },
+              ],
+            },
+          },
+        },
+      });
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].fields).toEqual(['metadata.name']);
+    });
+
+    it('omits fields when listView.fields is empty', () => {
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      component.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      // empty fields array → fields param omitted (falsy)
+      expect(lastCall[1].fields).toBeFalsy();
+    });
+  });
+
+  describe('sortableProperties computed', () => {
+    it('includes only fields with columnSettings.sortable === true', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                {
+                  property: 'metadata.name',
+                  columnSettings: { sortable: true },
+                },
+                {
+                  property: 'metadata.namespace',
+                  columnSettings: { sortable: true },
+                },
+                { property: 'spec.description' },
+              ],
+            },
+          },
+        },
+      });
+      expect(f.componentInstance['sortableProperties']()).toEqual([
+        'metadata.name',
+        'metadata.namespace',
+      ]);
+    });
+
+    it('returns empty array when no field is sortable', () => {
+      expect(component['sortableProperties']()).toEqual([]);
+    });
+  });
+
+  // ─── showSortSettings ──────────────────────────────────────────────────────
+
+  describe('showSortSettings', () => {
+    const sortableContext = {
+      resourceDefinition: {
+        ui: {
+          listView: {
+            showSortSettings: true,
+            fields: [
+              { property: 'metadata.name', columnSettings: { sortable: true } },
+            ],
+          },
+        },
+      },
+    };
+
+    it('is true when showSortSettings:true, sortable columns exist, and no error', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortableContext);
+      expect(f.componentInstance.showSortSettings()).toBe(true);
+    });
+
+    it('is false when showSortSettings is absent', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                {
+                  property: 'metadata.name',
+                  columnSettings: { sortable: true },
+                },
+              ],
+            },
+          },
+        },
+      });
+      expect(f.componentInstance.showSortSettings()).toBe(false);
+    });
+
+    it('is false when no sortable columns exist', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              showSortSettings: true,
+              fields: [{ property: 'metadata.name' }],
+            },
+          },
+        },
+      });
+      expect(f.componentInstance.showSortSettings()).toBe(false);
+    });
+
+    it('is false when there is an error', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortableContext);
+      mockOpenSearchService.listResources.mockReturnValue(
+        throwError(() => ({ status: 500 })),
+      );
+      f.componentInstance.list();
+      expect(f.componentInstance.showSortSettings()).toBe(false);
+    });
+  });
+
+  // ─── readyCondition forced sortable:false ──────────────────────────────────
+
+  describe('columns() — readyCondition sortable flag', () => {
+    it('forces readyCondition columnSettings.sortable to false', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: { listView: { fields: [] } },
+          readyCondition: {
+            property: 'status.ready',
+            columnSettings: { sortable: true },
+          },
+        },
+      });
+      const readyCols = f.componentInstance
+        .columns()
+        .filter((c) => c.property === 'status.ready');
+      expect(readyCols[0].columnSettings?.sortable).toBe(false);
+    });
+  });
+
+  // ─── list() and loadFilterCounts() with fields ────────────────────────────
+
+  describe('list() sends fields from searchProperties', () => {
+    it('passes fields to the result request', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                { property: 'metadata.name', label: 'Name' },
+                { property: 'spec.tags', label: 'Tags' },
+              ],
+            },
+          },
+        },
+      });
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].fields).toEqual(['metadata.name', 'spec.tags']);
+    });
+  });
+
+  describe('loadFilterCounts() sends fields from searchProperties', () => {
+    it('passes fields to each count request', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os', totalCount: 0 }),
+      );
+      mockOpenSearchService.listResources.mockClear();
+
+      createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [{ property: 'metadata.name', label: 'Name' }],
+              filters: [{ label: 'All' }],
+            },
+          },
+        },
+      });
+
+      const countCalls = mockOpenSearchService.listResources.mock.calls.filter(
+        (call) => call[1].limit === 1,
+      );
+      expect(countCalls.length).toBeGreaterThan(0);
+      for (const call of countCalls) {
+        expect(call[1].fields).toEqual(['metadata.name']);
+      }
+    });
+  });
+
+  // ─── applySort ─────────────────────────────────────────────────────────────
+
+  describe('applySort', () => {
+    const sortableCtx = {
+      resourceDefinition: {
+        ui: {
+          listView: {
+            showSortSettings: true,
+            fields: [
+              {
+                property: 'metadata.name',
+                columnSettings: { sortable: true },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    it('is a no-op when the sort is unchanged (same property and direction)', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortableCtx);
+      f.componentInstance.applySort({
+        property: 'metadata.name',
+        ascending: true,
+      });
+      const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
+
+      f.componentInstance.applySort({
+        property: 'metadata.name',
+        ascending: true,
+      });
+
+      expect(mockOpenSearchService.listResources.mock.calls.length).toBe(
+        callsBefore,
+      );
+    });
+
+    it('resets page to 1 when the sort changes', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortableCtx);
+      f.componentInstance.currentPage.set(3);
+
+      f.componentInstance.applySort({
+        property: 'metadata.name',
+        ascending: false,
+      });
+
+      expect(f.componentInstance.currentPage()).toBe(1);
+    });
+
+    it('applies null sort and triggers a list()', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortableCtx);
+      f.componentInstance.applySort({
+        property: 'metadata.name',
+        ascending: true,
+      });
+      const callsBefore = mockOpenSearchService.listResources.mock.calls.length;
+
+      f.componentInstance.applySort(null);
+
+      expect(f.componentInstance.appliedSort()).toBeNull();
+      expect(
+        mockOpenSearchService.listResources.mock.calls.length,
+      ).toBeGreaterThan(callsBefore);
+    });
+
+    it('sends sort and ascending in the list() request after applySort', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const f = createComponent(sortableCtx);
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+
+      f.componentInstance.applySort({
+        property: 'metadata.name',
+        ascending: false,
+      });
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].sort).toEqual({
+        property: 'metadata.name',
+        ascending: false,
+      });
+    });
+
+    it('does not include sort in the list request when appliedSort is null', () => {
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      component.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].sort).toBeUndefined();
+    });
+  });
+
+  // ─── appliedSort linkedSignal ──────────────────────────────────────────────
+
+  describe('appliedSort linkedSignal', () => {
+    it('keeps the applied sort when the property is still sortable after a column change', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              showSortSettings: true,
+              fields: [
+                {
+                  property: 'metadata.name',
+                  columnSettings: { sortable: true },
+                },
+              ],
+            },
+          },
+        },
+      });
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: true,
+      });
+
+      // Same columns → sort should be retained
+      expect(f.componentInstance.appliedSort()).toEqual({
+        property: 'metadata.name',
+        ascending: true,
+      });
+    });
+
+    it('resets the applied sort to null when the sorted property is no longer sortable', () => {
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              showSortSettings: true,
+              fields: [
+                {
+                  property: 'metadata.name',
+                  columnSettings: { sortable: true },
+                },
+              ],
+            },
+          },
+        },
+      });
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: true,
+      });
+
+      // Remove sortable flag from the column
+      f.componentRef.setInput(
+        'context',
+        buildContext({
+          resourceDefinition: {
+            ui: {
+              listView: {
+                showSortSettings: true,
+                fields: [{ property: 'metadata.name' }],
+              },
+            },
+          },
+        })(),
+      );
+      f.detectChanges();
+
+      expect(f.componentInstance.appliedSort()).toBeNull();
+    });
+  });
+
+  // ─── Node parameter writes for sort ───────────────────────────────────────
+
+  describe('list() node params — sort', () => {
+    const sortCtx = {
+      resourceDefinition: {
+        ui: {
+          listView: {
+            showSortSettings: true,
+            fields: [
+              {
+                property: 'metadata.name',
+                columnSettings: { sortable: true },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    it('writes sort and ascending to node params when appliedSort is set', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const client = buildLuigiClient();
+      const f = createComponent(sortCtx, client);
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: false,
+      });
+      client.addNodeParams.mockClear();
+
+      f.componentInstance.list();
+
+      expect(client.addNodeParams).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sort: 'metadata.name',
+          ascending: 'false',
+        }),
+        false,
+      );
+    });
+
+    it('writes ascending as "true" (string) when sort.ascending is true', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const client = buildLuigiClient();
+      const f = createComponent(sortCtx, client);
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: true,
+      });
+      client.addNodeParams.mockClear();
+
+      f.componentInstance.list();
+
+      expect(client.addNodeParams).toHaveBeenCalledWith(
+        expect.objectContaining({ ascending: 'true' }),
+        false,
+      );
+    });
+
+    it('omits sort and ascending from node params when appliedSort is null after a previous sort', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      // Start with sort params set so the first list() call writes them
+      const client = buildLuigiClient({
+        sort: 'metadata.name',
+        ascending: 'false',
+      });
+      const f = createComponent(sortCtx, client);
+      f.componentInstance.appliedSort.set({
+        property: 'metadata.name',
+        ascending: false,
+      });
+
+      // Now clear the sort
+      f.componentInstance.appliedSort.set(null);
+      client.addNodeParams.mockClear();
+      f.componentInstance.list();
+
+      expect(client.addNodeParams).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sort: undefined,
+          ascending: undefined,
+        }),
+        false,
+      );
+    });
+  });
+
+  // ─── restoreStateFromNodeParams — sort ────────────────────────────────────
+
+  describe('restoreStateFromNodeParams — sort', () => {
+    const sortCtx = {
+      resourceDefinition: {
+        entityCollection: 'clusters',
+        ui: {
+          listView: {
+            showSortSettings: true,
+            fields: [
+              {
+                property: 'metadata.name',
+                columnSettings: { sortable: true },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    it('restores a valid sort property with ascending=true as default', () => {
+      const f = createComponent(
+        sortCtx,
+        buildLuigiClient({ sort: 'metadata.name' }),
+      );
+      expect(f.componentInstance.appliedSort()).toEqual({
+        property: 'metadata.name',
+        ascending: true,
+      });
+    });
+
+    it("restores ascending=false when ascending param is 'false'", () => {
+      const f = createComponent(
+        sortCtx,
+        buildLuigiClient({ sort: 'metadata.name', ascending: 'false' }),
+      );
+      expect(f.componentInstance.appliedSort()).toEqual({
+        property: 'metadata.name',
+        ascending: false,
+      });
+    });
+
+    it("treats ascending as true for any value other than 'false'", () => {
+      for (const val of ['true', '1', 'yes', '']) {
+        const f = createComponent(
+          sortCtx,
+          buildLuigiClient({ sort: 'metadata.name', ascending: val }),
+        );
+        expect(f.componentInstance.appliedSort()?.ascending).toBe(true);
+      }
+    });
+
+    it('ignores a sort property that is not in the sortable list', () => {
+      const f = createComponent(
+        sortCtx,
+        buildLuigiClient({ sort: 'unknown.field' }),
+      );
+      expect(f.componentInstance.appliedSort()).toBeNull();
+    });
+
+    it('leaves appliedSort as null when sort param is absent', () => {
+      const f = createComponent(sortCtx, buildLuigiClient());
+      expect(f.componentInstance.appliedSort()).toBeNull();
+    });
+
+    it('does not call addNodeParams after restoring an already-matching sort (no loop)', () => {
+      const client = buildLuigiClient({
+        sort: 'metadata.name',
+        ascending: 'false',
+      });
+      createComponent(sortCtx, client);
+
+      // After restore the node params already match what list() would write,
+      // so addNodeParams must not be called.
+      expect(client.addNodeParams).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── Error branches reset sortSettingsOpen ────────────────────────────────
+
+  describe('list() — error branches close the sort settings dialog', () => {
+    const sortCtx = {
+      resourceDefinition: {
+        ui: {
+          listView: {
+            showSortSettings: true,
+            fields: [
+              {
+                property: 'metadata.name',
+                columnSettings: { sortable: true },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    it('sets sortSettingsOpen to false on a request error', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os' }),
+      );
+      const f = createComponent(sortCtx);
+      f.componentInstance.sortSettingsOpen.set(true);
+
+      mockOpenSearchService.listResources.mockReturnValue(
+        throwError(() => ({ status: 500 })),
+      );
+      f.componentInstance.list();
+
+      expect(f.componentInstance.sortSettingsOpen()).toBe(false);
+    });
+
+    it('sets sortSettingsOpen to false when canDo("list") returns false', () => {
+      const f = createComponent({
+        ...sortCtx,
+        portalPermissions: { clusters: ['get'] },
+        resourceDefinition: {
+          ...sortCtx.resourceDefinition,
+          permissionsDefinition: { resource: 'clusters' },
+        },
+      });
+      f.componentInstance.sortSettingsOpen.set(true);
+
+      f.componentInstance.list();
+
+      expect(f.componentInstance.sortSettingsOpen()).toBe(false);
     });
   });
 });

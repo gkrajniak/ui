@@ -97,7 +97,7 @@
         [collapsed]="true"
         (ui5TabSelect)="onFilterTabSelect($event.detail.tabIndex)"
       >
-        @for (tab of filterTabs(); track tab.text) {
+        @for (tab of filterTabs(); track tab.key; let i = $index) {
           <ui5-tab
             [attr.data-testid]="'search-list-tab-' + $index"
             [selected]="tab.selected"
@@ -105,6 +105,18 @@
           />
         }
       </ui5-tabcontainer>
+    }
+    @if (showSortSettings()) {
+      <div class="sort-settings-bar">
+        <ui5-button
+          accessibleName="Sort Settings"
+          data-testid="search-list-sort-settings-button"
+          design="Transparent"
+          icon="action-settings"
+          tooltip="Sort Settings"
+          (click)="sortSettingsOpen.set(true)"
+        />
+      </div>
     }
     <div class="table-content">
       @if (error(); as listError) {
@@ -131,10 +143,13 @@
           [paginationLimit]="paginationLimit()"
           [permissions]="instancePermissionsStore.permissions()"
           [resources]="tableResources()"
+          [sortState]="appliedSort()"
           [totalItemsCount]="totalItemsCount()"
+          [(sortSettingsOpen)]="sortSettingsOpen"
           (buttonClick)="genericActionHandler($event)"
           (pageChange)="onPageChange($event)"
           (paginationLimitChanged)="onLimitChange($event)"
+          (sortChange)="applySort($event)"
           (tableRowClicked)="navigateToResource($event)"
         />
       }

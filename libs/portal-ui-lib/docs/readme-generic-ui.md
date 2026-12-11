@@ -167,6 +167,42 @@ In order to use the generic list view, you need to adjust the node’s `content-
       ]
       ```
       When the Luigi context provides `kcpPath: "/ws/my-workspace"`, every `listResources` call (both the main list and the per-tab count queries) will include `filters: { workspace_path: "/ws/my-workspace" }`. If `kcpPath` is absent from the context the entry is skipped and the request is sent without that filter.
+  - `"showSortSettings"`: Optional boolean (default `false`). **Search List only** (`search-list-dynamic-page`; not supported by the regular list view). When `true` and at least one field in `fields` has `columnSettings.sortable: true`, a gear button (`data-testid="search-list-sort-settings-button"`) appears above the table. Clicking it opens the `mfp-declarative-table` sort settings dialog. If the table has an error or no sortable columns the gear button is hidden.
+  - Sorting is server-side: the component sends `sort=<property>` and `ascending=true|false` as query parameters; it never reorders rows locally. Example wire format with two sortable columns: `fields=metadata.name,metadata.namespace&sort=metadata.name&ascending=false`.
+
+#### Search List sorting behaviour
+
+> Sorting is supported only by the **Search List view** (`search-list-dynamic-page`). The regular list view (`generic-list-view`) does not support `showSortSettings`, `columnSettings.sortable`, the gear/dialog, the header sort menu, or the `~sort`/`~ascending`/`fields`/`sort`/`ascending` request parameters.
+
+When `showSortSettings: true` and sortable columns are configured:
+
+- **Gear button** (`data-testid="search-list-sort-settings-button"`) opens the `mfp-declarative-table` sort settings dialog (`data-testid="generic-table-sort-settings-dialog"`). The dialog lists "Not Sorted" plus one entry per sortable column. Confirming a selection emits `sortChange`, which calls `applySort` and resets the page to 1. Cancelling or pressing Escape closes the dialog without changing the sort.
+- **Column header menu**: the header cell of the currently sorted column gains `interactive` and `aria-haspopup="menu"`. Clicking it opens a small menu (`data-testid="generic-table-sort-menu"`) with "Sort Ascending" (`generic-table-sort-ascending`) and "Sort Descending" (`generic-table-sort-descending`) items. Selecting changes only the direction and resets the page.
+- **Tab switch resets the sort**: switching filter tabs clears the applied sort, removes `~sort`/`~ascending` from the URL, and sends the next request without sort parameters.
+- **URL parameters**: `~sort=<property>` and `~ascending=true|false` are written and read back on reload (deep link). An unrecognised sort property in `~sort` is silently ignored. `fields=<comma-joined-properties>` is included in every result and count request; when no fields are configured it is omitted.
+- **`columnSettings.sortable`**: set to `true` on any `listView.fields` entry with a string `property` to include it as a sort option. The `readyCondition` column is always forced to `sortable: false` and cannot be sorted.
+
+Example configuration:
+
+```json
+{
+  "listView": {
+    "showSortSettings": true,
+    "fields": [
+      {
+        "label": "Name",
+        "property": "metadata.name",
+        "columnSettings": { "sortable": true }
+      },
+      {
+        "label": "Namespace",
+        "property": "metadata.namespace",
+        "columnSettings": { "sortable": true }
+      }
+    ]
+  }
+}
+```
 
 #### Detail View Configuration
 
@@ -238,6 +274,7 @@ Each field definition supports the following properties:
   - `"importance"`: Pop-in priority; higher values stay visible longer (default `0`).
   - `"popinText"`: Pop-in label; defaults to the column/group label.
   - `"popinHidden"`: Hides the column content in pop-in (default `false`). Grouped columns use the first field's settings.
+  - `"sortable"`: When `true`, this column appears as a sort option in the sort settings dialog and header menu. Requires the field to have a non-empty string `property`. Defaults to `false`. Has no effect without `listView.showSortSettings: true`. **Search List only** — the regular list view ignores this flag.
 - `"uiSettings"`: Object for configuring UI-specific display settings:
   - `"labelDisplay"`: Boolean flag for applying the default emphasized style to the value
   - `"displayAs"`: Controls how the value is displayed (if nothing is provided the plain text is displayed):

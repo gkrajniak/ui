@@ -19,6 +19,9 @@ export interface SearchRequest {
   page: number;
   limit: number;
   filters: Record<string, string>;
+  fields?: string;
+  sort?: string;
+  ascending?: string;
 }
 
 interface SearchResponse {
@@ -28,6 +31,7 @@ interface SearchResponse {
       default_fields: Record<string, string>;
       filterable_fields: Record<string, string>;
       semantic_fields: Record<string, string>;
+      custom_fields?: Record<string, string>;
     };
   }[];
   source: string;
@@ -205,6 +209,9 @@ export class PortalBackendMock {
           .filter(([key]) => key.startsWith('filter.'))
           .map(([key, value]) => [key.slice('filter.'.length), value]),
       ),
+      fields: url.searchParams.get('fields') ?? undefined,
+      sort: url.searchParams.get('sort') ?? undefined,
+      ascending: url.searchParams.get('ascending') ?? undefined,
     };
     this.requests.push({
       endpoint: 'searchResources',
@@ -236,15 +243,37 @@ export class PortalBackendMock {
             .includes(search.q.toLowerCase()))
       );
     });
+
+    const sorted = search.sort
+      ? [...matches].sort((a, b) => {
+          const sortKey = search.sort as string;
+          const dir = search.ascending === 'false' ? -1 : 1;
+          const allA = {
+            ...a.source.default_fields,
+            ...a.source.filterable_fields,
+            ...a.source.semantic_fields,
+            ...a.source.custom_fields,
+          };
+          const allB = {
+            ...b.source.default_fields,
+            ...b.source.filterable_fields,
+            ...b.source.semantic_fields,
+            ...b.source.custom_fields,
+          };
+          const va = String(allA[sortKey] ?? '');
+          const vb = String(allB[sortKey] ?? '');
+          return dir * va.localeCompare(vb);
+        })
+      : matches;
     const start = (search.page - 1) * search.limit;
     await route.fulfill({
       status: response.status,
       json: {
         ...body,
-        results: matches.slice(start, start + search.limit),
-        totalCount: matches.length,
+        results: sorted.slice(start, start + search.limit),
+        totalCount: sorted.length,
         nextCursor:
-          start + search.limit < matches.length
+          start + search.limit < sorted.length
             ? String(start + search.limit)
             : '',
       },

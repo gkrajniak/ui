@@ -126,7 +126,7 @@ Every mock file is one complete HTTP response:
 - `rest/config.account-entity-with-search-list.json` adds a `widgets` node with the minimal `search-list-dynamic-page` configuration of `docs/readme-generic-ui.md` plus two filter tabs; no real content configuration uses this view yet. `rest/config.account-entity-with-search-list-without-list-permission.json` also sets `permissionsDefinition` and `nodesPermissions` without `list`. `portalContext.openSearchApiUrl` is `{{portalOrigin}}/api/search`.
 - `search/*` follows the contract of `OpenSearchService` and `.storybook/stories/showcase-presets.ts`, because the search API is not part of these repositories. The error bodies contain what `SearchListDynamicPage` reads (`status`, `title`, `detail`).
 - Httpbin list/detail nodes grant `clientPermissions.urlParameters.namespace: { read: true, write: true }`; the read-only fixture sets `write: false` to verify Luigi rejects the MFE write.
-- `rest/config.account-entity-with-dashboard-and-search.json` adds SearchList. The node-parameter tests use `respondToSearch` to serve `search/httpbins.twelve-search-results.json` from `/api/search` with `q`, `filter.<field>`, `page`, and `limit`; requests are recorded as `searchResources`.
+- `rest/config.account-entity-with-dashboard-and-search.json` adds SearchList. The node-parameter tests use `respondToSearch` to serve `search/httpbins.twelve-search-results.json` from `/api/search` with `q`, `filter.<field>`, `page`, `limit`, `fields`, `sort`, and `ascending`; requests are recorded as `searchResources`. The node has `showSortSettings: true` with `metadata.name` and `metadata.namespace` both `sortable: true`. The portal backend mock records `fields`, `sort`, and `ascending` on every search request; for `httpBinsWithTwelveSearchResults` it sorts the 12 results using `localeCompare` on the flat merged field value and pages the result set.
 - GraphQL responses omit `__typename`; the real type names are unknown and Apollo does not need them here. Include every field the query selects (Apollo logs `Missing field` otherwise, e.g. `metadata.deletionTimestamp`).
 
 ### Gateway routing
@@ -226,6 +226,34 @@ Opens the `full-page` node (`hideSideNav`) of `account-gamma` directly. For ever
 ### Search list (`search-list.spec.ts`)
 
 Opens the `widgets` node of `account-gamma` directly. The search list keeps its header on a failure: for HTTP 401, 403, 404 and 500 the title, description, search input and filter tabs, the URL and the side navigation stay, and the error with a Retry button replaces the table. Retry heals. A term that causes the failure stays in the search input and in `?~q=`, the `detail` of the response is the subtitle, and searching for another term or clearing the search recovers, also when the failing term came from the URL. Without a `detail` the subtitle is the default text, never the technical `Http failure response for <url>` of `HttpErrorResponse`. Without the `list` permission the 403 error shows without Retry and without a search request. A failed filter count request is ignored (`loadFilterCounts`), so the tabs simply show no count.
+
+### Search list sorting (`search-list.spec.ts`, `search list sorting`)
+
+Uses the httpbins node of `account-gamma` (`accountEntityConfigWithDashboardAndSearch`) which has `showSortSettings: true` and both `metadata.name` and `metadata.namespace` as sortable columns. The backend mock performs a stable `localeCompare` sort over all 12 results before paging.
+
+- Dashboard → search list: the tabs show their counts and the sort dialog lists Not Sorted, Name and Namespace. Several UI5 runtimes are loaded on this path (one per Luigi bundle copy); tabs are tracked by filter key so the arrival of the counts does not re-create `ui5-tab` elements, which made `ui5-tabcontainer` throw in `_setItemsForStrip`.
+- Unsorted: result and count requests carry `fields=metadata.name,metadata.namespace`; no `sort` or `ascending`; Name header has no `interactive` attribute.
+- Gear button click sets `sortSettingsOpen=true` on the VSD. Confirming Name Descending (`ui5Confirm` with `sortDescending: true`) triggers a list request with `sort=metadata.name&ascending=false`; first row is `httpbin-012`; Name header gets `interactive`; URL carries `~sort=metadata.name&~ascending=false`; page resets to 1.
+- Header menu: clicking the interactive header cell of the sorted column opens `ui5-menu`; selecting "Sort Ascending" changes `ascending` to `true`.
+- Real dialog clicks (direct link): OK applies Name Descending; Escape discards unconfirmed changes, the reopened dialog shows the applied sort and OK sends no request.
+- Cancel / Esc (ui5Close): emits no request; `sortSettingsOpen` resets to false.
+- Dialog re-creation: after ui5Close, the dialog version bumps and Angular replaces the VSD element. The marker test verifies the DOM node is new after close+reopen.
+- Not Sorted (confirm with no data-property on sortByItem): sort removed from request and URL, `fields` kept.
+- Tab switch resets the applied sort: switching filter tabs clears `appliedSort`, removes `~sort`/`~ascending` from the URL, and sends the next list request without `sort`/`ascending`.
+- Sort survives page navigation: `~sort`/`~ascending` and the backend sort remain on page 2.
+- Deep link: opening the page with `?~sort=metadata.namespace&~ascending=false` restores the sort from the first request.
+- Invalid `~sort` value not in sortable columns: silently ignored, no sort sent.
+- Widgets node: no gear button; requests carry `fields=metadata.name,spec.description`; no `sort`.
+
+**Mutation checks** (rebuild `dist-wc` before each consumer mutation; for the upstream mutation rebuild the `@openmfp/ngx` package in the `openmfp/webcomponents` checkout and republish it over the yalc link, then rebuild consumer `dist-wc`; restore + republish + rebuild after):
+
+| Mutation                                                                                                     | Fails on                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `ascending` param omitted from `buildParams` when sort is set (consumer `open-search.service.ts`)            | gear-button test: first row is httpbin-001 (server sorts ascending by default)                         |
+| `sort: sort?.property` → `sort: undefined` in nodeParams (consumer component `list()`)                       | sort-survives-page-2 test: URL loses `~sort`, re-mount requests unsorted                               |
+| `ascending` only sent when `ascending === true` (consumer service)                                           | gear-button test: descending request has no `ascending=false`, server sorts ascending                 |
+| `appliedSort.set(null)` removed from `onFilterTabSelect` (consumer component)                                | tab-switch test: `sort=metadata.name` still in request after tab switch                                |
+| the dialog version bump removed from the close handler (upstream `declarative-table.component.ts`)           | dialog-re-created test: the VSD element is reused after close+reopen and keeps the previous selection  |
 
 ### Error handling mutation checks
 

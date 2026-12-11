@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { GenericResource } from '@openmfp/ngx';
+import { GenericResource, TableSortState } from '@openmfp/ngx';
 import {
   ReadResources,
   ReadResourcesPagination,
@@ -19,6 +19,8 @@ export interface OpenSearchRequest {
   cursor?: string; // (optional): opaque pagination cursor
   page?: number; // (optional): 1-based page number for page-based pagination
   filters?: Record<string, string>; // (optional, repeatable): exact-match filters, sent as `filter.<field>=<value>`; requires `resource`
+  fields?: string[]; // (optional): restrict returned fields; sent as `fields=a,b,c`
+  sort?: TableSortState; // (optional): sort by field; sent as `sort=<property>&ascending=<true|false>`
 }
 
 export interface OpenSearchResult {
@@ -115,6 +117,16 @@ export class OpenSearchService {
 
     for (const [field, value] of Object.entries(request.filters ?? {})) {
       params = params.set(`filter.${field}`, value);
+    }
+
+    if (request.fields?.length) {
+      params = params.set('fields', request.fields.join(','));
+    }
+
+    if (request.sort) {
+      params = params
+        .set('sort', request.sort.property)
+        .set('ascending', String(request.sort.ascending));
     }
 
     return params;
