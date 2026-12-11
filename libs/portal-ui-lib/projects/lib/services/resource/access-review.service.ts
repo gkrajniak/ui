@@ -2,7 +2,7 @@ import { GatewayService } from './gateway.service';
 import { ResourceNodeContext } from './resource-node-context';
 import { ResourceService } from './resource.service';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   Resource,
@@ -16,6 +16,17 @@ import { map } from 'rxjs/operators';
 
 /** The GraphQL gateway endpoint the access virtual workspace is registered as. */
 export const defaultAccessReviewGatewayCluster = 'single-access';
+
+/**
+ * What creates the client of a subscription: graphql-sse's createClient. A
+ * token, so that a test can provide a client without mocking the module.
+ */
+export const GRAPHQL_SSE_CLIENT_FACTORY = new InjectionToken<
+  typeof createClient
+>('GRAPHQL_SSE_CLIENT_FACTORY', {
+  providedIn: 'root',
+  factory: () => createClient,
+});
 
 // The gateway does not create an object without a name; a review has none of
 // its own and is not stored.
@@ -103,6 +114,7 @@ export class AccessReviewService {
   private luigiCoreService = inject(LuigiCoreService);
   private gatewayService = inject(GatewayService);
   private resourceService = inject(ResourceService);
+  private createSseClient = inject(GRAPHQL_SSE_CLIENT_FACTORY);
 
   /**
    * The accounts directly below the workspace of the node context, shaped
@@ -166,7 +178,7 @@ export class AccessReviewService {
     }
 
     return new Observable<Resource[]>((subscriber) => {
-      const client = createClient({
+      const client = this.createSseClient({
         url,
         // Per request: a reconnect after a token refresh sends the new token.
         headers: () => ({

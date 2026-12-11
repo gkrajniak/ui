@@ -2,6 +2,7 @@ import {
   AccessReviewGraphQLResponse,
   AccessReviewService,
   AccessReviewSubscriptionData,
+  GRAPHQL_SSE_CLIENT_FACTORY,
   SelfClusterAccessReview,
   accessReviewMutation,
   accessReviewSubscription,
@@ -18,11 +19,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-const { createClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn() }));
-
-vi.mock('graphql-sse', () => ({
-  createClient: createClientMock,
-}));
+const createClientMock = vi.fn();
 
 const makeContext = (overrides: object = {}): ResourceNodeContext =>
   ({
@@ -131,6 +128,7 @@ describe('AccessReviewService', () => {
         { provide: LuigiCoreService, useValue: mockLuigiCoreService },
         { provide: GatewayService, useValue: mockGatewayService },
         { provide: ResourceService, useValue: mockResourceService },
+        { provide: GRAPHQL_SSE_CLIENT_FACTORY, useValue: createClientMock },
       ],
     });
 
