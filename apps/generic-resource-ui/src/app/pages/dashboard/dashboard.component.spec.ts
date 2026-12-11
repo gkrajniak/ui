@@ -1,23 +1,18 @@
-import { ENV } from 'services/dashboard/env.token';
 import { DashboardComponent } from './dashboard.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import {
-  ComponentFixture,
-  TestBed,
-  fakeAsync,
-  tick,
-} from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LuigiContextServiceImpl } from '@luigi-project/client-support-angular';
 import { DashboardCard, ResourceNodeContext } from 'models/index';
 import { Subject, of } from 'rxjs';
 import { ConfigService } from 'services/config/config.service';
 import { DashboardPreferencesService } from 'services/dashboard/dashboard-preferences.service';
 import { DashboardService } from 'services/dashboard/dashboard.service';
+import { ENV } from 'services/dashboard/env.token';
 import { MOCK_DASHBOARD_CARDS } from 'services/dashboard/mock-dashboard-cards';
 import type { Mock } from 'vitest';
 
-let luigiContext$: Subject<any>;
+let luigiContext$: Subject<{ contextType: string; context: unknown }>;
 
 vi.mock('@luigi-project/client-support-angular', () => ({
   ILuigiContextTypes: { INIT: 'init', UPDATE: 'update' },
@@ -68,7 +63,7 @@ describe('DashboardComponent', () => {
   const emptyPrefs = { hiddenCards: [], cardOrder: [], pinnedCards: [] };
 
   beforeEach(async () => {
-    luigiContext$ = new Subject<any>();
+    luigiContext$ = new Subject<{ contextType: string; context: unknown }>();
 
     mockDashboardService = {
       fetchCards: vi.fn().mockReturnValue(of(MOCK_DASHBOARD_CARDS)),
@@ -136,15 +131,6 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
   }
 
-  /** Wait for the 500ms fallback timer (standalone mode) */
-  function initViaConfigFallback() {
-    return fakeAsync(() => {
-      fixture.detectChanges();
-      tick(600);
-      fixture.detectChanges();
-    })();
-  }
-
   it('should create', () => {
     initViaLuigi();
     expect(component).toBeTruthy();
@@ -154,8 +140,8 @@ describe('DashboardComponent', () => {
     initViaLuigi();
     expect(mockConfigService.loadConfig).not.toHaveBeenCalled();
     expect(mockDashboardService.fetchCards).toHaveBeenCalled();
-    expect((component as any).allCards()).toEqual(MOCK_DASHBOARD_CARDS);
-    expect((component as any).loading()).toBe(false);
+    expect(component['allCards']()).toEqual(MOCK_DASHBOARD_CARDS);
+    expect(component['loading']()).toBe(false);
   });
 
   it('should not call config when Luigi context arrives first', () => {
@@ -165,8 +151,8 @@ describe('DashboardComponent', () => {
 
   it('should group cards by category', () => {
     initViaLuigi();
-    const groups = (component as any).cardsByCategory();
-    const categoryNames = groups.map((g: any) => g.name);
+    const groups = component['cardsByCategory']();
+    const categoryNames = groups.map((g) => g.name);
     expect(categoryNames).toContain('infrastructure');
     expect(categoryNames).toContain('services');
     expect(categoryNames).toContain('identity');
@@ -175,13 +161,13 @@ describe('DashboardComponent', () => {
 
   it('should sort pinned cards first', () => {
     initViaLuigi();
-    (component as any).preferences.set({
+    component['preferences'].set({
       ...emptyPrefs,
       pinnedCards: ['permissions-overview'],
     });
     fixture.detectChanges();
 
-    const visible = (component as any).visibleCards();
+    const visible = component['visibleCards']();
     const firstCardId =
       visible[0]?.metadata?.labels?.['ui.platform-mesh.io/card-id'];
     expect(firstCardId).toBe('permissions-overview');
@@ -189,13 +175,13 @@ describe('DashboardComponent', () => {
 
   it('should hide cards based on preferences', () => {
     initViaLuigi();
-    (component as any).preferences.set({
+    component['preferences'].set({
       ...emptyPrefs,
       hiddenCards: ['clusters-count'],
     });
     fixture.detectChanges();
 
-    const visible = (component as any).visibleCards();
+    const visible = component['visibleCards']();
     const cardIds = visible.map(
       (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id'],
     );
@@ -204,14 +190,14 @@ describe('DashboardComponent', () => {
 
   it('should show hidden cards when showHidden is toggled', () => {
     initViaLuigi();
-    (component as any).preferences.set({
+    component['preferences'].set({
       ...emptyPrefs,
       hiddenCards: ['clusters-count'],
     });
-    (component as any).showHidden.set(true);
+    component['showHidden'].set(true);
     fixture.detectChanges();
 
-    const visible = (component as any).visibleCards();
+    const visible = component['visibleCards']();
     const cardIds = visible.map(
       (c: DashboardCard) => c.metadata.labels?.['ui.platform-mesh.io/card-id'],
     );
@@ -220,19 +206,19 @@ describe('DashboardComponent', () => {
 
   it('should compute hidden count', () => {
     initViaLuigi();
-    (component as any).preferences.set({
+    component['preferences'].set({
       ...emptyPrefs,
       hiddenCards: ['clusters-count', 'service-instances-count'],
     });
     fixture.detectChanges();
 
-    expect((component as any).hiddenCount()).toBe(2);
+    expect(component['hiddenCount']()).toBe(2);
   });
 
   it('should call preferencesService.hideCard on onHide', () => {
     initViaLuigi();
     const card = MOCK_DASHBOARD_CARDS[0];
-    (component as any).onHide(card);
+    component['onHide'](card);
     expect(mockPreferencesService.hideCard).toHaveBeenCalledWith(
       'my-workspace',
       'clusters-count',
@@ -242,7 +228,7 @@ describe('DashboardComponent', () => {
   it('should call preferencesService.pinCard on onPin', () => {
     initViaLuigi();
     const card = MOCK_DASHBOARD_CARDS[0];
-    (component as any).onPin(card);
+    component['onPin'](card);
     expect(mockPreferencesService.pinCard).toHaveBeenCalledWith(
       'my-workspace',
       'clusters-count',
@@ -251,7 +237,7 @@ describe('DashboardComponent', () => {
 
   it('should sort by priority when no user ordering', () => {
     initViaLuigi();
-    const visible = (component as any).visibleCards();
+    const visible = component['visibleCards']();
     const priorities = visible.map(
       (c: DashboardCard) => c.spec.priority ?? 100,
     );

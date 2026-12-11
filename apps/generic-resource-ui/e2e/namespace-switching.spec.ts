@@ -50,7 +50,7 @@ function activateServiceAccountConfig() {
 async function setupGraphQLMock(
   page: Page,
   fixture: ServiceAccountFixture,
-  currentNamespace: string | null,
+  _currentNamespace: string | null,
 ) {
   await page.route('**/graphql', async (route: Route) => {
     const request = route.request();
@@ -195,7 +195,7 @@ async function waitForAppReady(page: Page) {
         timeout: 15000,
       },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   await page.waitForTimeout(1500);
 }
 
@@ -479,7 +479,7 @@ test.describe('Namespace Switching', () => {
       await firstLink.click();
       await page
         .waitForSelector('app-resource-detail-view', { timeout: 10000 })
-        .catch(() => {});
+        .catch(() => undefined);
       await page.waitForTimeout(1000);
 
       // Go back to list view

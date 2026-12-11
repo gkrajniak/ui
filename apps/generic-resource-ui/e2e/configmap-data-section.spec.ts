@@ -168,7 +168,7 @@ async function waitForAppReady(page: Page) {
         timeout: 15000,
       },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   await page.waitForTimeout(1500);
 }
 

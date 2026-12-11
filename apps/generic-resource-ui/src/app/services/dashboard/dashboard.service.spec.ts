@@ -1,9 +1,9 @@
-import { ENV } from 'services/dashboard/env.token';
 import { DashboardService } from './dashboard.service';
 import { MOCK_DASHBOARD_CARDS } from './mock-dashboard-cards';
 import { TestBed } from '@angular/core/testing';
-import { ResourceNodeContext } from 'models/index';
+import { ResourceNodeContext, StatusTableConfig } from 'models/index';
 import { firstValueFrom, of } from 'rxjs';
+import { ENV } from 'services/dashboard/env.token';
 import { ApolloFactory } from 'services/resource/apollo-factory';
 import type { Mock } from 'vitest';
 
@@ -198,16 +198,16 @@ describe('DashboardService', () => {
       mockApolloFactory.apollo.mockReturnValue(mockApollo);
 
       const cards = await firstValueFrom(service.fetchCards(mockContext));
-      const config = cards[0].spec.config as any;
+      const config = cards[0].spec.config as StatusTableConfig;
       expect(Array.isArray(config.columns)).toBe(true);
-      expect(config.columns.length).toBe(2);
-      expect(config.columns[0]).toEqual({
+      expect(config.columns?.length).toBe(2);
+      expect(config.columns?.[0]).toEqual({
         key: 'name',
         label: 'Name',
         path: 'metadata.name',
         type: 'text',
       });
-      expect(config.columns[1]).toEqual({
+      expect(config.columns?.[1]).toEqual({
         key: 'status',
         label: 'Status',
         path: 'status.phase',

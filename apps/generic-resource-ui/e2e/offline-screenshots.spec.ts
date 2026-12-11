@@ -245,7 +245,7 @@ async function waitForAppReady(page: Page) {
         timeout: 15000,
       },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   await page.waitForTimeout(1500);
 }
 
@@ -327,7 +327,7 @@ test.describe('Offline Screenshots', () => {
       // Wait for detail view
       await page
         .waitForSelector('app-resource-detail-view', { timeout: 10000 })
-        .catch(() => {});
+        .catch(() => undefined);
       await page.waitForTimeout(1500);
 
       // Screenshot 2: Full detail view
@@ -355,7 +355,7 @@ test.describe('Offline Screenshots', () => {
         // Wait for the panel to slide in
         await page
           .waitForSelector('.yaml-panel.open', { timeout: 5000 })
-          .catch(() => {});
+          .catch(() => undefined);
         await page.waitForTimeout(500);
 
         await page.screenshot({

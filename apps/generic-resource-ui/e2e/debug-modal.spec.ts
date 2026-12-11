@@ -1,5 +1,7 @@
 import { FrameLocator, Page, expect, test } from 'playwright/test';
 
+declare const Luigi: { getConfigValue?: (key: string) => unknown };
+
 const LOCAL_DEV_SETTINGS = {
   isActive: true,
   configs: [
@@ -83,11 +85,9 @@ test.describe('Debug Modal Spinner', () => {
     // Check if local nodes are being loaded
     console.log('=== Checking Luigi config ===');
     const luigiConfig = await page.evaluate(() => {
-      // @ts-ignore - Luigi is a global
       if (typeof Luigi !== 'undefined') {
         return {
           hasLuigi: true,
-          // @ts-ignore
           nodes: Luigi.getConfigValue
             ? Luigi.getConfigValue('navigation.nodes')
             : 'getConfigValue not available',

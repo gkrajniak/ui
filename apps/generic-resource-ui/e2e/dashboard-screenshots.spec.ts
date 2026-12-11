@@ -24,11 +24,11 @@ async function waitForDashboardReady(page: Page) {
         timeout: 15000,
       },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   // Wait for cards to finish loading (busy indicator disappears)
   await page
     .waitForSelector('.category-section', { timeout: 10000 })
-    .catch(() => {});
+    .catch(() => undefined);
   // Let card data queries settle
   await page.waitForTimeout(2000);
 }

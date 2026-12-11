@@ -25,7 +25,7 @@ async function waitForAppReady(page: Page, waitForContent = true) {
           timeout: 30000,
         },
       )
-      .catch(() => {});
+      .catch(() => undefined);
   }
 
   // Give time for data to render
@@ -79,7 +79,7 @@ test.describe('Standalone App Screenshots', () => {
     // Wait for detail view to load
     await page
       .waitForSelector('app-resource-detail-view', { timeout: 15000 })
-      .catch(() => {});
+      .catch(() => undefined);
     await page.waitForTimeout(2000);
 
     // Screenshot 2: Full detail view

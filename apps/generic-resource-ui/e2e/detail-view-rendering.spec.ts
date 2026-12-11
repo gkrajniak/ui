@@ -170,7 +170,7 @@ async function waitForAppReady(page: Page) {
         timeout: 15000,
       },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   await page.waitForTimeout(1500);
 }
 
@@ -278,7 +278,9 @@ test.describe('Detail View Rendering', () => {
     await page.waitForTimeout(3000);
 
     // Scroll down to see status section
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
     await page.waitForTimeout(500);
 
     // The status shows "Ready" in the header area - use first() to avoid strict mode error

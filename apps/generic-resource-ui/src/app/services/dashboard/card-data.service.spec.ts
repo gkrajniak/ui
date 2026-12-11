@@ -1,4 +1,3 @@
-import { ENV } from 'services/dashboard/env.token';
 import { CardDataService } from './card-data.service';
 import { MockGraphqlService } from './mock-graphql.service';
 import { TestBed } from '@angular/core/testing';
@@ -8,6 +7,7 @@ import {
   ResourceNodeContext,
 } from 'models/index';
 import { firstValueFrom, lastValueFrom, of, throwError, toArray } from 'rxjs';
+import { ENV } from 'services/dashboard/env.token';
 import { ApolloFactory } from 'services/resource/apollo-factory';
 import type { Mock } from 'vitest';
 
@@ -170,11 +170,9 @@ describe('CardDataService', () => {
       },
     ];
 
-    testCases.forEach(({ name, data, expected }) => {
-      it(name, () => {
-        const result = (service as any).extractItems(data);
-        expect(result).toEqual(expected);
-      });
+    it.each(testCases)('$name', ({ data, expected }) => {
+      const result = service['extractItems'](data);
+      expect(result).toEqual(expected);
     });
   });
 });
