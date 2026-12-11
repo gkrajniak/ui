@@ -1,0 +1,15 @@
+{
+  "resourceDefinition": {
+    "group": "",
+    "version": "v1",
+    "kind": "ConfigMap",
+    "plural": "ConfigMaps",
+    "singular": "configmap",
+    "scope": "Namespaced"
+  },
+  "portalContext": {
+    "crdGatewayApiUrl": "https://localhost:4200/graphql"
+  },
+  "token": "offline-mock-token",
+  "namespaceId": "default"
+}
