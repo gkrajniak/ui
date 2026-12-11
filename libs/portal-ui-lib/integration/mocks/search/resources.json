@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": {
+    "resources": [
+      {
+        "resource": "widgets",
+        "defaultFields": ["metadata.name", "spec.description"]
+      },
+      {
+        "resource": "HttpBins",
+        "defaultFields": ["metadata.name", "metadata.namespace"]
+      }
+    ]
+  }
+}

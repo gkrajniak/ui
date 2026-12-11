@@ -31,6 +31,7 @@ describe('SearchListDynamicPage', () => {
   let mockResourceService: MockedObject<ResourceService>;
   let mockOpenSearchService: {
     listResources: MockedFunction<OpenSearchService['listResources']>;
+    getEffectiveFields: MockedFunction<OpenSearchService['getEffectiveFields']>;
   };
   let mockErrorHandlerService: MockedObject<ErrorHandlerService>;
   let mockInstancePermissionsStore: MockedObject<InstancePermissionsStore>;
@@ -87,6 +88,12 @@ describe('SearchListDynamicPage', () => {
     listSubject = new Subject<OpenSearchResult>();
     mockOpenSearchService = {
       listResources: vi.fn().mockReturnValue(listSubject.asObservable()),
+      getEffectiveFields: vi
+        .fn()
+        .mockImplementation(
+          (_ctx: unknown, _resource: unknown, candidates: string[]) =>
+            of(candidates),
+        ),
     };
 
     TestBed.configureTestingModule({
@@ -2212,6 +2219,7 @@ describe('SearchListDynamicPage', () => {
         resourceDefinition: {
           ui: {
             listView: {
+              showSortSettings: true,
               fields: [
                 {
                   property: 'metadata.name',
@@ -2383,6 +2391,131 @@ describe('SearchListDynamicPage', () => {
     });
   });
 
+  // ─── getEffectiveFields intersection forwarded to list() and counts ──────
+
+  describe('list() and loadFilterCounts() use getEffectiveFields intersection', () => {
+    it('sends only the indexed subset in list() when getEffectiveFields returns a subset', () => {
+      mockOpenSearchService.getEffectiveFields.mockImplementation(
+        (_ctx, _res, _cands) => of(['metadata.name']),
+      );
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [
+                { property: 'metadata.name', label: 'Name' },
+                { property: 'spec.description', label: 'Description' },
+              ],
+            },
+          },
+        },
+      });
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].fields).toEqual(['metadata.name']);
+    });
+
+    it('omits fields in list() when getEffectiveFields returns []', () => {
+      mockOpenSearchService.getEffectiveFields.mockReturnValue(of([]));
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const f = createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [{ property: 'metadata.name', label: 'Name' }],
+            },
+          },
+        },
+      });
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].fields).toBeFalsy();
+    });
+
+    it('omits fields in count requests when getEffectiveFields returns []', () => {
+      mockOpenSearchService.getEffectiveFields.mockReturnValue(of([]));
+      mockOpenSearchService.listResources.mockReturnValue(
+        of({ results: [], nextCursor: '', source: 'os', totalCount: 0 }),
+      );
+
+      createComponent({
+        resourceDefinition: {
+          ui: {
+            listView: {
+              fields: [{ property: 'metadata.name', label: 'Name' }],
+              filters: [{ label: 'All' }],
+            },
+          },
+        },
+      });
+
+      const countCalls = mockOpenSearchService.listResources.mock.calls.filter(
+        (call) => call[1].limit === 1,
+      );
+      expect(countCalls.length).toBeGreaterThan(0);
+      for (const call of countCalls) {
+        expect(call[1].fields).toBeFalsy();
+      }
+    });
+  });
+
+  // ─── showSortSettings absent — sort not restored from URL params ───────────
+
+  describe('restoreStateFromNodeParams — sort not restored when showSortSettings is absent', () => {
+    it('leaves appliedSort null and sends no sort when showSortSettings is absent and sort params are in the URL', () => {
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      const f = createComponent(
+        {
+          resourceDefinition: {
+            entityCollection: 'clusters',
+            ui: {
+              listView: {
+                // showSortSettings intentionally NOT set
+                fields: [
+                  {
+                    property: 'metadata.name',
+                    columnSettings: { sortable: true },
+                  },
+                ],
+              },
+            },
+          },
+        },
+        buildLuigiClient({ sort: 'metadata.name', ascending: 'false' }),
+      );
+
+      expect(f.componentInstance.appliedSort()).toBeNull();
+
+      mockOpenSearchService.listResources.mockClear();
+      mockOpenSearchService.listResources.mockReturnValue(
+        listSubject.asObservable(),
+      );
+      f.componentInstance.list();
+
+      const lastCall = mockOpenSearchService.listResources.mock.calls.at(-1)!;
+      expect(lastCall[1].sort).toBeUndefined();
+    });
+  });
+
   // ─── applySort ─────────────────────────────────────────────────────────────
 
   describe('applySort', () => {
@@ -2493,57 +2626,30 @@ describe('SearchListDynamicPage', () => {
 
   // ─── appliedSort linkedSignal ──────────────────────────────────────────────
 
-  describe('appliedSort linkedSignal', () => {
-    it('keeps the applied sort when the property is still sortable after a column change', () => {
-      const f = createComponent({
-        resourceDefinition: {
-          ui: {
-            listView: {
-              showSortSettings: true,
-              fields: [
-                {
-                  property: 'metadata.name',
-                  columnSettings: { sortable: true },
-                },
-              ],
+  describe('appliedSort after a context change', () => {
+    const sortedLuigiClient = () =>
+      buildLuigiClient({ sort: 'metadata.name', ascending: 'false' });
+
+    it('keeps the sort from the node params when the sorted column is still sortable', () => {
+      const f = createComponent(
+        {
+          resourceDefinition: {
+            ui: {
+              listView: {
+                showSortSettings: true,
+                fields: [
+                  {
+                    property: 'metadata.name',
+                    columnSettings: { sortable: true },
+                  },
+                ],
+              },
             },
           },
         },
-      });
-      f.componentInstance.appliedSort.set({
-        property: 'metadata.name',
-        ascending: true,
-      });
+        sortedLuigiClient(),
+      );
 
-      // Same columns → sort should be retained
-      expect(f.componentInstance.appliedSort()).toEqual({
-        property: 'metadata.name',
-        ascending: true,
-      });
-    });
-
-    it('resets the applied sort to null when the sorted property is no longer sortable', () => {
-      const f = createComponent({
-        resourceDefinition: {
-          ui: {
-            listView: {
-              showSortSettings: true,
-              fields: [
-                {
-                  property: 'metadata.name',
-                  columnSettings: { sortable: true },
-                },
-              ],
-            },
-          },
-        },
-      });
-      f.componentInstance.appliedSort.set({
-        property: 'metadata.name',
-        ascending: true,
-      });
-
-      // Remove sortable flag from the column
       f.componentRef.setInput(
         'context',
         buildContext({
@@ -2551,7 +2657,68 @@ describe('SearchListDynamicPage', () => {
             ui: {
               listView: {
                 showSortSettings: true,
-                fields: [{ property: 'metadata.name' }],
+                fields: [
+                  {
+                    property: 'metadata.name',
+                    columnSettings: { sortable: true },
+                  },
+                  {
+                    property: 'metadata.namespace',
+                    columnSettings: { sortable: true },
+                  },
+                ],
+              },
+            },
+          },
+        })(),
+      );
+      f.detectChanges();
+
+      expect(f.componentInstance.appliedSort()).toEqual({
+        property: 'metadata.name',
+        ascending: false,
+      });
+    });
+
+    it('drops the sort from the node params when the sorted column is no longer sortable', () => {
+      const f = createComponent(
+        {
+          resourceDefinition: {
+            ui: {
+              listView: {
+                showSortSettings: true,
+                fields: [
+                  {
+                    property: 'metadata.name',
+                    columnSettings: { sortable: true },
+                  },
+                  {
+                    property: 'metadata.namespace',
+                    columnSettings: { sortable: true },
+                  },
+                ],
+              },
+            },
+          },
+        },
+        sortedLuigiClient(),
+      );
+      expect(f.componentInstance.appliedSort()).not.toBeNull();
+
+      f.componentRef.setInput(
+        'context',
+        buildContext({
+          resourceDefinition: {
+            ui: {
+              listView: {
+                showSortSettings: true,
+                fields: [
+                  { property: 'metadata.name' },
+                  {
+                    property: 'metadata.namespace',
+                    columnSettings: { sortable: true },
+                  },
+                ],
               },
             },
           },

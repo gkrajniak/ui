@@ -70,6 +70,7 @@ export class PortalBackendMock {
   private readonly gatewayOverrides = new Map<string, string>();
   private readonly accountEntityConfigOverrides = new Map<string, string>();
   private searchResponse: string = searchMocks.resultsWithTwoWidgets;
+  private searchResourcesResponse: string = searchMocks.indexedResources;
   private readonly page: Page;
   private readonly portalOrigin: string;
 
@@ -135,6 +136,10 @@ export class PortalBackendMock {
     this.searchResponse = mockFile;
   }
 
+  respondToSearchResources(mockFile: string): void {
+    this.searchResourcesResponse = mockFile;
+  }
+
   respondToAccountEntityConfig(accountName: string, mockFile: string): void {
     this.accountEntityConfigOverrides.set(accountName, mockFile);
   }
@@ -181,6 +186,13 @@ export class PortalBackendMock {
           restMocks.accountEntityConfigWithDashboard,
         { accountName, portalOrigin: this.portalOrigin },
       );
+    }
+
+    if (
+      request.method() === 'GET' &&
+      url.pathname === searchApiPath + '/resources'
+    ) {
+      return this.fulfill(route, this.searchResourcesResponse);
     }
 
     if (request.method() === 'GET' && url.pathname === searchApiPath) {

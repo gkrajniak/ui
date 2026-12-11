@@ -15,7 +15,7 @@
   "peerDependencies": {
     "@luigi-project/core": "^2.33.0",
     "@openmfp/portal-ui-lib": "^0.199.40",
-    "@openmfp/ngx": "^2.3.4"
+    "@openmfp/ngx": "^2.4.0"
   },
   "files": [
     "assets/**",

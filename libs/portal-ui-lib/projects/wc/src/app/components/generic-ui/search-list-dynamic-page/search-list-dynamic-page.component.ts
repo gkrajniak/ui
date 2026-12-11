@@ -64,7 +64,7 @@ import {
   resourceActionAllowed,
 } from '@platform-mesh/portal-ui-lib/utils';
 import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError, finalize, map } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 interface SearchErrorDetails {
   status?: number;
@@ -233,14 +233,18 @@ export class SearchListDynamicPage {
     ),
   ]);
 
-  private readonly sortableProperties = computed(() => [
-    ...new Set(
-      (this.resourceDefinition()?.ui?.listView?.fields ?? [])
-        .filter((f) => f.columnSettings?.sortable === true)
-        .map((f) => f.property)
-        .filter((p): p is string => typeof p === 'string' && p !== ''),
-    ),
-  ]);
+  private readonly sortableProperties = computed(() => {
+    if (this.resourceDefinition()?.ui?.listView?.showSortSettings !== true)
+      return [];
+    return [
+      ...new Set(
+        (this.resourceDefinition()?.ui?.listView?.fields ?? [])
+          .filter((f) => f.columnSettings?.sortable === true)
+          .map((f) => f.property)
+          .filter((p): p is string => typeof p === 'string' && p !== ''),
+      ),
+    ];
+  });
 
   readonly showSortSettings = computed(
     () =>
@@ -249,13 +253,7 @@ export class SearchListDynamicPage {
       !this.error(),
   );
 
-  readonly appliedSort = linkedSignal<string[], TableSortState | null>({
-    source: () => this.sortableProperties(),
-    computation: (properties, prev) =>
-      prev?.value && properties.includes(prev.value.property)
-        ? prev.value
-        : null,
-  });
+  readonly appliedSort = signal<TableSortState | null>(null);
 
   readonly sortSettingsOpen = signal(false);
 
@@ -429,7 +427,7 @@ export class SearchListDynamicPage {
 
     const context = this.context();
     const resource = this.resourceDefinition()?.entityCollection;
-    const fields = this.searchProperties();
+    const candidates = this.searchProperties();
 
     this.loading.set(true);
     const selected = filter?.property
@@ -437,16 +435,19 @@ export class SearchListDynamicPage {
       : {};
     const merged = { ...this.baselineFilters(), ...selected };
     this.listSubscription = this.openSearchService
-      .listResources(context, {
-        q: q || '*',
-        resource,
-        limit,
-        page,
-        filters: Object.keys(merged).length ? merged : undefined,
-        fields: fields.length ? fields : undefined,
-        sort: sort ?? undefined,
-      })
+      .getEffectiveFields(context, resource, candidates)
       .pipe(
+        switchMap((fields) =>
+          this.openSearchService.listResources(context, {
+            q: q || '*',
+            resource,
+            limit,
+            page,
+            filters: Object.keys(merged).length ? merged : undefined,
+            fields: fields.length ? fields : undefined,
+            sort: sort ?? undefined,
+          }),
+        ),
         finalize(() => {
           if (context === this.context()) this.loading.set(false);
         }),
@@ -508,22 +509,25 @@ export class SearchListDynamicPage {
 
     const context = this.context();
     const resource = this.resourceDefinition()?.entityCollection;
-    const fields = this.searchProperties();
+    const candidates = this.searchProperties();
 
     const observables = filters.map((f) => {
       const key = this.filterKey(f);
       const tabFilter = f.property ? { [f.property]: f.value } : {};
       const merged = { ...this.baselineFilters(), ...tabFilter };
       return this.openSearchService
-        .listResources(context, {
-          q: '*',
-          resource,
-          limit: 1,
-          page: 1,
-          filters: Object.keys(merged).length ? merged : undefined,
-          fields: fields.length ? fields : undefined,
-        })
+        .getEffectiveFields(context, resource, candidates)
         .pipe(
+          switchMap((fields) =>
+            this.openSearchService.listResources(context, {
+              q: '*',
+              resource,
+              limit: 1,
+              page: 1,
+              filters: Object.keys(merged).length ? merged : undefined,
+              fields: fields.length ? fields : undefined,
+            }),
+          ),
           map((r) => ({ key, count: r.totalCount ?? 0 })),
           catchError(() => of({ key, count: undefined })),
         );

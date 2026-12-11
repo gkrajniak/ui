@@ -528,6 +528,12 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list page shows the header and the found resources' --debug
   ```
 
+- search list page › search runs and omits fields when the resources index endpoint fails
+
+  ```bash
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/search-list.spec.ts -g 'search list page search runs and omits fields when the resources index endpoint fails' --debug
+  ```
+
 - when the search fails › keeps the header, the URL and the side navigation and shows the 401 error instead of the table for HTTP 401 Unauthorized
 
   ```bash

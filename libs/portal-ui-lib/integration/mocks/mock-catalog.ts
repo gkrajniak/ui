@@ -23,6 +23,8 @@ export const restMocks = {
 export const searchMocks = {
   resultsWithTwoWidgets: 'search/results.two-widgets.json',
   httpBinsWithTwelveSearchResults: 'search/httpbins.twelve-search-results.json',
+  indexedResources: 'search/resources.json',
+  indexedResourcesError: 'search/resources.error.json',
 } as const;
 
 export const searchErrorMocks = {

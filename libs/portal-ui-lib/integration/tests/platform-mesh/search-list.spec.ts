@@ -74,6 +74,22 @@ test.describe('search list page', () => {
     await expect(portalShell.alert).toHaveCount(0);
   });
 
+  test('search runs and omits fields when the resources index endpoint fails', async ({
+    page,
+    portalBackend,
+  }) => {
+    portalBackend.respondToSearchResources(searchMocks.indexedResourcesError);
+
+    await page.goto(SearchListPage.path(selectedAccount));
+
+    await expect(searchList.table).toBeVisible();
+    const lastResult = portalBackend
+      .requestsTo('searchResources')
+      .filter((r) => r.search?.limit !== 1)
+      .at(-1)!;
+    expect(lastResult.search?.fields).toBeUndefined();
+  });
+
   test.describe('when the search fails', () => {
     for (const failure of searchFailures) {
       test(`keeps the header, the URL and the side navigation and shows the ${failure.errorCode} error instead of the table for ${failure.description}`, async ({
@@ -662,6 +678,7 @@ test.describe('search list sorting', () => {
     await searchList.sortSettingsButton.click();
     await searchList.waitForSortDialog();
     await dispatchClose();
+    await searchList.waitForSortDialogClosed();
     expect(
       portalBackend
         .requestsTo('searchResources')
