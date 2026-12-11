@@ -10,11 +10,12 @@ import {
 import { of } from 'rxjs';
 import { CardDataService } from 'services/dashboard/card-data.service';
 import { ReadyStatusDetectorService } from 'services/view-generator/ready-status-detector.service';
+import type { Mock } from 'vitest';
 
 describe('StatusTableCardComponent', () => {
   let component: StatusTableCardComponent;
   let fixture: ComponentFixture<StatusTableCardComponent>;
-  let mockCardDataService: { fetchCardData: jest.Mock };
+  let mockCardDataService: { fetchCardData: Mock };
 
   const testContext: ResourceNodeContext = {
     token: 'test',
@@ -43,7 +44,7 @@ describe('StatusTableCardComponent', () => {
   ];
 
   beforeEach(async () => {
-    mockCardDataService = { fetchCardData: jest.fn() };
+    mockCardDataService = { fetchCardData: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [StatusTableCardComponent],

@@ -8,6 +8,7 @@ import {
 } from 'models/index';
 import { firstValueFrom, lastValueFrom, of, throwError, toArray } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
+import type { Mock } from 'vitest';
 
 describe('CardDataService', () => {
   const mockResource: CardResourceDefinition = {
@@ -40,14 +41,14 @@ describe('CardDataService', () => {
   describe('mock mode', () => {
     let service: CardDataService;
     let mockGraphqlService: {
-      queryResources: jest.Mock;
-      subscribeResources: jest.Mock;
+      queryResources: Mock;
+      subscribeResources: Mock;
     };
 
     beforeEach(() => {
       mockGraphqlService = {
-        queryResources: jest.fn(),
-        subscribeResources: jest.fn(),
+        queryResources: vi.fn(),
+        subscribeResources: vi.fn(),
       };
 
       TestBed.configureTestingModule({

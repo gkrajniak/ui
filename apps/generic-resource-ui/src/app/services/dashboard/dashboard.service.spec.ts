@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ResourceNodeContext } from 'models/index';
 import { firstValueFrom, of } from 'rxjs';
 import { ApolloFactory } from 'services/resource/apollo-factory';
+import type { Mock } from 'vitest';
 
 describe('DashboardService', () => {
   const mockContext: ResourceNodeContext = {
@@ -54,11 +55,11 @@ describe('DashboardService', () => {
 
   describe('live mode', () => {
     let service: DashboardService;
-    let mockApolloFactory: { apollo: jest.Mock };
+    let mockApolloFactory: { apollo: Mock };
 
     beforeEach(() => {
       mockApolloFactory = {
-        apollo: jest.fn(),
+        apollo: vi.fn(),
       };
 
       TestBed.configureTestingModule({
@@ -73,7 +74,7 @@ describe('DashboardService', () => {
 
     it('should return empty array on query error', async () => {
       const mockApollo = {
-        query: jest
+        query: vi
           .fn()
           .mockReturnValue(
             of({ data: null, errors: [{ message: 'Not found' }] }),
@@ -93,7 +94,7 @@ describe('DashboardService', () => {
         },
       ];
       const mockApollo = {
-        query: jest.fn().mockReturnValue(
+        query: vi.fn().mockReturnValue(
           of({
             data: {
               ui_platform_mesh_io: {
@@ -124,7 +125,7 @@ describe('DashboardService', () => {
         },
       ];
       const mockApollo = {
-        query: jest.fn().mockReturnValue(
+        query: vi.fn().mockReturnValue(
           of({
             data: {
               ui_platform_mesh_io: {
@@ -152,7 +153,7 @@ describe('DashboardService', () => {
         },
       ];
       const mockApollo = {
-        query: jest.fn().mockReturnValue(
+        query: vi.fn().mockReturnValue(
           of({
             data: {
               ui_platform_mesh_io: {
@@ -183,7 +184,7 @@ describe('DashboardService', () => {
         },
       ];
       const mockApollo = {
-        query: jest.fn().mockReturnValue(
+        query: vi.fn().mockReturnValue(
           of({
             data: {
               ui_platform_mesh_io: {
@@ -225,7 +226,7 @@ describe('DashboardService', () => {
         },
       ];
       const mockApollo = {
-        query: jest.fn().mockReturnValue(
+        query: vi.fn().mockReturnValue(
           of({
             data: {
               ui_platform_mesh_io: {

@@ -14,32 +14,32 @@ import { ConfigService } from 'services/config/config.service';
 import { DashboardPreferencesService } from 'services/dashboard/dashboard-preferences.service';
 import { DashboardService } from 'services/dashboard/dashboard.service';
 import { MOCK_DASHBOARD_CARDS } from 'services/dashboard/mock-dashboard-cards';
+import type { Mock } from 'vitest';
 
 let luigiContext$: Subject<any>;
 
-// Mock the Luigi ESM modules to avoid SyntaxError in Jest
-jest.mock('@luigi-project/client-support-angular', () => ({
+vi.mock('@luigi-project/client-support-angular', () => ({
   ILuigiContextTypes: { INIT: 'init', UPDATE: 'update' },
   LuigiContextServiceImpl: class {},
 }));
-jest.mock('@luigi-project/testing-utilities', () => ({}));
+vi.mock('@luigi-project/testing-utilities', () => ({}));
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
-  let mockDashboardService: { fetchCards: jest.Mock };
+  let mockDashboardService: { fetchCards: Mock };
   let mockPreferencesService: {
-    getPreferences: jest.Mock;
-    savePreferences: jest.Mock;
-    hideCard: jest.Mock;
-    showCard: jest.Mock;
-    pinCard: jest.Mock;
-    unpinCard: jest.Mock;
-    reorderCards: jest.Mock;
+    getPreferences: Mock;
+    savePreferences: Mock;
+    hideCard: Mock;
+    showCard: Mock;
+    pinCard: Mock;
+    unpinCard: Mock;
+    reorderCards: Mock;
   };
   let mockConfigService: {
-    loadConfig: jest.Mock;
-    toResourceNodeContext: jest.Mock;
+    loadConfig: Mock;
+    toResourceNodeContext: Mock;
   };
 
   const testContext: ResourceNodeContext = {
@@ -70,21 +70,21 @@ describe('DashboardComponent', () => {
     luigiContext$ = new Subject<any>();
 
     mockDashboardService = {
-      fetchCards: jest.fn().mockReturnValue(of(MOCK_DASHBOARD_CARDS)),
+      fetchCards: vi.fn().mockReturnValue(of(MOCK_DASHBOARD_CARDS)),
     };
 
     mockPreferencesService = {
-      getPreferences: jest.fn().mockReturnValue({ ...emptyPrefs }),
-      savePreferences: jest.fn(),
-      hideCard: jest.fn(),
-      showCard: jest.fn(),
-      pinCard: jest.fn(),
-      unpinCard: jest.fn(),
-      reorderCards: jest.fn(),
+      getPreferences: vi.fn().mockReturnValue({ ...emptyPrefs }),
+      savePreferences: vi.fn(),
+      hideCard: vi.fn(),
+      showCard: vi.fn(),
+      pinCard: vi.fn(),
+      unpinCard: vi.fn(),
+      reorderCards: vi.fn(),
     };
 
     mockConfigService = {
-      loadConfig: jest.fn().mockReturnValue(
+      loadConfig: vi.fn().mockReturnValue(
         of({
           token: 'test-token',
           portalContext: {
@@ -92,7 +92,7 @@ describe('DashboardComponent', () => {
           },
         }),
       ),
-      toResourceNodeContext: jest.fn().mockReturnValue(testContext),
+      toResourceNodeContext: vi.fn().mockReturnValue(testContext),
     };
 
     await TestBed.configureTestingModule({
@@ -108,7 +108,7 @@ describe('DashboardComponent', () => {
         {
           provide: LuigiContextServiceImpl,
           useValue: {
-            contextObservable: jest
+            contextObservable: vi
               .fn()
               .mockReturnValue(luigiContext$.asObservable()),
           },

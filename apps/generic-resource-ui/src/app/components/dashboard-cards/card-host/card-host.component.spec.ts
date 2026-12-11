@@ -28,7 +28,7 @@ describe('CardHostComponent', () => {
   };
 
   const mockCardDataService = {
-    fetchCardData: jest
+    fetchCardData: vi
       .fn()
       .mockReturnValue(of({ resources: [], loading: false, error: null })),
   };
