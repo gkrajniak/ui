@@ -617,7 +617,7 @@ importers:
         version: 2.3.4(5ec33060a616f5eb4db238ebb726a249)
       '@openmfp/portal-ui-lib':
         specifier: 0.199.40
-        version: 0.199.40(eb94b8d92752d6a7564f06b0a88c57cd)
+        version: 0.199.40(5a71b0a1876ba6a13e37c5529e30c828)
       '@platform-mesh/portal-ui-lib':
         specifier: workspace:*
         version: link:../../../libs/portal-ui-lib/dist
@@ -632,7 +632,13 @@ importers:
         version: 6.0.0
       apollo-angular:
         specifier: 14.2.0
-        version: 14.2.0(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@apollo/client@4.2.12(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react@19.3.1)(rxjs@7.8.2))(graphql@16.14.2)(rxjs@7.8.2)
+        version: 14.2.0(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@apollo/client@4.2.12(graphql-ws@6.4.2(graphql@16.14.2)(ws@8.23.1))(graphql@16.14.2)(react@19.3.1)(rxjs@7.8.2))(graphql@16.14.2)(rxjs@7.8.2)
+      graphql:
+        specifier: 16.14.2
+        version: 16.14.2
+      graphql-sse:
+        specifier: 2.6.1
+        version: 2.6.1(graphql@16.14.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -12286,32 +12292,6 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@openmfp/portal-ui-lib@0.199.40(eb94b8d92752d6a7564f06b0a88c57cd)':
-    dependencies:
-      '@angular/common': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@angular/compiler': 22.2.6
-      '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)
-      '@angular/elements': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@angular/forms': 22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@angular/platform-browser': 22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))
-      '@angular/platform-browser-dynamic': 22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.2.6)(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))
-      '@angular/router': 22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@fundamental-ngx/ui5-webcomponents': 0.66.0(8532514b7c6f14f4a30f7871e779c0e7)
-      '@jmespath-community/jmespath': 1.6.0
-      '@luigi-project/client': 2.33.0
-      '@luigi-project/client-support-angular': 22.1.0(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@luigi-project/client@2.33.0)(@luigi-project/testing-utilities@2.29.0)
-      '@luigi-project/core': 2.33.0
-      '@luigi-project/plugin-auth-oauth2': 2.33.0
-      apollo-angular: 14.2.0(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@apollo/client@4.2.12(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react@19.3.1)(rxjs@7.8.2))(graphql@16.14.2)(rxjs@7.8.2)
-      gql-query-builder: 4.0.1
-      graphql: 16.14.2
-      graphql-sse: 2.6.3(graphql@17.1.0)
-      jwt-decode: 4.0.0
-      lodash.isequal: 4.5.0
-      lodash.ismatch: 4.4.0
-      rxjs: 7.8.2
-      tslib: 2.9.1
-
   '@oxc-parser/binding-android-arm-eabi@0.121.0':
     optional: true
 
@@ -14075,14 +14055,6 @@ snapshots:
       '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)
       '@apollo/client': 4.2.12(graphql-ws@6.4.2(graphql@16.15.0)(ws@8.23.1))(graphql@16.15.0)(react@19.3.1)(rxjs@7.8.2)
       graphql: 16.15.0
-      rxjs: 7.8.2
-      tslib: 2.9.1
-
-  apollo-angular@14.2.0(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@apollo/client@4.2.12(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react@19.3.1)(rxjs@7.8.2))(graphql@16.14.2)(rxjs@7.8.2):
-    dependencies:
-      '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)
-      '@apollo/client': 4.2.12(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react@19.3.1)(rxjs@7.8.2)
-      graphql: 16.14.2
       rxjs: 7.8.2
       tslib: 2.9.1
 
