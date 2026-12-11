@@ -10,9 +10,9 @@ marketplace-ui:
   - changed-files:
       - any-glob-to-any-file: apps/marketplace-ui/**
 
-contrib-generic-resource-ui:
+generic-resource-ui:
   - changed-files:
-      - any-glob-to-any-file: apps/contrib-generic-resource-ui/**
+      - any-glob-to-any-file: apps/generic-resource-ui/**
 
 portal-ui-lib:
   - changed-files:

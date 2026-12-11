@@ -2,14 +2,14 @@
 
 Each repository moves into this workspace with its full history and its release tags, in one pull request per repository. Afterwards `git log` and `git blame` in its folder show the history from the old repository.
 
-| Repository                    | Command                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `portal`                      | `scripts/import-repository.sh apps/portal platform-mesh/portal`                                           |
-| `iam-ui`                      | `scripts/import-repository.sh apps/iam-ui platform-mesh/iam-ui`                                           |
-| `marketplace-ui`              | `scripts/import-repository.sh apps/marketplace-ui platform-mesh/marketplace-ui`                           |
-| `contrib-generic-resource-ui` | `scripts/import-repository.sh apps/contrib-generic-resource-ui platform-mesh/contrib-generic-resource-ui` |
-| `portal-ui-lib`               | `scripts/import-repository.sh libs/portal-ui-lib platform-mesh/portal-ui-lib`                             |
-| `portal-server-lib`           | `scripts/import-repository.sh libs/portal-server-lib platform-mesh/portal-server-lib`                     |
+| Repository                    | Command                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `portal`                      | `scripts/import-repository.sh apps/portal platform-mesh/portal`                                   |
+| `iam-ui`                      | `scripts/import-repository.sh apps/iam-ui platform-mesh/iam-ui`                                   |
+| `marketplace-ui`              | `scripts/import-repository.sh apps/marketplace-ui platform-mesh/marketplace-ui`                   |
+| `contrib-generic-resource-ui` | `scripts/import-repository.sh apps/generic-resource-ui platform-mesh/contrib-generic-resource-ui` |
+| `portal-ui-lib`               | `scripts/import-repository.sh libs/portal-ui-lib platform-mesh/portal-ui-lib`                     |
+| `portal-server-lib`           | `scripts/import-repository.sh libs/portal-server-lib platform-mesh/portal-server-lib`             |
 
 ## Before you start
 
