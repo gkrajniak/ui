@@ -7,7 +7,7 @@ pnpm install
 pnpm --filter @platform-mesh/marketplace-ui start
 ```
 
-The application expects a `pm-content-configuration.json` to be served (used by the Luigi shell to discover this microfrontend).
+The application is served at http://localhost:4201/ui/marketplace/ui/. To show it in a local portal, add http://localhost:4201/ui/marketplace/ui/assets/content-configuration.json to the Development settings of the portal, see Local development in the [root README](../../README.md#local-development).
 
 ---
 

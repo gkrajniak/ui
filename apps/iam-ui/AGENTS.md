@@ -29,6 +29,7 @@ For local development, use watch mode so library changes are reflected immediate
 pnpm --filter @platform-mesh/iam-ui start:ui:watch           # builds lib in watch mode + serves UI concurrently
 pnpm --filter @platform-mesh/iam-ui start:ui                 # serve UI only (lib must already be built)
 pnpm --filter @platform-mesh/iam-ui start:wc                 # serve web components on port 4002
+pnpm --filter @platform-mesh/iam-ui dev                      # lib in watch mode + UI on port 4200 + web components on port 4002
 ```
 
 ## Test Commands

@@ -26,6 +26,64 @@ The repository is a [pnpm workspace](https://pnpm.io/workspaces). Apps live in `
 
 The shared ESLint, Prettier, TypeScript and Vitest configuration, and how CI picks the packages to check, are described in [Shared configuration](docs/shared-configuration.md).
 
+## Local development
+
+`pnpm dev` runs the portal, the libraries and the micro-frontends on your machine, against a Platform Mesh that runs in kind. The portal uses the libraries from the workspace: a change in `libs/` is rebuilt and reaches the running portal, without yalc or `npm link`.
+
+1. Clone [platform-mesh/platform-mesh](https://github.com/platform-mesh/platform-mesh) and start Platform Mesh there with `task tilt:up -- --frontend-cors`. The flag lets the browser call the APIs of the cluster from the local portal, and lets the local portal log in. Run `task tilt:trust` once for each new cluster, so that the browser trusts its certificates.
+1. Write the environment of the portal backend from the running cluster. Run this in your platform-mesh/platform-mesh checkout, with the path of this repository:
+
+   ```bash
+   contrib/tilt/hack/print-frontend-env.sh > /path/to/ui/apps/portal/backend/.env
+   ```
+
+   `task tilt:help` prints the same environment.
+
+1. Run `pnpm install` and `pnpm dev` in the root of this repository.
+1. Open http://portal.localhost:4300 and log in. With Keycloak, the default identity provider of Tilt, sign up with **Register** on the login page. With Dex (`task tilt:up -- --with=dex --frontend-cors`), log in as `admin@portal.localhost` with the password `password`.
+
+`pnpm dev` builds the libraries once, then starts:
+
+| Package                              | Runs                         | URL                                        |
+| ------------------------------------ | ---------------------------- | ------------------------------------------ |
+| `@platform-mesh/portal-ui-lib`       | rebuild of `dist/` on change |                                            |
+| `@platform-mesh/portal-server-lib`   | rebuild of `dist/` on change |                                            |
+| `@platform-mesh/portal-backend`      | backend, restarts on change  | http://localhost:3000                      |
+| `@platform-mesh/portal-frontend`     | portal                       | http://portal.localhost:4300               |
+| `@platform-mesh/iam-ui`              | library in watch mode, UI    | http://localhost:4200/ui/iam/ui/           |
+|                                      | web components               | http://localhost:4002                      |
+| `@platform-mesh/marketplace-ui`      | UI                           | http://localhost:4201/ui/marketplace/ui/   |
+| `@platform-mesh/generic-resource-ui` | UI                           | http://localhost:4202/ui/generic-resource/ |
+
+### Show the local micro-frontends in the portal
+
+The portal shows the micro-frontends that are deployed in the cluster until you add the local ones:
+
+1. In the portal, open the user menu, then **Settings**, then **Development**.
+1. Switch on **Is Development Mode Active?**.
+1. Add the configuration URL of each app you want to see, and save. The portal reloads and shows the local pages as extra entries in the navigation.
+
+| App                   | Configuration URL                                                           |
+| --------------------- | --------------------------------------------------------------------------- |
+| iam-ui                | http://localhost:4200/ui/iam/ui/assets/content-configuration.json           |
+| iam-ui web components | http://localhost:4002/assets/content-configuration-global.json              |
+| marketplace-ui        | http://localhost:4201/ui/marketplace/ui/assets/content-configuration.json   |
+| generic-resource-ui   | http://localhost:4202/ui/generic-resource/assets/content-configuration.json |
+
+| App                 | Local page in the navigation | Deployed page next to it |
+| ------------------- | ---------------------------- | ------------------------ |
+| iam-ui              | **Members (local)**          | **Members**              |
+| marketplace-ui      | **Marketplace (local)**      | **Marketplace**          |
+| generic-resource-ui | **Accounts (local)**         | **Accounts**             |
+
+Pages without a navigation entry replace the deployed ones in both, for example the **Add Members** and provider details dialogs. The iam-ui web components replace the deployed ones in the header of the profile page.
+
+### Run a single app
+
+1. Run `pnpm dev:portal`. It starts only the libraries and the portal.
+1. Run the app in a second terminal, for example `pnpm --filter @platform-mesh/marketplace-ui dev`.
+1. Add the configuration URL of the app in the **Development** settings of the portal, as above.
+
 ## Releasing
 
 The libraries are released to npm and the portal, iam-ui and marketplace-ui as images, each on its own version, with the `release` workflow in the Actions tab. See [Releasing](RELEASING.md).

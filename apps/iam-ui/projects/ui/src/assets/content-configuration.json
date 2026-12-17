@@ -2,63 +2,112 @@
   "name": "iam-ui",
   "luigiConfigFragment": {
     "data": {
-      "viewGroup": {
-        "preloadSuffix": "/#/preload",
-        "requiredIFramePermissions": {
-          "allow": ["clipboard-read", "clipboard-write"]
-        }
-      },
       "nodes": [
         {
-          "entityType": "project",
-          "pathSegment": "members",
-          "label": "{{members}}",
+          "pathSegment": "members-local",
+          "label": "{{membersLocal}}",
           "icon": "company-view",
-          "hideFromNav": false,
-          "urlSuffix": "/#/:projectId/members",
-          "order": 3
+          "entityType": "main",
+          "urlSuffix": "/ui/iam/ui/#/organization/members",
+          "category": {
+            "id": "settings",
+            "isGroup": true,
+            "label": "Settings & Access",
+            "order": 1000
+          },
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
         },
         {
-          "entityType": "project",
           "pathSegment": "add-members",
+          "entityType": "main",
           "label": "{{members}}",
           "hideFromNav": true,
-          "urlSuffix": "/#/:projectId/add-members"
+          "urlSuffix": "/ui/iam/ui/#/organization/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
         },
         {
-          "entityType": "team",
-          "pathSegment": "members",
-          "label": "{{members}}",
+          "pathSegment": "members-local",
+          "label": "{{membersLocal}}",
           "icon": "company-view",
-          "hideFromNav": false,
-          "urlSuffix": "/#/:teamId/members",
-          "order": 3
+          "entityType": "main.core_platform-mesh_io_account",
+          "urlSuffix": "/ui/iam/ui/#/:accountId/members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
         },
         {
-          "entityType": "team",
           "pathSegment": "add-members",
+          "entityType": "main.core_platform-mesh_io_account",
           "label": "{{members}}",
           "hideFromNav": true,
-          "urlSuffix": "/#/:teamId/add-members"
+          "urlSuffix": "/ui/iam/ui/#/:accountId/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Account",
+              "group": "core.platform-mesh.io"
+            }
+          }
+        },
+        {
+          "pathSegment": "members-local",
+          "label": "{{membersLocal}}",
+          "icon": "company-view",
+          "entityType": "main.core_platform-mesh_io_account.namespace",
+          "urlSuffix": "/ui/iam/ui/#/:accountId/members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Namespace",
+              "group": ""
+            }
+          }
+        },
+        {
+          "pathSegment": "add-members",
+          "entityType": "main.core_platform-mesh_io_account.namespace",
+          "label": "{{members}}",
+          "hideFromNav": true,
+          "urlSuffix": "/ui/iam/ui/#/:accountId/add-members",
+          "context": {
+            "resourceDefinition": {
+              "kind": "Namespace",
+              "group": ""
+            }
+          }
         }
       ],
       "texts": [
         {
           "locale": "",
           "textDictionary": {
-            "members": "Members"
+            "members": "Members",
+            "membersLocal": "Members (local)"
           }
         },
         {
           "locale": "en",
           "textDictionary": {
-            "members": "Members"
+            "members": "Members",
+            "membersLocal": "Members (local)"
           }
         },
         {
           "locale": "de",
           "textDictionary": {
-            "members": "Mitglieder"
+            "members": "Mitglieder",
+            "membersLocal": "Mitglieder (lokal)"
           }
         }
       ]

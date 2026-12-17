@@ -6,6 +6,7 @@
   "scripts": {
     "ng": "ng",
     "build": "pnpm run build:lib && pnpm run build:ui && pnpm run build:wc",
+    "dev": "concurrently --names lib,ui,wc 'pnpm:build:lib:watch' 'pnpm:start:ui' 'pnpm:start:wc'",
     "build:lib": "ng build lib",
     "build:lib:watch": "ng build lib --watch",
     "build:ui": "ng build ui --deploy-url=/ui/iam/ui/",

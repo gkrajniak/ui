@@ -16,6 +16,7 @@
     "ng": "ng",
     "build": "pnpm run build:lib && pnpm run build:wc",
     "build:dev": "pnpm run build:lib && pnpm run build:wc:dev",
+    "dev": "nodemon --config nodemon.dev.json",
     "build:lib": "ng build lib",
     "build:wc": "ng build wc && pnpm run build:wc:bundle && pnpm run build:wc:copy",
     "build:wc:bundle": "node scripts/bundle-wc.mjs",

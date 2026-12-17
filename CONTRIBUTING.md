@@ -8,6 +8,8 @@ We use GitHub to track issues and feature requests, as well as accept pull reque
 
 This repository is the workspace for the Platform Mesh UI code (see [epic: UI monorepo platform-mesh/ui](https://github.com/platform-mesh/ui/issues/45)). The repositories the packages came from are archived; contribute here.
 
+To run the portal, the libraries and the micro-frontends on your machine, follow [Local development](README.md#local-development) in the README.
+
 ## Pull requests
 
 You are welcome to contribute with your pull requests. These steps explain the contribution process:

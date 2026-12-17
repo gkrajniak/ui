@@ -9,21 +9,9 @@
           "order": 700,
           "label": "Marketplace (local)",
           "icon": "retail-store",
-          "url": "http://localhost:4200/ui/marketplace/ui/#/marketplace",
+          "urlSuffix": "/ui/marketplace/ui/#/marketplace",
           "context": {
-            "accountId": ":core_platform-mesh_io_accountId",
-            "uiConfig": {
-              "filters": [
-                {
-                  "label": "Category",
-                  "providerMetadataPath": "spec.data.category"
-                },
-                {
-                  "label": "Provider",
-                  "providerMetadataPath": "spec.data.provider"
-                }
-              ]
-            }
+            "accountId": ":core_platform-mesh_io_accountId"
           }
         },
         {
@@ -34,7 +22,34 @@
             {
               "pathSegment": ":providerName",
               "hideFromNav": true,
-              "url": "http://localhost:4200/ui/marketplace/ui/#/provider/:providerName",
+              "urlSuffix": "/ui/marketplace/ui/#/provider/:providerName",
+              "context": {
+                "providerName": ":providerName",
+                "accountId": ":core_platform-mesh_io_accountId"
+              }
+            }
+          ]
+        },
+        {
+          "pathSegment": "marketplace-local",
+          "entityType": "main.core_platform-mesh_io_account",
+          "order": 700,
+          "label": "Marketplace (local)",
+          "icon": "retail-store",
+          "urlSuffix": "/ui/marketplace/ui/#/marketplace",
+          "context": {
+            "accountId": ":core_platform-mesh_io_accountId"
+          }
+        },
+        {
+          "pathSegment": "provider",
+          "entityType": "main.core_platform-mesh_io_account",
+          "hideFromNav": true,
+          "children": [
+            {
+              "pathSegment": ":providerName",
+              "hideFromNav": true,
+              "urlSuffix": "/ui/marketplace/ui/#/provider/:providerName",
               "context": {
                 "providerName": ":providerName",
                 "accountId": ":core_platform-mesh_io_accountId"

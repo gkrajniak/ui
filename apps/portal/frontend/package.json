@@ -10,6 +10,7 @@
     "prestart": "pnpm run extract-versions",
     "prestart:watch": "pnpm run extract-versions",
     "start": "ng serve --port 4300",
+    "dev": "pnpm run start",
     "start:watch": "nodemon",
     "build": "ng build",
     "build:watch": "ng build --watch --configuration development",

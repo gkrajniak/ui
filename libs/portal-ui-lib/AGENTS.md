@@ -14,10 +14,11 @@ pnpm --filter @platform-mesh/portal-ui-lib build         # build lib then wc (pr
 pnpm --filter @platform-mesh/portal-ui-lib build:dev     # build lib then wc (development, with source maps)
 pnpm --filter @platform-mesh/portal-ui-lib build:lib     # build Angular library only (ng-packagr → dist/)
 pnpm --filter @platform-mesh/portal-ui-lib build:wc      # build web component bundle → dist-wc/, then copy to dist/
+pnpm --filter @platform-mesh/portal-ui-lib dev           # watch mode: rebuild dist/ on change (development build), for the workspace
 pnpm --filter @platform-mesh/portal-ui-lib build:watch   # watch mode: rebuild on change and yalc publish --push --sig
 ```
 
-For local development, use watch mode so library changes are reflected immediately in consumer apps via yalc.
+The portal uses the library from the workspace: `pnpm dev` in the repository root runs `dev` here, and the running portal picks up every rebuild of `dist/`, see Local development in the root README. `build:watch` is for consumers outside the workspace, which get the library through yalc.
 
 The final published artifact in `dist/` contains both the ng-packagr output (`fesm2022/`, `types/`) and the web component bundle (`assets/platform-mesh-portal-ui-wc.js`).
 
