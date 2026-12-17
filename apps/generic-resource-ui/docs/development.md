@@ -81,7 +81,7 @@ pnpm start
 
 Opens at `https://localhost:4200`
 
-To run the UI in the local portal instead, use `pnpm dev`. It serves the UI without SSL at `http://localhost:4202/ui/generic-resource/`, see Local development in the [root README](../../../README.md#local-development).
+`pnpm dev` in the workspace root also serves the UI without SSL at `http://localhost:4202/ui/generic-resource/`, see Local development in the [root README](../../../README.md#local-development).
 
 ### Available Scripts
 

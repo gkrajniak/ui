@@ -63,18 +63,16 @@ The portal shows the micro-frontends that are deployed in the cluster until you 
 1. Switch on **Is Development Mode Active?**.
 1. Add the configuration URL of each app you want to see, and save. The portal reloads and shows the local pages as extra entries in the navigation.
 
-| App                   | Configuration URL                                                           |
-| --------------------- | --------------------------------------------------------------------------- |
-| iam-ui                | http://localhost:4200/ui/iam/ui/assets/content-configuration.json           |
-| iam-ui web components | http://localhost:4002/assets/content-configuration-global.json              |
-| marketplace-ui        | http://localhost:4201/ui/marketplace/ui/assets/content-configuration.json   |
-| generic-resource-ui   | http://localhost:4202/ui/generic-resource/assets/content-configuration.json |
+| App                   | Configuration URL                                                         |
+| --------------------- | ------------------------------------------------------------------------- |
+| iam-ui                | http://localhost:4200/ui/iam/ui/assets/content-configuration.json         |
+| iam-ui web components | http://localhost:4002/assets/content-configuration-global.json            |
+| marketplace-ui        | http://localhost:4201/ui/marketplace/ui/assets/content-configuration.json |
 
-| App                 | Local page in the navigation | Deployed page next to it |
-| ------------------- | ---------------------------- | ------------------------ |
-| iam-ui              | **Members (local)**          | **Members**              |
-| marketplace-ui      | **Marketplace (local)**      | **Marketplace**          |
-| generic-resource-ui | **Accounts (local)**         | **Accounts**             |
+| App            | Local page in the navigation | Deployed page next to it |
+| -------------- | ---------------------------- | ------------------------ |
+| iam-ui         | **Members (local)**          | **Members**              |
+| marketplace-ui | **Marketplace (local)**      | **Marketplace**          |
 
 Pages without a navigation entry replace the deployed ones in both, for example the **Add Members** and provider details dialogs. The iam-ui web components replace the deployed ones in the header of the profile page.
 
