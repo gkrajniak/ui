@@ -9,6 +9,8 @@ The packages moved here from their own repositories, which are now archived, as 
 - pnpm workspace: apps in `apps/`, libraries in `libs/`, one `pnpm-lock.yaml` for all packages. Use `pnpm`, never `npm` or `yarn`, and `pnpm --filter <package>` to work on one package.
 - Repositories move in with their history through `scripts/import-repository.sh`, see `docs/importing-a-repository.md`.
 - Packages extend the root configuration (`eslint.config.js`, `tsconfig.angular.json` or `tsconfig.node.json`, `vitest.shared.ts`, Prettier from `package.json`) instead of copying it, see `docs/shared-configuration.md`.
+- `pnpm dev` runs the `dev` script of every package against a Platform Mesh in kind (Tilt with `--frontend-cors`); `pnpm dev:portal` runs only the libraries and the portal. Setup, ports and the Development settings of the portal are in Local development in `README.md`. A package that runs in the portal needs a `dev` script on its own port, and a content configuration whose URLs are `urlSuffix` values relative to its origin.
+- The portal consumes `libs/` from the workspace: `apps/portal/frontend` reads `libs/portal-ui-lib/dist` (prebundling is off in its dev server, so rebuilds reach it), `apps/portal/backend` gets an injected copy of `libs/portal-server-lib` that pnpm refreshes after its `build` script. Never use yalc or `npm link` between workspace packages.
 
 ## Core Principles
 

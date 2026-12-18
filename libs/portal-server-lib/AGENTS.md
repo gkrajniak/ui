@@ -10,10 +10,11 @@ The library is published as an ESM package (`"type": "module"`) and exposes a si
 
 ```bash
 pnpm --filter @platform-mesh/portal-server-lib build         # compile with NestJS CLI (nest build) → dist/
+pnpm --filter @platform-mesh/portal-server-lib dev           # watch mode: rebuild dist/ on change, for the workspace
 pnpm --filter @platform-mesh/portal-server-lib build:watch   # watch mode: rebuild on change and yalc publish --push --sig
 ```
 
-For local development, use watch mode so library changes are reflected immediately in consumer apps via yalc.
+The portal backend uses the library from the workspace: `pnpm dev` in the repository root runs `dev` here, pnpm copies every build into the backend, and the backend restarts, see Local development in the root README. `build:watch` is for consumers outside the workspace, which get the library through yalc.
 
 ## Test Commands
 

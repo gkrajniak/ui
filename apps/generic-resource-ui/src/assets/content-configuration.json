@@ -6,7 +6,7 @@
         {
           "pathSegment": "accounts-generic",
           "navigationContext": "accounts-generic",
-          "label": "AccountsG",
+          "label": "Accounts (local)",
           "icon": "product",
           "order": 300,
           "hideSideNav": true,
@@ -14,7 +14,7 @@
           "loadingIndicator": {
             "enabled": false
           },
-          "url": "https://localhost:4200/ui/generic-resource/#/",
+          "urlSuffix": "/ui/generic-resource/#/",
           "keepSelectedForChildren": true,
           "context": {
             "resourceDefinition": {
@@ -59,7 +59,7 @@
           "loadingIndicator": {
             "enabled": false
           },
-          "url": "https://localhost:4200/ui/generic-resource/#/create",
+          "urlSuffix": "/ui/generic-resource/#/create",
           "context": {
             "resourceDefinition": {
               "group": "core.platform-mesh.io",
@@ -80,7 +80,7 @@
           "loadingIndicator": {
             "enabled": false
           },
-          "url": "https://localhost:4200/ui/generic-resource/#/:core_platform-mesh_io_accountId",
+          "urlSuffix": "/ui/generic-resource/#/:core_platform-mesh_io_accountId",
           "context": {
             "resourceDefinition": {
               "group": "core.platform-mesh.io",

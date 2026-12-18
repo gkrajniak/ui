@@ -6,6 +6,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --serve-path=/ui/generic-resource --ssl --ssl-cert=certs/localhost+2.pem --ssl-key=certs/localhost+2-key.pem",
+    "dev": "ng serve --serve-path=/ui/generic-resource --port 4202 --no-ssl",
     "build": "ng build",
     "test": "ng test --configuration=coverage",
     "test:e2e": "playwright test",

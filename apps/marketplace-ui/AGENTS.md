@@ -18,7 +18,7 @@ pnpm --filter @platform-mesh/marketplace-ui ng build --configuration de         
 For local development:
 
 ```bash
-pnpm --filter @platform-mesh/marketplace-ui start                    # serve at /ui/marketplace/ui/ (default: serve config)
+pnpm --filter @platform-mesh/marketplace-ui start                    # serve at http://localhost:4201/ui/marketplace/ui/ (default: serve config)
 ```
 
 ## Test Commands

@@ -6,6 +6,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --serve-path=/ui/marketplace/ui/",
+    "dev": "pnpm run start",
     "build": "ng build",
     "test": "ng test --configuration=coverage",
     "lint": "eslint .",

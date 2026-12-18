@@ -81,16 +81,19 @@ pnpm start
 
 Opens at `https://localhost:4200`
 
+`pnpm dev` in the workspace root also serves the UI without SSL at `http://localhost:4202/ui/generic-resource/`, see Local development in the [root README](../../../README.md#local-development).
+
 ### Available Scripts
 
-| Command                    | Description                  |
-| -------------------------- | ---------------------------- |
-| `pnpm start`               | Start dev server with SSL    |
-| `pnpm run build`           | Production build             |
-| `pnpm test`                | Run unit tests with coverage |
-| `pnpm run lint`            | Run ESLint                   |
-| `pnpm exec eslint . --fix` | Fix lint issues              |
-| `pnpm run test:e2e`        | Run Playwright tests         |
+| Command                    | Description                                        |
+| -------------------------- | -------------------------------------------------- |
+| `pnpm start`               | Start dev server with SSL                          |
+| `pnpm dev`                 | Start dev server for the local portal, without SSL |
+| `pnpm run build`           | Production build                                   |
+| `pnpm test`                | Run unit tests with coverage                       |
+| `pnpm run lint`            | Run ESLint                                         |
+| `pnpm exec eslint . --fix` | Fix lint issues                                    |
+| `pnpm run test:e2e`        | Run Playwright tests                               |
 
 ## Project Structure
 

@@ -29,6 +29,7 @@
   },
   "scripts": {
     "build": "nest build",
+    "dev": "nodemon --watch src --ext ts,json --ignore \"src/**/*.spec.ts\" --on-change-only --exec \"pnpm run build\"",
     "build:watch": "mkdirp dist && nodemon --ignore dist --ext js,yml,yaml,ts,html,css,scss,json,md --exec \"rimraf dist && pnpm run build && yalc publish --push --sig\"",
     "lint": "eslint .",
     "test": "vitest run",

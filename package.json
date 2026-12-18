@@ -5,6 +5,9 @@
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "build": "pnpm --recursive --if-present run build",
+    "dev": "pnpm run dev:prepare && pnpm --recursive --parallel --if-present run dev",
+    "dev:portal": "pnpm run dev:prepare && pnpm --parallel --filter \"./libs/*\" --filter \"./apps/portal/*\" run dev",
+    "dev:prepare": "pnpm --filter @platform-mesh/portal-ui-lib run build:dev && pnpm --filter @platform-mesh/portal-server-lib run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "pnpm --recursive --if-present run lint",

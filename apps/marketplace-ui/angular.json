@@ -129,7 +129,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "marketplace-ui:build"
+            "buildTarget": "marketplace-ui:build",
+            "port": 4201
           },
           "configurations": {
             "production": {

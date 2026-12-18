@@ -1,0 +1,9 @@
+{
+  "watch": ["projects"],
+  "ignore": ["**/*.spec.ts"],
+  "ext": "ts,html,css,scss,json",
+  "delay": 1000,
+  "legacyWatch": true,
+  "runOnChangeOnly": true,
+  "exec": "pnpm run build:dev"
+}

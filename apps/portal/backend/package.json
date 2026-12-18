@@ -11,6 +11,7 @@
   "prettier": "@openmfp/config-prettier",
   "scripts": {
     "build": "nest build",
+    "dev": "pnpm run start:dev",
     "start": "NODE_TLS_REJECT_UNAUTHORIZED=0 nest start",
     "start:watch": "NODE_TLS_REJECT_UNAUTHORIZED=0 nest start --watch",
     "start:dev": "NODE_TLS_REJECT_UNAUTHORIZED=0 nest start --watch",

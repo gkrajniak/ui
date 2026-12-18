@@ -89,7 +89,7 @@ async function run() {
           isActive: true,
           configs: [
             {
-              url: 'https://localhost:4200/ui/generic-resource/assets/config.accounts.json',
+              url: 'https://localhost:4200/ui/generic-resource/assets/content-configuration.json',
             },
           ],
           serviceProviderConfig: {},
