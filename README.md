@@ -55,6 +55,8 @@ The shared ESLint, Prettier, TypeScript and Vitest configuration, and how CI pic
 | `@platform-mesh/marketplace-ui`      | UI                           | http://localhost:4201/ui/marketplace/ui/   |
 | `@platform-mesh/generic-resource-ui` | UI                           | http://localhost:4202/ui/generic-resource/ |
 
+While `@platform-mesh/portal-ui-lib` rebuilds, the portal reports `Could not resolve "@platform-mesh/portal-ui-lib/…"` for about a second, because the build empties `dist/` first. The portal rebuilds and reloads the page by itself when the library build is done.
+
 ### Show the local micro-frontends in the portal
 
 The portal shows the micro-frontends that are deployed in the cluster until you add the local ones:
