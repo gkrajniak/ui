@@ -6,7 +6,6 @@ import {
 } from '../../services';
 import { UserQuickViewComponent } from './user-quick-view.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PopoverBodyComponent } from '@fundamental-ngx/core';
 import { of } from 'rxjs';
 import { MockedObject } from 'vitest';
 
@@ -84,6 +83,14 @@ describe('UserQuickViewComponent', () => {
     });
   });
 
+  describe('getInitials', () => {
+    it('should provide the user initials for the avatar fallback', () => {
+      expect(
+        component.getInitials({ firstName: 'John', lastName: 'Doe' } as User),
+      ).toEqual('JD');
+    });
+  });
+
   describe('navigateToUserProfile', () => {
     it('should navigate to users profile', () => {
       // given
@@ -153,35 +160,17 @@ describe('UserQuickViewComponent', () => {
     });
   });
 
-  describe('isOpenChange', () => {
-    it('should focus first tabbable element when opened', () => {
-      vi.useFakeTimers();
-      const focusFn = vi.fn();
-      const popoverBody = {
-        _focusFirstTabbableElement: focusFn,
-      } as unknown as PopoverBodyComponent;
-      vi.spyOn(component, 'popover').mockReturnValue(popoverBody);
+  describe('opener', () => {
+    it.each(['Enter', ' '])('should toggle the popover on %j', (key) => {
+      fixture.componentRef.setInput('user', { userId: 'C776' } as User);
+      fixture.detectChanges();
+      const opener: HTMLElement =
+        fixture.nativeElement.querySelector('.quick-view-opener');
+      const toggle = vi.spyOn(component, 'togglePopover');
 
-      component.isOpenChange(true);
-      vi.runAllTimers();
+      opener.dispatchEvent(new KeyboardEvent('keydown', { key }));
 
-      expect(focusFn).toHaveBeenCalled();
-      vi.useRealTimers();
-    });
-
-    it('should do nothing when closed', () => {
-      vi.useFakeTimers();
-      const focusFn = vi.fn();
-      const popoverBody = {
-        _focusFirstTabbableElement: focusFn,
-      } as unknown as PopoverBodyComponent;
-      vi.spyOn(component, 'popover').mockReturnValue(popoverBody);
-
-      component.isOpenChange(false);
-      vi.runAllTimers();
-
-      expect(focusFn).not.toHaveBeenCalled();
-      vi.useRealTimers();
+      expect(toggle).toHaveBeenCalledTimes(1);
     });
   });
 });

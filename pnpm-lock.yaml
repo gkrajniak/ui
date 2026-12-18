@@ -364,9 +364,6 @@ importers:
       '@angular/animations':
         specifier: 22.2.6
         version: 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))
-      '@angular/cdk':
-        specifier: 22.2.7
-        version: 22.2.7(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/forms@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/common':
         specifier: 22.2.6
         version: 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -397,33 +394,36 @@ importers:
       '@apollo/client':
         specifier: ^4.0.9
         version: 4.2.12(graphql-ws@6.4.2(graphql@16.15.0)(ws@8.23.1))(graphql@16.15.0)(react@19.3.1)(rxjs@7.8.2)
-      '@fundamental-ngx/cdk':
-        specifier: 0.66.1
-        version: 0.66.1(3137c4cf407879b619c7d2794bc34a7b)
-      '@fundamental-ngx/core':
-        specifier: 0.66.1
-        version: 0.66.1(ff34a684afcb1efd81cba1614534726f)
-      '@fundamental-ngx/datetime-adapter':
-        specifier: 0.66.1
-        version: 0.66.1(@fundamental-ngx/core@0.66.1(ff34a684afcb1efd81cba1614534726f))(dayjs@1.11.23)
-      '@fundamental-ngx/i18n':
-        specifier: 0.66.1
-        version: 0.66.1(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@fundamental-ngx/cdk@0.66.1(3137c4cf407879b619c7d2794bc34a7b))(rxjs@7.8.2)
-      '@fundamental-ngx/platform':
-        specifier: 0.66.1
-        version: 0.66.1(@fundamental-ngx/cdk@0.66.1(3137c4cf407879b619c7d2794bc34a7b))(@fundamental-ngx/core@0.66.1(ff34a684afcb1efd81cba1614534726f))(@fundamental-ngx/i18n@0.66.1(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@fundamental-ngx/cdk@0.66.1(3137c4cf407879b619c7d2794bc34a7b))(rxjs@7.8.2))
+      '@fundamental-ngx/ui5-webcomponents':
+        specifier: 0.66.0
+        version: 0.66.0(8532514b7c6f14f4a30f7871e779c0e7)
+      '@fundamental-ngx/ui5-webcomponents-fiori':
+        specifier: 0.66.0
+        version: 0.66.0(ebb04ed2b1a1073d29f14957572c1af2)
       '@luigi-project/client':
         specifier: ^2.25.1
         version: 2.33.0
       '@luigi-project/client-support-angular':
         specifier: 22.1.0
         version: 22.1.0(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@luigi-project/client@2.33.0)(@luigi-project/testing-utilities@2.29.0)
-      '@sap-theming/theming-base-content':
-        specifier: ~11.36.0
-        version: 11.36.5
       '@sentry/angular':
         specifier: 11.12.0
         version: 11.12.0(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/router@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.6(@angular/animations@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2))(rxjs@7.8.2)
+      '@ui5/webcomponents':
+        specifier: 2.29.0
+        version: 2.29.0(react@19.3.1)
+      '@ui5/webcomponents-base':
+        specifier: 2.29.0
+        version: 2.29.0(react@19.3.1)
+      '@ui5/webcomponents-fiori':
+        specifier: 2.29.0
+        version: 2.29.0(react@19.3.1)
+      '@ui5/webcomponents-icons':
+        specifier: 2.29.0
+        version: 2.29.0(react@19.3.1)
+      '@ui5/webcomponents-theming':
+        specifier: 2.29.0
+        version: 2.29.0(react@19.3.1)
       apollo-angular:
         specifier: 14.2.0
         version: 14.2.0(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@apollo/client@4.2.12(graphql-ws@6.4.2(graphql@16.15.0)(ws@8.23.1))(graphql@16.15.0)(react@19.3.1)(rxjs@7.8.2))(graphql@16.15.0)(rxjs@7.8.2)
@@ -433,9 +433,6 @@ importers:
       deepmerge:
         specifier: 4.3.1
         version: 4.3.1
-      fundamental-styles:
-        specifier: 0.42.0
-        version: 0.42.0(@fundamental-styles/common-css@0.42.0)(@sap-theming/theming-base-content@11.36.5)
       graphql:
         specifier: 16.15.0
         version: 16.15.0

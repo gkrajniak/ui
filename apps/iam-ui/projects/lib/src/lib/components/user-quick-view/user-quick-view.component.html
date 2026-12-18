@@ -1,97 +1,104 @@
-<fd-popover
-  placement="bottom"
-  [focusAutoCapture]="true"
-  [noArrow]="false"
-  (isOpenChange)="isOpenChange($event)"
+<!-- The ng-content trigger (avatar/icon) opens the popover on click, Enter or Space -->
+<div
+  #opener
+  aria-haspopup="dialog"
+  class="quick-view-opener"
+  role="button"
+  tabindex="0"
+  (click)="togglePopover()"
+  (keydown.enter)="togglePopover()"
+  (keydown.space)="$event.preventDefault(); togglePopover()"
 >
-  <fd-popover-control>
-    <ng-content />
-  </fd-popover-control>
-  <ng-template fdPopoverBody>
+  <ng-content />
+</div>
+
+<ui5-responsive-popover
+  horizontalAlign="Start"
+  placement="Bottom"
+  [open]="popoverOpen"
+  [opener]="opener"
+  (ui5Close)="popoverOpen = false"
+>
+  @if (popoverOpen) {
     @let userObj = user();
     <div class="quick-view-card">
-      <fd-card cardType="quickView">
-        <fd-card-content>
-          <fd-quick-view>
-            <fd-quick-view-subheader>
-              <fd-avatar
-                alterIcon="content|default-icon"
-                size="s"
-                [circle]="true"
-                [image]="getUserAvatarImgUrl() | async"
-                >{{ getUserFullName() }}
-              </fd-avatar>
-              <fd-quick-view-subheader-title>
-                <a fd-link (click)="navigateToUserProfile(userObj.userId)">
-                  {{ getUserFullName() }}
-                </a>
-              </fd-quick-view-subheader-title>
-              <fd-quick-view-subheader-subtitle>
-                <span
-                  class="link"
-                  (click)="navigateToUserProfile(userObj.userId)"
-                >
-                  {{ userObj.userId }}
-                </span>
-              </fd-quick-view-subheader-subtitle>
-            </fd-quick-view-subheader>
+      <div class="avatar-row">
+        <ui5-avatar
+          colorScheme="Accent6"
+          size="S"
+          [initials]="getInitials(userObj)"
+        >
+          @if (avatarImgUrl.value(); as url) {
+            <img [alt]="getUserFullName()" [src]="url" />
+          }
+        </ui5-avatar>
+        <div>
+          <div class="group-title">
+            <ui5-link
+              (ui5Click)="
+                navigateToUserProfile(userObj.userId); popoverOpen = false
+              "
+            >
+              {{ getUserFullName() }}
+            </ui5-link>
+          </div>
+          <div>
+            <span
+              class="link"
+              (click)="
+                navigateToUserProfile(userObj.userId); popoverOpen = false
+              "
+            >
+              {{ userObj.userId }}
+            </span>
+          </div>
+        </div>
+      </div>
 
-            @if (userObj.userId) {
-              <fd-quick-view-group class="group">
-                <div class="group-title">User Profiles</div>
-                <a fd-link target="_blank" [href]="getGithubURL()">
-                  GitHub Profile
-                  <fd-icon glyph="inspect" />
-                </a>
-              </fd-quick-view-group>
-            }
+      @if (userObj.userId) {
+        <div class="group">
+          <div class="group-title">User Profiles</div>
+          <ui5-link endIcon="inspect" target="_blank" [href]="getGithubURL()">
+            GitHub Profile
+          </ui5-link>
+        </div>
+      }
 
-            @if (userObj.email) {
-              <fd-quick-view-group class="group">
-                <div class="group-title next">Contact</div>
-                <div>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="email"
-                    name="email-button"
-                    title="Send email"
-                    i18n-title
-                    (click)="emailUser(userObj.email)"
-                  ></button>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="post"
-                    name="chat-button"
-                    title="Start a chat"
-                    i18n-title
-                    (click)="chatWithUserViaTeams(userObj.email)"
-                  ></button>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="call"
-                    name="call-button"
-                    title="Start an audio call"
-                    i18n-title
-                    (click)="callUserViaTeams(userObj.email)"
-                  ></button>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="video"
-                    name="video-button"
-                    title="Start a video call"
-                    i18n-title
-                    (click)="callUserViaTeams(userObj.email, true)"
-                  ></button>
-                </div>
-              </fd-quick-view-group>
-            }
-          </fd-quick-view>
-        </fd-card-content>
-      </fd-card>
+      @if (userObj.email) {
+        <div class="group">
+          <div class="group-title next">Contact</div>
+          <div>
+            <ui5-button
+              design="Transparent"
+              icon="email"
+              tooltip="Send email"
+              i18n-tooltip
+              (click)="emailUser(userObj.email)"
+            />
+            <ui5-button
+              design="Transparent"
+              icon="post"
+              tooltip="Start a chat"
+              i18n-tooltip
+              (click)="chatWithUserViaTeams(userObj.email)"
+            />
+            <ui5-button
+              design="Transparent"
+              icon="call"
+              tooltip="Start an audio call"
+              i18n-tooltip
+              (click)="callUserViaTeams(userObj.email)"
+            />
+            <ui5-button
+              design="Transparent"
+              icon="video"
+              tooltip="Start a video call"
+              i18n-tooltip
+              (click)="callUserViaTeams(userObj.email, true)"
+            />
+          </div>
+        </div>
+      }
     </div>
-  </ng-template>
-</fd-popover>
+  }
+</ui5-responsive-popover>

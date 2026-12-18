@@ -1,38 +1,30 @@
 import { StatusInfo, StatusItem } from '../../models';
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { FundamentalNgxCoreModule } from '@fundamental-ngx/core';
+import { NgTemplateOutlet } from '@angular/common';
 import {
-  BarComponent,
-  BarElementDirective,
-  BarLeftDirective,
-  ButtonBarComponent,
-} from '@fundamental-ngx/core/bar';
-import {
-  ObjectStatus,
-  ObjectStatusComponent,
-} from '@fundamental-ngx/core/object-status';
-import {
-  PopoverBodyHeaderDirective,
-  PopoverComponent,
-  PopoverControlComponent,
-} from '@fundamental-ngx/core/popover';
-import { TitleComponent } from '@fundamental-ngx/core/title';
-import { FundamentalNgxPlatformModule } from '@fundamental-ngx/platform';
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  linkedSignal,
+} from '@angular/core';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
+import { Icon } from '@fundamental-ngx/ui5-webcomponents/icon';
+import { List } from '@fundamental-ngx/ui5-webcomponents/list';
+import { ListItemCustom } from '@fundamental-ngx/ui5-webcomponents/list-item-custom';
+import { ResponsivePopover } from '@fundamental-ngx/ui5-webcomponents/responsive-popover';
+import { Tag } from '@fundamental-ngx/ui5-webcomponents/tag';
+import { Title } from '@fundamental-ngx/ui5-webcomponents/title';
 
 @Component({
   selector: 'app-status-info-popover',
   imports: [
-    PopoverComponent,
-    PopoverControlComponent,
-    PopoverBodyHeaderDirective,
-    BarComponent,
-    ButtonBarComponent,
-    BarElementDirective,
-    BarLeftDirective,
-    TitleComponent,
-    ObjectStatusComponent,
-    FundamentalNgxCoreModule,
-    FundamentalNgxPlatformModule,
+    ResponsivePopover,
+    Tag,
+    Icon,
+    List,
+    ListItemCustom,
+    NgTemplateOutlet,
+    Button,
+    Title,
   ],
   standalone: true,
   templateUrl: './status-info-popover.component.html',
@@ -40,46 +32,50 @@ import { FundamentalNgxPlatformModule } from '@fundamental-ngx/platform';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusInfoPopoverComponent {
-  selectedItem: StatusItem | null = null;
-  protected statusInformation!: StatusInfo;
+  /** Status information shown in the tag and the popover. */
+  readonly statusInfo = input.required<StatusInfo>();
 
   /**
-   * Sets the status information and determines the selected item.
-   * If there is only one item in `statusInformation.items`, it is automatically selected; otherwise, no item is selected.
-   *
-   * @param value - The status information containing a list of items.
+   * Item shown in the popover. With only one item in `statusInfo().items` it is selected
+   * right away; otherwise the popover starts with the item list.
    */
-  @Input({ required: true })
-  set statusInfo(value: StatusInfo) {
-    this.statusInformation = value;
-    this.selectedItem =
-      this.statusInformation.items.length === 1
-        ? this.statusInformation.items[0]
-        : null;
+  readonly selectedItem = linkedSignal<StatusItem | null>(() => {
+    const { items } = this.statusInfo();
+    return items.length === 1 ? items[0] : null;
+  });
+  protected popoverOpen = false;
+  protected opener?: HTMLElement;
+
+  get tagDesign(): StatusItem['status'] {
+    const { status, items } = this.statusInfo();
+    return status ?? items[0]?.status ?? 'Neutral';
   }
 
   get glyph(): string {
-    return (
-      this.statusInformation.glyph || this.statusInformation.items[0]?.glyph
-    );
-  }
-
-  get status(): ObjectStatus {
-    return (
-      this.statusInformation.status || this.statusInformation.items[0]?.status
-    );
+    const { glyph, items } = this.statusInfo();
+    return glyph || items[0]?.glyph;
   }
 
   get label(): string {
-    const { label, items } = this.statusInformation;
-    return label ? `${label} (${items.length})` : items[0]?.header;
+    const { label, items } = this.statusInfo();
+    return label ? `${label} (${items.length})` : (items[0]?.header ?? '');
+  }
+
+  togglePopover(event: Event): void {
+    event.stopPropagation();
+    this.opener = event.currentTarget as HTMLElement;
+    this.popoverOpen = !this.popoverOpen;
+  }
+
+  closePopover(): void {
+    this.popoverOpen = false;
   }
 
   selectItem(item: StatusItem): void {
-    this.selectedItem = item;
+    this.selectedItem.set(item);
   }
 
   showItemList(): void {
-    this.selectedItem = null;
+    this.selectedItem.set(null);
   }
 }

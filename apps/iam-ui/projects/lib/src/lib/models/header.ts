@@ -1,5 +1,4 @@
 import { StatusInfo } from './status-info';
-import { InfoLabelColorInput } from '@fundamental-ngx/core';
 
 export interface Header {
   title: string;
@@ -9,6 +8,9 @@ export interface Header {
 }
 
 export interface InfoLabel {
-  color?: InfoLabelColorInput;
+  /**
+   * Color accent for the info label (1–10, or any string accepted by ui5-tag's colorScheme).
+   */
+  color?: string | number;
   text: string;
 }

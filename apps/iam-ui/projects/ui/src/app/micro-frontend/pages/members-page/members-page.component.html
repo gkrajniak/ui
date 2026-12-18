@@ -1,379 +1,455 @@
 @if (isUnauthorized()) {
   <div class="unauthorized-state">
-    <figure
-      fd-illustrated-message
-      type="scene"
-      [svgConfig]="unauthorizedConfig"
-    >
-      <figcaption fd-illustrated-message-figcaption>
-        <h3
-          fd-illustrated-message-title
-          i18n="
-            unauthorized members message|Shown when the user is not authorized
-            to view the members of this entity
-          "
-        >
-          You are not authorized to access this content.
-        </h3>
-      </figcaption>
-    </figure>
+    <ui5-illustrated-message
+      design="Scene"
+      name="tnt/UnsuccessfulAuth"
+      titleText="You are not authorized to access this content."
+      i18n-titleText="
+        unauthorized members message|Shown when the user is not authorized to
+        view the members of this entity
+      "
+    />
   </div>
 } @else {
-  <fdp-dynamic-page>
-    <fdp-dynamic-page-title
-      title="Members"
-      i18n-title="
-        members header|Members text for dynamic page header on the members page
-      "
-    >
-      <fdp-dynamic-page-global-actions>
-        <fd-toolbar fdType="transparent" [clearBorder]="true">
-          <button
-            data-testid="app-iam-member-list-add-button"
-            fd-button
-            fdType="emphasized"
-            id="open-add-members-dialog-button"
-            label="Add"
-            i18n-label="add button label|Add button text on the members page"
-            title="Add members"
-            (click)="openAddMembersDialog()"
-          ></button>
-        </fd-toolbar>
-      </fdp-dynamic-page-global-actions>
-    </fdp-dynamic-page-title>
+  <ui5-dynamic-page>
+    <ui5-dynamic-page-title slot="titleArea">
+      <ui5-title
+        i18n="
+          members header|Members text for dynamic page header on the members
+          page
+        "
+        level="H2"
+        slot="heading"
+        >Members</ui5-title
+      >
+      <!-- snappedHeading keeps the title visible when header is collapsed -->
+      <ui5-title
+        i18n="
+          members header snapped|Members text shown when header is collapsed
+        "
+        level="H2"
+        slot="snappedHeading"
+        >Members</ui5-title
+      >
+      <!-- Empty snappedSubheading prevents extra whitespace in snapped state -->
+      <span aria-hidden="true" slot="snappedSubheading"></span>
+      <ui5-toolbar design="Transparent" slot="actionsBar">
+        <ui5-toolbar-button
+          data-testid="app-iam-member-list-add-button"
+          design="Emphasized"
+          id="open-add-members-dialog-button"
+          text="Add"
+          i18n-text="add button label|Add button text on the members page"
+          tooltip="Add members"
+          (click)="openAddMembersDialog()"
+        />
+      </ui5-toolbar>
+    </ui5-dynamic-page-title>
 
-    <fdp-dynamic-page-header [pinnable]="true">
+    <ui5-dynamic-page-header slot="headerArea">
       <div class="members-filter-group">
         <div class="members-filter-group-search-term">
-          <fdp-search-field
-            contentDensity="compact"
+          <ui5-input
+            #searchInput
+            accessibleName="Search"
+            i18n-accessibleName="
+              search field accessible name|Accessible name of the search field
+              on the members page
+            "
+            autofocus
             data-testid="app-iam-members-list-search-input"
-            fd-initial-focus
             placeholder="Search"
             i18n-placeholder="
               search field placeholder|Search field on the members page
             "
-            [disableRefresh]="true"
-            [inputText]="searchTerm"
-            (cancelSearch)="onSearchSubmit()"
-            (searchSubmit)="onSearchSubmit($event.text)"
-          />
+            showClearIcon
+            type="Search"
+            [value]="searchTerm"
+            (keydown.enter)="
+              onSearchSubmit(searchInput.elementRef.nativeElement.value)
+            "
+            (ui5Input)="$event.detail.inputType === '' && onSearchSubmit()"
+          >
+            <ui5-icon
+              name="search"
+              slot="icon"
+              (click)="
+                onSearchSubmit(searchInput.elementRef.nativeElement.value)
+              "
+            />
+          </ui5-input>
         </div>
         @if (rolesForEntity().length) {
           <div class="members-filter-group-roles">
-            <div fd-form-item>
-              <label fd-form-label [colon]="true">Roles</label>
-              <fd-multi-combobox
-                contentDensity="compact"
-                displayKey="displayName"
-                lookupKey="id"
-                name="Roles"
-                placeholder="All"
-                [autoResize]="true"
-                [dataSource]="rolesForEntity()"
-                (selectionChange)="setRolesFilter($event)"
-              />
-            </div>
+            <ui5-label class="filter-label">Roles:</ui5-label>
+            <ui5-multi-combobox
+              placeholder="All"
+              (ui5SelectionChange)="onRolesFilterChange($event)"
+            >
+              @for (role of rolesForEntity(); track role.id) {
+                <ui5-mcb-item
+                  [selected]="isFilterRoleSelected(role)"
+                  [text]="role.displayName"
+                  [value]="role.id"
+                />
+              }
+            </ui5-multi-combobox>
           </div>
         }
       </div>
-    </fdp-dynamic-page-header>
+    </ui5-dynamic-page-header>
 
-    <fdp-dynamic-page-content cdkScrollable id="iam-members-content">
+    <div id="iam-members-content">
       @if (members() && !isLoading()) {
-        <fdp-table
-          contentDensity="compact"
-          [dataSource]="members()"
-          [enableDragResize]="false"
-          [noBodyBorders]="true"
-          [noBorderY]="true"
-          [noOuterBorders]="true"
-          (sortChange)="sortChange($event)"
-        >
-          <fdp-column
-            key="avatar"
-            name="avatar"
-            width="75px"
-            [applyText]="false"
-          >
-            <fdp-table-cell *fdpCellDef="let member">
-              @if (member.user?.invitationOutstanding) {
-                <fd-avatar
-                  glyph="paper-plane"
-                  size="s"
-                  [circle]="true"
-                  [transparent]="true"
-                />
-              }
-              @if (!!member.user && !member.user.invitationOutstanding) {
-                <iam-avatar
-                  size="s"
-                  title="View Profile"
-                  [user]="member.user"
-                />
-              }
-              @if (member.team) {
-                <fd-avatar glyph="group" size="s" [circle]="true" />
-              }
-            </fdp-table-cell>
-          </fdp-column>
-
-          <fdp-column
-            key="user"
-            label="User"
-            i18n-label="
-              name table cell|Name table cell text on the members page
-            "
-            name="user"
-            [sortable]="true"
-          >
-            <fdp-table-cell
-              *fdpCellDef="let member"
-              data-testid="app-iam-member-list-member-row"
-            >
-              <p
-                class="name-link"
-                [attr.data-testid]="
-                  'app-iam-members-page-' + member.user?.userId ||
-                  member.user?.email ||
-                  member.team?.name + '-entity'
-                "
-                (keypress)="navigateToUserProfile(member.user?.userId)"
-                (mouseup)="navigateToUserProfile(member.user?.userId)"
-              >
-                @if (member.user) {
-                  @if (member.user.invitationOutstanding) {
-                    <strong>{{ member.user.email }}</strong>
-                  }
-                  @if (!member.user.invitationOutstanding) {
-                    <strong>{{ getUserNameOrId(member) }}</strong>
-                  }
-                  <br />
-                  @if (member.user.invitationOutstanding) {
-                    <span class="member-extra-information"
-                      >Invitation sent</span
-                    >
-                  }
-                  @if (!member.user.invitationOutstanding) {
-                    <span class="member-extra-information">{{
-                      member.user.userId
-                    }}</span>
-                  }
-                }
-              </p>
-            </fdp-table-cell>
-          </fdp-column>
-
-          <fdp-column
-            i18n="
-              contact table cell|Contact table cell text on the members page
-            "
-            key="contact"
-            label="Communication"
-            name="contact"
-          >
-            <fdp-table-cell *fdpCellDef="let member">
-              @if (!!member.user && !isCurrentUser(member)) {
-                <button
-                  fd-button
-                  fdType="transparent"
-                  glyph="email"
-                  name="email-button"
-                  title="Send email"
-                  (click)="emailUser(member.user)"
-                ></button>
-                <button
-                  fd-button
-                  fdType="transparent"
-                  glyph="post"
-                  name="chat-button"
-                  title="Start a chat"
-                  i18n-title
-                  (click)="chatWithUserViaTeams(member.user)"
-                ></button>
-                <button
-                  fd-button
-                  fdType="transparent"
-                  glyph="call"
-                  name="call-button"
-                  title="Start an audio call"
-                  i18n-title
-                  (click)="callUserViaTeams(member.user)"
-                ></button>
-                <button
-                  fd-button
-                  fdType="transparent"
-                  glyph="video"
-                  name="video-button"
-                  title="Start a video call"
-                  i18n-title
-                  (click)="callUserViaTeams(member.user, true)"
-                ></button>
-              }
-            </fdp-table-cell>
-          </fdp-column>
-
-          <fdp-column
-            key="role"
-            label="Roles"
-            i18n-label="
-              role table cell|Role table cell text on the members page
-            "
-            name="role"
-            width="20rem"
-          >
-            <fdp-table-cell *fdpCellDef="let member">
-              @if (currentUserIsOwner) {
-                <fd-multi-combobox
-                  displayKey="displayName"
-                  lookupKey="id"
-                  [attr.data-testid]="
-                    'app-iam-member-list-user-' +
-                    member.user?.userId +
-                    '-role-select'
-                  "
-                  [dataSource]="rolesForEntity()"
-                  [selectedItems]="selectedRoles(member)"
-                  (selectionChange)="saveMember($event, member)"
-                />
-              } @else {
-                @for (role of member.roles; track role) {
-                  <span>{{ role.displayName }}</span>
-                  @if (!$last) {
-                    <span>, </span>
-                  }
-                }
-              }
-            </fdp-table-cell>
-          </fdp-column>
-
-          @if (currentUser) {
-            <fdp-column
-              align="end"
-              key="actions"
-              label="Actions"
-              i18n-label="
-                actions table cell|Actions table cell text on the members page
-              "
-              name="actions"
-            >
-              <fdp-table-cell *fdpCellDef="let member">
-                @if (this.ownersCount() > 1) {
-                  @if (!isCurrentUser(member) && currentUserIsOwner) {
-                    <button
-                      fd-button
-                      fdType="transparent"
-                      glyph="sys-cancel"
-                      id="remove-member-button"
-                      title="Remove member"
-                      [attr.data-testid]="
-                        'dxp-iam-member-list-user-' +
-                        member.user?.userId +
-                        '-remove-button'
-                      "
-                      (click)="openRemoveMemberDialog(member)"
-                    ></button>
-                  }
-
-                  @if (isCurrentUser(member)) {
-                    <button
-                      fd-button
-                      fdType="transparent"
-                      glyph="visits"
-                      title="Leave"
-                      [attr.data-testid]="
-                        'dxp-iam-member-list-leave-' + currentEntity + '-button'
-                      "
-                      (click)="openLeaveDialog()"
-                    ></button>
-                  }
-                }
-              </fdp-table-cell>
-            </fdp-column>
-          }
-
+        <ui5-table>
           @if (members().length === 0) {
-            <fdp-table-no-data-wrapper>
-              @if (noFiltersApplied()) {
-                <figure
-                  fd-illustrated-message
-                  type="scene"
-                  [svgConfig]="svgConfig"
-                >
-                  <figcaption fd-illustrated-message-figcaption>
-                    <h3
-                      fd-illustrated-message-title
-                      i18n="
-                        no members found message strip|No members found text for
-                        the message strip on the members page
-                      "
-                    >
-                      No members found.
-                    </h3>
-
-                    @if (iamClaimEntityUrl) {
-                      <p fd-illustrated-message-text>
-                        Are you the owner of this {{ currentEntity }}
-                        <strong>{{ scopeDisplayName }}</strong>? You can claim
-                        the {{ currentEntity }} by following the link.
-                      </p>
-                    }
-                  </figcaption>
-
-                  @if (iamClaimEntityUrl) {
-                    <fd-illustrated-message-actions>
-                      <button
-                        fd-button
-                        label="Claim"
-                        i18n-label="
-                          claim button label|Claim button text on the members
-                          page
-                        "
-                        (click)="claim()"
-                      ></button>
-                    </fd-illustrated-message-actions>
-                  }
-                </figure>
-              } @else {
-                <figure
-                  fd-illustrated-message
-                  type="scene"
-                  [svgConfig]="noSearchResults"
-                >
-                  <figcaption fd-illustrated-message-figcaption>
-                    <h3
-                      fd-illustrated-message-title
-                      i18n="
-                        no members found message strip|No members found text for
-                        the message strip on the members page
-                      "
-                    >
-                      No matching users found.
-                    </h3>
-                    <p fd-illustrated-message-text>
-                      Try adjusting your search.
-                    </p>
-                  </figcaption>
-                </figure>
-              }
-            </fdp-table-no-data-wrapper>
+            @if (noFiltersApplied()) {
+              <ui5-illustrated-message
+                design="Scene"
+                name="tnt/Teams"
+                slot="noData"
+                titleText="No members found."
+                i18n-titleText="
+                  no members found message strip|No members found text for the
+                  message strip on the members page
+                "
+              >
+                @if (iamClaimEntityUrl) {
+                  <p slot="subtitle">
+                    Are you the owner of this {{ currentEntity }}
+                    <strong>{{ scopeDisplayName }}</strong>? You can claim the
+                    {{ currentEntity }} by following the link.
+                  </p>
+                  <ui5-button
+                    i18n="
+                      claim button label|Claim button text on the members page
+                    "
+                    slot="actions"
+                    (click)="claim()"
+                  >
+                    Claim
+                  </ui5-button>
+                }
+              </ui5-illustrated-message>
+            } @else {
+              <ui5-illustrated-message
+                design="Scene"
+                name="NoSearchResults"
+                slot="noData"
+                subtitleText="Try adjusting your search."
+                titleText="No matching users found."
+                i18n-titleText="
+                  no members found message strip|No members found text for the
+                  message strip on the members page
+                "
+              />
+            }
           }
-        </fdp-table>
-        <fd-pagination
-          ariaLabel="Pagination with for the members table"
-          fd-toolbar-item
-          [currentPage]="currentPage"
-          [itemsPerPage]="itemsPerPage"
-          [itemsPerPageOptions]="itemsPerPageOptions"
-          [totalItems]="totalItems()"
-          (itemsPerPageChange)="
-            itemsPerPageChange($event); itemsPerPage = $event
-          "
-          (pageChangeStart)="newPageClicked($event)"
-        />
+          <ui5-table-header-row slot="headerRow">
+            <ui5-table-header-cell width="75px" />
+            <ui5-table-header-cell class="sortable-header-cell">
+              <span
+                aria-haspopup="menu"
+                class="sortable-header"
+                i18n="name table cell|Name table cell text on the members page"
+                id="members-user-column-header"
+                role="button"
+                tabindex="0"
+                [attr.aria-expanded]="userSortMenuOpen()"
+                (click)="userSortMenuOpen.set(true)"
+                (keydown.enter)="userSortMenuOpen.set(true)"
+                (keydown.space)="userSortMenuOpen.set(true)"
+                >User</span
+              >
+              <ui5-menu
+                opener="members-user-column-header"
+                [open]="userSortMenuOpen()"
+                (ui5Close)="userSortMenuOpen.set(false)"
+                (ui5ItemClick)="sortChange()"
+              >
+                <ui5-menu-item
+                  icon="sort-ascending"
+                  text="Sort Ascending"
+                  i18n-text
+                />
+                <ui5-menu-item
+                  icon="sort-descending"
+                  text="Sort Descending"
+                  i18n-text
+                />
+              </ui5-menu>
+            </ui5-table-header-cell>
+            <ui5-table-header-cell
+              i18n="
+                contact table cell|Contact table cell text on the members page
+              "
+              >Communication</ui5-table-header-cell
+            >
+            <ui5-table-header-cell
+              i18n="role table cell|Role table cell text on the members page"
+              width="20rem"
+              >Roles</ui5-table-header-cell
+            >
+            @if (currentUser) {
+              <ui5-table-header-cell
+                horizontal-align="End"
+                i18n="
+                  actions table cell|Actions table cell text on the members page
+                "
+                width="15rem"
+                >Actions</ui5-table-header-cell
+              >
+            }
+          </ui5-table-header-row>
+
+          @for (member of members(); track member) {
+            <ui5-table-row>
+              <!-- Avatar column -->
+              <ui5-table-cell>
+                @if ($any(member.user)?.invitationOutstanding) {
+                  <ui5-avatar icon="paper-plane" size="S" />
+                }
+                @if (
+                  !!member.user && !$any(member.user)?.invitationOutstanding
+                ) {
+                  <iam-avatar
+                    size="s"
+                    title="View Profile"
+                    [user]="member.user"
+                  />
+                }
+                @if ($any(member).team) {
+                  <ui5-avatar icon="group" size="S" />
+                }
+              </ui5-table-cell>
+
+              <!-- User column -->
+              <ui5-table-cell data-testid="app-iam-member-list-member-row">
+                <p
+                  class="name-link"
+                  [attr.data-testid]="
+                    'app-iam-members-page-' + member.user?.userId
+                  "
+                  (keypress)="navigateToUserProfile(member.user?.userId)"
+                  (mouseup)="navigateToUserProfile(member.user?.userId)"
+                >
+                  @if (member.user) {
+                    @if ($any(member.user)?.invitationOutstanding) {
+                      <strong>{{ member.user.email }}</strong>
+                    }
+                    @if (!$any(member.user)?.invitationOutstanding) {
+                      <strong>{{ getUserNameOrId(member) }}</strong>
+                    }
+                    <br />
+                    @if ($any(member.user)?.invitationOutstanding) {
+                      <span class="member-extra-information"
+                        >Invitation sent</span
+                      >
+                    }
+                    @if (!$any(member.user)?.invitationOutstanding) {
+                      <span class="member-extra-information">{{
+                        member.user.userId
+                      }}</span>
+                    }
+                  }
+                </p>
+              </ui5-table-cell>
+
+              <!-- Communication column -->
+              <ui5-table-cell>
+                @if (!!member.user && !isCurrentUser(member)) {
+                  <ui5-button
+                    design="Transparent"
+                    icon="email"
+                    tooltip="Send email"
+                    (click)="emailUser(member.user)"
+                  />
+                  <ui5-button
+                    design="Transparent"
+                    icon="post"
+                    tooltip="Start a chat"
+                    i18n-tooltip
+                    (click)="chatWithUserViaTeams(member.user)"
+                  />
+                  <ui5-button
+                    design="Transparent"
+                    icon="call"
+                    tooltip="Start an audio call"
+                    i18n-tooltip
+                    (click)="callUserViaTeams(member.user)"
+                  />
+                  <ui5-button
+                    design="Transparent"
+                    icon="video"
+                    tooltip="Start a video call"
+                    i18n-tooltip
+                    (click)="callUserViaTeams(member.user, true)"
+                  />
+                }
+              </ui5-table-cell>
+
+              <!-- Roles column -->
+              <ui5-table-cell>
+                @if (currentUserIsOwner) {
+                  <ui5-multi-combobox
+                    [attr.data-testid]="
+                      'app-iam-member-list-user-' +
+                      member.user?.userId +
+                      '-role-select'
+                    "
+                    [selectedValues]="getSelectedRoleValues(member)"
+                    (ui5SelectionChange)="
+                      saveMember(
+                        selectedRoles($event.detail.items, rolesForEntity()),
+                        member
+                      )
+                    "
+                  >
+                    @for (role of rolesForEntity(); track role.id) {
+                      <ui5-mcb-item
+                        [text]="role.displayName"
+                        [value]="role.id"
+                      />
+                    }
+                  </ui5-multi-combobox>
+                } @else {
+                  @for (role of member.roles; track role) {
+                    <span>{{ role.displayName }}</span>
+                    @if (!$last) {
+                      <span>, </span>
+                    }
+                  }
+                }
+              </ui5-table-cell>
+
+              <!-- Actions column -->
+              @if (currentUser) {
+                <ui5-table-cell horizontal-align="End">
+                  @if (this.ownersCount() > 1) {
+                    @if (!isCurrentUser(member) && currentUserIsOwner) {
+                      <ui5-button
+                        design="Transparent"
+                        icon="sys-cancel"
+                        id="remove-member-button"
+                        tooltip="Remove member"
+                        [attr.data-testid]="
+                          'dxp-iam-member-list-user-' +
+                          member.user?.userId +
+                          '-remove-button'
+                        "
+                        (click)="openRemoveMemberDialog(member)"
+                      />
+                    }
+                    @if (isCurrentUser(member)) {
+                      <ui5-button
+                        design="Transparent"
+                        icon="visits"
+                        tooltip="Leave"
+                        [attr.data-testid]="
+                          'dxp-iam-member-list-leave-' +
+                          currentEntity +
+                          '-button'
+                        "
+                        (click)="openLeaveDialog()"
+                      />
+                    }
+                  }
+                </ui5-table-cell>
+              }
+            </ui5-table-row>
+          }
+        </ui5-table>
+
+        <!-- Pagination:"Results per Page: [10 ▾]" on left, pager in the middle, "N Results" on right -->
+        <div class="pagination-footer">
+          <div class="pagination-footer__side">
+            <ui5-label
+              i18n="
+                results per page label|Label of the page size select on the
+                members page
+              "
+              >Results per Page:</ui5-label
+            >
+            <ui5-select
+              accessible-name="Select an Option"
+              class="pagination-footer__select"
+              (ui5Change)="
+                itemsPerPageChange(+$any($event).detail.selectedOption.value)
+              "
+            >
+              @for (opt of itemsPerPageOptions; track opt) {
+                <ui5-option
+                  [selected]="opt === itemsPerPage"
+                  [value]="'' + opt"
+                  >{{ opt }}</ui5-option
+                >
+              }
+            </ui5-select>
+          </div>
+          @if (totalPages > 1) {
+            <div class="pager">
+              <ui5-button
+                accessible-name="First page"
+                class="pager__first-last"
+                design="Transparent"
+                icon="close-command-field"
+                [disabled]="currentPage <= 1"
+                (click)="newPageClicked(1)"
+              />
+              <ui5-button
+                accessible-name="Previous page"
+                design="Transparent"
+                icon="navigation-left-arrow"
+                [disabled]="currentPage <= 1"
+                (click)="newPageClicked(currentPage - 1)"
+              />
+              @for (btn of pageButtons; track $index) {
+                @if (btn === 'ellipsis') {
+                  <span class="pager__ellipsis pager__pages-full">…</span>
+                } @else {
+                  <button
+                    class="pager__page"
+                    [attr.aria-current]="btn === currentPage ? 'page' : null"
+                    [class.pager__page--active]="btn === currentPage"
+                    [class.pager__pages-full]="btn !== currentPage"
+                    [disabled]="btn === currentPage"
+                    (click)="newPageClicked(btn)"
+                  >
+                    {{ btn }}
+                  </button>
+                }
+              }
+              <ui5-button
+                accessible-name="Next page"
+                design="Transparent"
+                icon="navigation-right-arrow"
+                [disabled]="currentPage >= totalPages"
+                (click)="newPageClicked(currentPage + 1)"
+              />
+              <ui5-button
+                accessible-name="Last page"
+                class="pager__first-last"
+                design="Transparent"
+                icon="open-command-field"
+                [disabled]="currentPage >= totalPages"
+                (click)="newPageClicked(totalPages)"
+              />
+            </div>
+          }
+          <div class="pagination-footer__side pagination-footer__side--end">
+            <ui5-label
+              i18n="results count|Total number of members on the members page"
+              >{{ totalItems() }} Results</ui5-label
+            >
+          </div>
+        </div>
       } @else {
-        <fd-busy-indicator [block]="true" [loading]="true" />
+        <ui5-busy-indicator
+          class="loading-indicator"
+          size="L"
+          [active]="true"
+        />
       }
-    </fdp-dynamic-page-content>
-  </fdp-dynamic-page>
+    </div>
+  </ui5-dynamic-page>
 }

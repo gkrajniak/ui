@@ -1,39 +1,144 @@
-::ng-deep .fd-dynamic-page__title-area {
-  display: none !important;
+/* UI5 gives suggestion items a fixed single-line height; let them grow to the 3rem content. */
+ui5-suggestion-item-custom {
+  height: auto;
 }
 
-#emptyTableMessage {
-  text-align: center;
-}
-::ng-deep .fd-scrollbar {
-  display: contents;
-}
-
-#add-member-dialog-user-info {
-  padding: 0;
-}
-
-fd-combobox,
-fd-form-message {
-  max-width: 50%;
+/* "N users found" header, styled as an information bar. */
+ui5-suggestion-item-group::part(header) {
+  height: 2rem;
+  /* 0.5rem text inset to match the previous (fd) information bar; the inner padding is only
+     reachable through this private UI5 var, recheck on UI5 upgrades */
+  --_ui5_list_item_base_padding: 0 0.5rem;
+  background: var(--sapInformationBackground);
+  color: var(--sapTextColor);
 }
 
-.actions {
-  text-align: right;
+ui5-suggestion-item-group::part(title) {
+  /* The inner header root has a fixed 0.5rem top padding (not exported, no variable);
+     cancelling it on the title centres the text in the 2rem bar to match the previous (fd) style. */
+  margin-top: -0.5rem;
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSmallSize);
+  font-weight: normal;
 }
 
-fd-select {
-  width: 100px;
+/* Suggestion content: 3rem rows with a 3rem thumbnail. */
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3rem;
 }
 
-::ng-deep .add-member-avatar fd-popover {
-  display: inherit !important;
+/* Title and byline stacked at the top of the item. */
+.suggestion-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-self: stretch;
+  font-size: var(--sapFontSize);
+  color: var(--sapList_TextColor);
 }
 
-.group-header {
-  background-color: var(--fdTable_Group_Header_Background);
+.suggestion-byline {
+  color: var(--sapContent_LabelColor);
 }
 
-.center {
-  text-align: center;
+.suggestion-no-data {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.suggestion-text.invite-text {
+  justify-content: center;
+}
+
+/* Invite thumbnail: transparent avatar with a paper-plane glyph. */
+.invite-avatar {
+  background: transparent;
+  border: none;
+  color: var(--sapContent_IconColor);
+}
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* Dialog background: sapBackgroundColor (light grey), not white */
+.add-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--sapBackgroundColor);
+}
+
+.add-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 2rem;
+}
+
+.add-description {
+  margin: 0 0 1rem;
+  color: var(--sapTextColor);
+  font-size: var(--sapFontSize);
+}
+
+.add-form-row {
+  margin-bottom: 2rem;
+}
+
+.add-form-field {
+  display: flex;
+  flex-direction: column;
+  max-width: 28rem;
+
+  ui5-input {
+    width: 100%;
+  }
+}
+
+.add-table {
+  width: 100%;
+  border: 1px solid var(--sapList_BorderColor);
+}
+
+/* Role combobox in table rows must fill the cell */
+ui5-table-cell ui5-multi-combobox {
+  width: 100%;
+}
+
+/* The table has its own border box: keep the row dividers, remove only the header top and the last-row bottom border */
+ui5-table-header-row {
+  border-top: none;
+}
+
+ui5-table-row {
+  border-bottom: none;
+}
+
+.error-message {
+  color: var(--sapNegativeTextColor);
+  font-size: var(--sapFontSmallSize);
+  margin: 0.25rem 0 0;
+}
+
+/* "Invite" / "Add" group rows */
+ui5-table-row.group-header {
+  background-color: var(--sapList_TableGroupHeaderBackground);
+}
+
+/* User info: title on top, byline below */
+.user-info {
+  display: flex;
+  flex-direction: column;
+  color: var(--sapList_TextColor);
+}
+
+/* ui5-bar first renders its end container with a 30% min-width and only drops it after a
+   resize check, so the buttons would jump from mid-bar to the right edge; align them right from the start. */
+ui5-bar::part(endContent) {
+  justify-content: flex-end;
 }

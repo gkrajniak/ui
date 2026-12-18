@@ -1,3 +1,47 @@
+/* Host must fill app-root so ui5-dynamic-page gets a real height */
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* Same approach as portal-ui-lib search-list-dynamic-page: the content takes the title's
+   per-breakpoint inset, so the table lines up with the title and the header.
+   Private UI5 variables, needed to match the previous (fd) page layout; recheck on UI5 upgrades. */
+ui5-dynamic-page {
+  height: 100%;
+
+  --_ui5_dynamic_page_content_padding_S: var(
+    --_ui5_dynamic_page_title_padding_S
+  );
+  --_ui5_dynamic_page_content_padding_M: var(
+    --_ui5_dynamic_page_title_padding_M
+  );
+  --_ui5_dynamic_page_content_padding_L: var(
+    --_ui5_dynamic_page_title_padding_L
+  );
+  --_ui5_dynamic_page_content_padding_XL: var(
+    --_ui5_dynamic_page_title_padding_XL
+  );
+}
+
+/* The title paddings above also carry a vertical inset; the gap above the table is set below instead. */
+ui5-dynamic-page::part(fit-content) {
+  padding-block: 0;
+}
+
+#iam-members-content {
+  margin-top: 1rem;
+}
+
+/* Keep the row dividers between rows; remove only the header top border and the last-row bottom border. */
+ui5-table-header-row {
+  border-top: none;
+}
+
+ui5-table-row {
+  border-bottom: none;
+}
+
 .unauthorized-state {
   align-items: center;
   display: flex;
@@ -5,38 +49,13 @@
   justify-content: center;
   min-height: 24rem;
   width: 100%;
-
-  figure {
-    max-width: 42rem;
-    width: 100%;
-  }
-}
-
-.action-column-alignment {
-  text-align: right;
-}
-
-#edit-member-role-selection {
-  padding: 0.5rem 0;
-  width: 100%;
-}
-
-#members-page-user-info {
-  padding: 0;
-}
-
-.loading-indicator {
-  display: block;
-}
-
-:host ::ng-deep .fd-popover-custom {
-  width: 100%;
 }
 
 .name-link {
   pointer-events: all;
   color: var(--sapLinkColor);
   cursor: pointer;
+  margin: 0;
 
   &:hover {
     text-decoration: underline;
@@ -45,23 +64,150 @@
 
 .member-extra-information {
   color: var(--sapNeutralTextColor);
+  font-size: var(--sapFontSize);
 }
 
+/* Search + Roles filter row: each field ~25rem wide, roles label above combobox */
 .members-filter-group {
   align-items: flex-end;
   display: flex;
   gap: 1rem;
 }
 
-.members-filter-group-search-term,
-.members-filter-group-roles {
+.members-filter-group-search-term {
   width: 25rem;
   max-width: 100%;
+
+  ui5-input {
+    width: 100%;
+  }
 }
 
-:host ::ng-deep .fd-table--no-outer-border {
-  td.fd-table__cell.is-last-child,
-  .fdp-table__header .fd-table__cell {
-    border-left-style: none;
+.members-filter-group-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 25rem;
+  max-width: 100%;
+
+  ui5-multi-combobox {
+    width: 100%;
   }
+}
+
+/* Roles label in standard text size/color, not the secondary label style */
+.filter-label {
+  font-size: var(--sapFontSize);
+  color: var(--sapTextColor);
+}
+
+/* Role combobox in table rows must fill the cell */
+ui5-table-cell ui5-multi-combobox {
+  width: 100%;
+}
+
+/* Pagination footer */
+.pagination-footer {
+  container-type: inline-size;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  min-height: 2.75rem;
+
+  &__select {
+    width: 5rem;
+  }
+
+  &__side {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+
+    &--end {
+      justify-content: flex-end;
+    }
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  &__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 2rem;
+    height: 1.625rem;
+    padding: 0 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--sapLinkColor);
+    font-family: var(--sapFontFamily);
+    font-size: var(--sapFontSize);
+    cursor: pointer;
+
+    &:not(:disabled):hover {
+      background: var(--sapList_Hover_Background);
+    }
+
+    &:focus-visible {
+      outline: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle)
+        var(--sapContent_FocusColor);
+      outline-offset: -0.0625rem;
+    }
+  }
+
+  &__page--active {
+    border-color: var(--sapLinkColor);
+    background: var(--sapButton_Background);
+    cursor: default;
+  }
+
+  &__ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 2rem;
+    color: var(--sapTextColor);
+  }
+
+  /* Wide: hide first/last */
+  &__first-last {
+    display: none;
+  }
+}
+
+/* Narrow: hide page numbers (except active), show first/last */
+@container (max-width: 35rem) {
+  .pager__pages-full {
+    display: none;
+  }
+
+  .pager__first-last {
+    display: inline-flex;
+  }
+}
+
+/* Sortable User column: the whole header cell opens the sort menu and is highlighted on hover. */
+.sortable-header {
+  cursor: pointer;
+  display: block;
+}
+
+.sortable-header-cell:hover {
+  background: var(--sapList_Hover_Background);
+}
+
+.loading-indicator {
+  display: block;
+  min-height: 10rem;
 }

@@ -8,8 +8,6 @@ import { AvatarComponent } from './avatar.component';
 import { AvatarMode } from './avatar.model';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AvatarModule } from '@fundamental-ngx/core';
-import { MockModule } from 'ng-mocks';
 import { of } from 'rxjs';
 import { MockedObject } from 'vitest';
 
@@ -50,7 +48,7 @@ describe('AvatarComponent', () => {
         },
         { provide: LuigiClient, useValue: mockLuigiClient },
       ],
-      imports: [AvatarComponent, MockModule(AvatarModule)],
+      imports: [AvatarComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 

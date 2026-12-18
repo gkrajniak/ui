@@ -1,1 +1,5 @@
-/* Add your custom CSS here */
+/* app-root must stretch to fill body so the router-outlet and ui5-dynamic-page have a known height */
+:host {
+  display: block;
+  height: 100%;
+}

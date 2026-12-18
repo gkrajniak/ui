@@ -1,68 +1,65 @@
-<fd-popover placement="right-start" [noArrow]="false">
-  <fd-popover-control>
-    <span
-      fd-object-status
-      [glyph]="glyph"
-      [inverted]="true"
-      [label]="label"
-      [status]="status"
-    ></span>
-  </fd-popover-control>
+<ui5-tag
+  [design]="tagDesign"
+  [hideStateIcon]="true"
+  [interactive]="true"
+  (click)="togglePopover($event)"
+>
+  @if (glyph) {
+    <ui5-icon slot="icon" [name]="glyph" />
+  }
+  {{ label }}
+</ui5-tag>
 
-  <ng-template fdPopoverBody>
-    @if (selectedItem) {
-      <div fd-popover-body-header>
-        <div barDesign="header" fd-bar size="s">
-          <div fd-bar-left>
-            @if (statusInformation.items.length > 1) {
-              <fd-bar-element>
-                <fd-button-bar
-                  ariaLabel="Back"
-                  fdType="transparent"
-                  glyph="navigation-left-arrow"
-                  (click)="showItemList()"
-                />
-              </fd-bar-element>
-            }
-            <fd-bar-element>
-              <span
-                class="header-object-status"
-                fd-object-status
-                [glyph]="selectedItem.glyph"
-                [status]="selectedItem.status"
-              ></span>
-              <h5 fd-title>{{ selectedItem.header }}</h5>
-            </fd-bar-element>
-          </div>
-        </div>
-      </div>
+<ui5-responsive-popover
+  placement="End"
+  verticalAlign="Top"
+  [open]="popoverOpen"
+  [opener]="opener"
+  (ui5Close)="closePopover()"
+>
+  @if (selectedItem(); as selectedItem) {
+    <div class="popover-header" slot="header">
+      @if (statusInfo().items.length > 1) {
+        <ui5-button
+          design="Transparent"
+          icon="navigation-left-arrow"
+          tooltip="Back"
+          (click)="showItemList()"
+        />
+      }
+      <ng-container
+        *ngTemplateOutlet="statusGlyph; context: { $implicit: selectedItem }"
+      />
+      <ui5-title level="H5">{{ selectedItem.header }}</ui5-title>
+    </div>
+    <div class="popover-body-content" [innerHTML]="selectedItem.content"></div>
+  } @else {
+    <ui5-list
+      (ui5ItemClick)="
+        selectItem(statusInfo().items[$any($event).detail.item.dataset['idx']])
+      "
+    >
+      @for (item of statusInfo().items; track item.header) {
+        <ui5-li-custom
+          class="status-info-popover-list-item"
+          [accessibleName]="item.header"
+          [attr.data-idx]="$index"
+        >
+          <ng-container
+            *ngTemplateOutlet="statusGlyph; context: { $implicit: item }"
+          />
+          <span class="list-item-title">{{ item.header }}</span>
+          <ui5-icon class="list-item-arrow" name="navigation-right-arrow" />
+        </ui5-li-custom>
+      }
+    </ui5-list>
+  }
+</ui5-responsive-popover>
 
-      <div class="popover-body-content">
-        <div [innerHTML]="selectedItem.content"></div>
-      </div>
-    } @else {
-      <div class="body-object-status">
-        <ul fd-list fdCompact [selection]="true">
-          @for (item of statusInformation.items; track item.header) {
-            <li
-              class="status-info-popover-list-item"
-              fd-list-item
-              (click)="selectItem(item)"
-            >
-              <span
-                class="header-object-status"
-                fd-object-status
-                [glyph]="item.glyph"
-                [status]="item.status"
-              ></span>
-              <span fd-list-title>
-                {{ item.header }}
-              </span>
-              <i fd-list-icon glyph="navigation-right-arrow"></i>
-            </li>
-          }
-        </ul>
-      </div>
+<ng-template #statusGlyph let-item>
+  <span class="status-glyph" [attr.data-status]="item.status">
+    @if (item.glyph) {
+      <ui5-icon [name]="item.glyph" />
     }
-  </ng-template>
-</fd-popover>
+  </span>
+</ng-template>

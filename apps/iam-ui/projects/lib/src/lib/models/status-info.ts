@@ -1,8 +1,9 @@
-import { ObjectStatus } from '@fundamental-ngx/core/object-status';
+import type TagDesign from '@ui5/webcomponents/dist/types/TagDesign.js';
 
 export interface StatusInfo {
   label?: string;
-  status?: ObjectStatus;
+  /** `ui5-tag` design of the status; defaults to the first item's status. */
+  status?: `${TagDesign}`;
   glyph?: string;
   items: StatusItem[];
 }
@@ -10,6 +11,7 @@ export interface StatusInfo {
 export interface StatusItem {
   header: string;
   content: string;
-  status: ObjectStatus;
+  /** `ui5-tag` design of the item. */
+  status: `${TagDesign}`;
   glyph: string;
 }

@@ -2,31 +2,19 @@ import { NodeWithLuigi } from '../dashboard-grid/models/node-with-luigi';
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  Input,
-  Output,
+  input,
+  output,
 } from '@angular/core';
-import { ButtonComponent } from '@fundamental-ngx/core';
-import { ContentDensityDirective } from '@fundamental-ngx/core/content-density';
 import {
-  DynamicPageComponent,
-  DynamicPageContentComponent,
-  DynamicPageHeaderComponent,
-  DynamicPageLayoutActionsComponent,
-} from '@fundamental-ngx/core/dynamic-page';
-import { ToolbarComponent } from '@fundamental-ngx/core/toolbar';
+  DynamicPage,
+  DynamicPageTitle,
+} from '@fundamental-ngx/ui5-webcomponents-fiori';
+import { Toolbar } from '@fundamental-ngx/ui5-webcomponents/toolbar';
+import { ToolbarButton } from '@fundamental-ngx/ui5-webcomponents/toolbar-button';
 
 @Component({
   selector: 'app-dashboard-sidebar',
-  imports: [
-    DynamicPageComponent,
-    DynamicPageHeaderComponent,
-    DynamicPageLayoutActionsComponent,
-    ToolbarComponent,
-    ButtonComponent,
-    ContentDensityDirective,
-    DynamicPageContentComponent,
-  ],
+  imports: [DynamicPage, DynamicPageTitle, Toolbar, ToolbarButton],
   standalone: true,
   templateUrl: './dashboard-sidebar.component.html',
   styleUrl: './dashboard-sidebar.component.scss',
@@ -36,14 +24,12 @@ export class DashboardSidebarComponent {
   /**
    * Title that will be shown at the top of the sidebar
    */
-  @Input()
-  title!: string;
+  readonly title = input.required<string>();
 
   /**
    * Emits an event when the sidebar needs to be closed.
    */
-  @Output()
-  readonly closeSidebar = new EventEmitter<void>();
+  readonly closeSidebar = output<void>();
 
   close() {
     this.closeSidebar.emit();

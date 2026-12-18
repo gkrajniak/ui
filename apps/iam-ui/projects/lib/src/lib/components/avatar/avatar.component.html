@@ -11,35 +11,21 @@
 <ng-template #avatarTemplate>
   @switch (avatarMode) {
     @case (allAvatarModes.Image) {
-      <fd-avatar
-        [circle]="true"
-        [colorAccent]="6"
-        [image]="imageUrl"
-        [size]="size()"
-      />
+      <ui5-avatar colorScheme="Accent6" [size]="ui5Size()">
+        <img [alt]="getInitials(user())" [src]="imageUrl" />
+      </ui5-avatar>
     }
 
     @case (allAvatarModes.Name) {
-      <fd-avatar
-        [circle]="true"
-        [colorAccent]="6"
-        [label]="
-          (user().firstName?.toUpperCase() ?? '') +
-          ' ' +
-          (user().lastName?.toUpperCase() ?? '')
-        "
-        [size]="size()"
+      <ui5-avatar
+        colorScheme="Accent6"
+        [initials]="getInitials(user())"
+        [size]="ui5Size()"
       />
     }
 
     @case (allAvatarModes.GlyphIcon) {
-      <fd-avatar
-        glyph="person-placeholder"
-        [circle]="true"
-        [colorAccent]="6"
-        [placeholder]="true"
-        [size]="size()"
-      />
+      <ui5-avatar icon="person-placeholder" [size]="ui5Size()" />
     }
   }
 </ng-template>

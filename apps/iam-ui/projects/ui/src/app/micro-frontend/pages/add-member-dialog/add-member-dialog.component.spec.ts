@@ -4,7 +4,6 @@ import {
 } from './add-member-dialog.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MultiComboboxSelectionChangeEvent } from '@fundamental-ngx/core';
 import {
   LuigiClient,
   Member,
@@ -113,30 +112,21 @@ describe('AddMemberDialogComponent', () => {
         user: mockUser,
         roles: [mockRoles[1]],
       } as Member;
-      const event = {
-        selectedItems: [mockRoles[0], mockRoles[2]],
-        source: { setValue: vi.fn() },
-      } as unknown as MultiComboboxSelectionChangeEvent;
-
-      component.onRoleChange(event, potentialMember);
+      component.onRoleChange([mockRoles[0], mockRoles[2]], potentialMember);
 
       expect(potentialMember.roles).toEqual([mockRoles[0], mockRoles[2]]);
     });
 
-    it('should show error and reset when no roles selected', () => {
+    it('should show error and keep the roles when no roles selected', () => {
       const potentialMember: Member = {
         user: mockUser,
         roles: [mockRoles[1]],
       } as Member;
-      const event = {
-        selectedItems: [],
-        source: { setValue: vi.fn() },
-      } as unknown as MultiComboboxSelectionChangeEvent;
 
-      component.onRoleChange(event, potentialMember);
+      component.onRoleChange([], potentialMember);
 
       expect(notificationService.openErrorStrip).toHaveBeenCalled();
-      expect(event.source.setValue).toHaveBeenCalledWith([mockRoles[1]]);
+      expect(potentialMember.roles).toEqual([mockRoles[1]]);
     });
   });
 
@@ -434,16 +424,6 @@ describe('AddMemberDialogComponent', () => {
     });
   });
 
-  describe('fakeFilterFunc', () => {
-    it('should return content unchanged', () => {
-      const users = [mockUser];
-
-      const result = component.fakeFilterFunc(users);
-
-      expect(result).toBe(users);
-    });
-  });
-
   describe('displayFunc', () => {
     it('should display full name when available', () => {
       const result = component.displayFunc(mockUser);
@@ -542,6 +522,80 @@ describe('AddMemberDialogComponent', () => {
     });
   });
 
+  describe('suggestions', () => {
+    const input = () => ({ value: '' }) as HTMLInputElement;
+
+    beforeEach(async () => {
+      await component.ngOnInit();
+      component.dropDownValues = [
+        { user: mockUser },
+        { email: 'new@example.com' },
+        { noData: true },
+      ];
+    });
+
+    it('should build the suggestion text for each value type', () => {
+      expect(component.getSuggestionText({ user: mockUser })).toBe('John Doe');
+      expect(component.getSuggestionText({ email: 'a@b.c' })).toBe(
+        'Invite a@b.c',
+      );
+      expect(component.getSuggestionText({ noData: true })).toBe(
+        'No user found',
+      );
+    });
+
+    it('should show the users-found count in the suggestion header', () => {
+      component.filteredUsersCollectionLength = 1;
+      expect(component.suggestionHeaderText).toBe('1 user found');
+
+      component.filteredUsersCollectionLength = 2;
+      expect(component.suggestionHeaderText).toBe('2 users found');
+    });
+
+    it('should remember the previewed item and forget it for null', () => {
+      const item = document.createElement('div');
+      item.dataset['idx'] = '1';
+
+      component.onSuggestionPreview(item);
+      expect(component.previewedSuggestionIdx).toBe(1);
+
+      component.onSuggestionPreview(null);
+      expect(component.previewedSuggestionIdx).toBeUndefined();
+    });
+
+    it('should add the previewed item when UI5 accepts it and clear the input', () => {
+      const el = input();
+      el.value = 'Invite new@example.com';
+      component.previewedSuggestionIdx = 1;
+
+      component.onSuggestionAccepted(el);
+
+      expect(component.selectedInvitees).toHaveLength(1);
+      expect(component.previewedSuggestionIdx).toBeUndefined();
+      expect(el.value).toBe('');
+    });
+
+    it('should not add anything when the input text does not match the previewed item', () => {
+      const el = input();
+      el.value = 'typed manually';
+      component.previewedSuggestionIdx = 0;
+
+      component.onSuggestionAccepted(el);
+
+      expect(component.selectedMembers).toHaveLength(0);
+      expect(el.value).toBe('typed manually');
+    });
+
+    it('should not add anything without a previewed item', () => {
+      const el = input();
+      el.value = 'John Doe';
+
+      component.onSuggestionAccepted(el);
+
+      expect(component.selectedMembers).toHaveLength(0);
+    });
+  });
+
   describe('clearSearch', () => {
     it('should clear search input and dropdown', () => {
       vi.spyOn(component, 'filter');
@@ -616,32 +670,6 @@ describe('AddMemberDialogComponent', () => {
       component.touched = false;
 
       expect(component.hasError()).toBe(false);
-    });
-  });
-
-  describe('showByline', () => {
-    it('should return false when dropdown has email value', () => {
-      component.dropDownValues = [{ email: 'test@example.com' }];
-
-      expect(component.showByline).toBe(false);
-    });
-
-    it('should return true when dropdown has user value', () => {
-      component.dropDownValues = [{ user: mockUser }];
-
-      expect(component.showByline).toBe(true);
-    });
-
-    it('should return true when dropdown has noData value', () => {
-      component.dropDownValues = [{ noData: true }];
-
-      expect(component.showByline).toBe(true);
-    });
-
-    it('should return true when dropdown is empty', () => {
-      component.dropDownValues = [];
-
-      expect(component.showByline).toBe(true);
     });
   });
 });

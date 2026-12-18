@@ -1,20 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Input,
   OnInit,
   ViewEncapsulation,
+  effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
-import {
-  FacetComponent,
-  FacetContentComponent,
-  FacetGroupComponent,
-} from '@fundamental-ngx/core';
-import { ContentDensityDirective } from '@fundamental-ngx/core/content-density';
-import { TextComponent } from '@fundamental-ngx/core/text';
-import { ButtonComponent } from '@fundamental-ngx/platform/button';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
+import { Text } from '@fundamental-ngx/ui5-webcomponents/text';
 import { LuigiClient } from '@luigi-project/client/luigi-element';
 import {
   AvatarComponent,
@@ -29,16 +24,7 @@ import {
 
 @Component({
   selector: 'app-user-overview-header',
-  imports: [
-    FacetGroupComponent,
-    FacetComponent,
-    AvatarComponent,
-    ButtonComponent,
-    ContentDensityDirective,
-    FacetContentComponent,
-    TextComponent,
-    DashboardComponent,
-  ],
+  imports: [AvatarComponent, Button, DashboardComponent, Text],
   templateUrl: './user-overview-header.component.html',
   styleUrl: './user-overview-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,25 +40,30 @@ export class UserOverviewHeaderComponent implements OnInit {
     subtitle: '',
   };
 
-  ctx!: NodeContext;
+  readonly LuigiClient = input<LuigiClient>();
+  readonly context = input<NodeContext>();
 
-  @Input()
-  LuigiClient!: LuigiClient;
-
-  @Input()
-  set context(context: NodeContext) {
-    this.ctx = context;
-    this.luigiContextService.setContext(context);
+  constructor() {
+    effect(() => {
+      const context = this.context();
+      if (context) {
+        this.luigiContextService.setContext(context);
+      }
+    });
   }
 
   ngOnInit(): void {
-    this.memberService.user(this.ctx.userId).subscribe({
+    const userId = this.context()?.userId;
+    if (!userId) {
+      return;
+    }
+    this.memberService.user(userId).subscribe({
       next: (user) => {
         this.user.set(user);
       },
       error: () => {
         this.user.set({
-          userId: this.ctx.userId,
+          userId,
           email: 'test@test.com',
           firstName: 'First',
           lastName: 'Last',

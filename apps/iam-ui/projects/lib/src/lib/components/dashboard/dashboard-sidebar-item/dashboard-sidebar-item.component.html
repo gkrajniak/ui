@@ -1,37 +1,20 @@
 <h4>
-  <button
-    fd-button
-    fdCompact
-    fdType="transparent"
-    [glyph]="collapsed ? 'slim-arrow-right' : 'slim-arrow-down'"
-    [title]="collapsed ? 'Expand' : 'Collapse'"
+  <ui5-button
+    design="Transparent"
+    [icon]="collapsed ? 'slim-arrow-right' : 'slim-arrow-down'"
+    [tooltip]="collapsed ? 'Expand' : 'Collapse'"
     (click)="toggleCollapse()"
-  ></button>
-  {{ title }}
-  @if (callbackDefined() && !editDisabled) {
-    <button
-      *requiredPolicies="rolesAllowedForCallback; operator: 'or'"
-      class="edit"
-      fd-button
-      fdType="transparent"
-      glyph="edit"
-      title="Edit"
-      (click)="editCallback.emit()"
-    ></button>
-  }
+  />
+  {{ title() }}
 </h4>
 <div [class.collapsed]="collapsed">
-  @if (!loading) {
+  @if (!loading()) {
     <div>
       <ng-content />
     </div>
   } @else {
     <div class="busy-indicator">
-      <fd-busy-indicator
-        ariaLabel="loading"
-        title="Please Wait"
-        [loading]="true"
-      />
+      <ui5-busy-indicator size="M" [active]="true" />
     </div>
   }
 </div>

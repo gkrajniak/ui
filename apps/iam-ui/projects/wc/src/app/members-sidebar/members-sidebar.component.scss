@@ -1,15 +1,25 @@
+/* 1rem around the avatars: ui5-avatar-group adds its own 0.3rem padding for the focus outline. */
 .members {
   background-color: var(--sapGroup_TitleBackground);
-  padding: 1rem;
+  padding: 0.7rem;
 }
 
-.quick-view-group {
-  padding: 1rem;
+.member-details-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* 
-TODO when migrating to Angular 19, set the popover body min width to 10rem
-.fd-popover__body {
-  min-width: 10rem;
+.member-details-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 1rem;
 }
-*/
+
+.overflow-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 20rem;
+}

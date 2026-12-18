@@ -31,30 +31,7 @@
             ],
             "tsConfig": "projects/ui/tsconfig.app.json",
             "inlineStyleLanguage": "sass",
-            "assets": [
-              "projects/ui/src/favicon.ico",
-              "projects/ui/src/assets",
-              {
-                "glob": "**/css_variables.css",
-                "input": "./node_modules/@sap-theming/theming-base-content/content/Base/baseLib/",
-                "output": "./assets/theming-base/"
-              },
-              {
-                "glob": "**/*",
-                "input": "./node_modules/fundamental-styles/dist/theming/",
-                "output": "./assets/fundamental-styles-theming/"
-              },
-              {
-                "glob": "**/*",
-                "input": "./node_modules/@sap-theming/theming-base-content/content/Base/baseLib/baseTheme/fonts/",
-                "output": "./assets/theming-base/baseTheme/fonts/"
-              },
-              {
-                "glob": "**/*",
-                "input": "./node_modules/@sap-theming/theming-base-content/content/Base/baseLib/sap_horizon/fonts/",
-                "output": "./assets/theming-base/sap_horizon/fonts/"
-              }
-            ],
+            "assets": ["projects/ui/src/favicon.ico", "projects/ui/src/assets"],
             "styles": ["projects/ui/src/styles.css"],
             "scripts": [],
             "browser": "projects/ui/src/main.ts",

@@ -64,8 +64,7 @@ apps/iam-ui/
 │   │   ├── models/          # TypeScript interfaces (member, role, resource, node-context…)
 │   │   ├── queries/         # GraphQL queries and mutations (iam-queries.ts)
 │   │   ├── services/        # apollo/, luigi/, notification/, routing/, analytics-tracker/
-│   │   ├── test/            # shared test utilities
-│   │   └── utils/           # image-loadable, user-utils, response-type-helpers
+│   │   └── utils/           # image-loadable, user-utils
 │   ├── ui/src/app/
 │   │   ├── app-component/
 │   │   ├── app.routes.ts    # routes: /preload, /:entityId/members, /:entityId/add-members

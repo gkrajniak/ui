@@ -69,8 +69,10 @@ describe('UserOverviewHeaderComponent', () => {
       setContext: Mock;
     };
     iamLuigiContextServiceSpy.setContext = vi.fn();
+    (mockUserService.user as Mock).mockReturnValue(of(undefined));
 
-    component.context = mockContext;
+    fixture.componentRef.setInput('context', mockContext);
+    TestBed.tick();
 
     expect(iamLuigiContextServiceSpy.setContext).toHaveBeenCalledWith(
       mockContext,
@@ -81,7 +83,7 @@ describe('UserOverviewHeaderComponent', () => {
     it('should fetch user', () => {
       const user = { userId: 'userId', firstName: 'John' } as User;
       (mockUserService.user as Mock).mockReturnValue(of(user));
-      component.context = mockContext;
+      fixture.componentRef.setInput('context', mockContext);
 
       component.ngOnInit();
 

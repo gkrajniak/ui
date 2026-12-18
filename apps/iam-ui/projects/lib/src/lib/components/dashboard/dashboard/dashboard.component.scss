@@ -7,10 +7,27 @@
   display: none !important;
 }
 
-::ng-deep .fd-flexible-column-layout__column:first-child {
-  border-right: none !important;
+ui5-dynamic-page-title {
+  min-height: auto;
+  padding-block: 0.9375rem 0.625rem;
+
+  // UI5 draws the separator line inside the area; keep 1px extra space for it.
+  &[snapped] {
+    padding-bottom: calc(0.625rem + 1px);
+  }
 }
 
-::ng-deep .fd-flexible-column-layout__separator {
-  display: none !important;
+ui5-dynamic-page-header {
+  padding-bottom: calc(1rem + 1px);
+}
+
+// The title area pads its content by 0.6rem for a small heading; lift the
+// tags to the vertical center of the H3 heading. Positioned so they paint
+// above the title's header-toggle overlay and stay clickable.
+.title-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: -0.2rem;
 }

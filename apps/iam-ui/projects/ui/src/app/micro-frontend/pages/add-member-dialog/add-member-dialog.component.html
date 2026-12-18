@@ -1,312 +1,254 @@
-<fd-dynamic-page>
-  <fd-dynamic-page-header />
-  <fd-dynamic-page-content cdkScrollable id="basic">
-    <label i18n="description for the user search input">
+<div class="add-container">
+  <div class="add-content">
+    <p class="add-description" i18n="description for the user search input">
       Enter the names or email addresses of the users you want to add to the
       {{ currentEntity }}.
-    </label>
-    <br /><br />
+    </p>
 
-    <div fd-form-item>
-      <label
-        fd-form-label
-        i18n="user|Label for the user search input"
-        inlineHelpBodyPlacement="right"
-        inlineHelpGlyph="message-information"
-        [colon]="true"
-        [inlineHelpContent]="
-          emailDomains.length > 0
-            ? 'You can only add users with @' +
-              emailDomains.join(', @') +
-              ' email addresses.'
-            : null
-        "
-      >
-        User</label
-      >
-      <div fd-form-item>
-        <fd-combobox
-          data-testid="app-iam-member-add-dialog-user-search-input"
-          fdCompact="true"
-          fdkInitialFocus
-          fillControlMode="equal"
-          placeholder="Enter name or email address"
-          [autoComplete]="false"
-          [byline]="showByline"
-          [displayFn]="displayFunc"
-          [dropdownValues]="dropDownValues"
-          [filterFn]="fakeFilterFunc"
-          [isSearch]="true"
-          [itemTemplate]="dropDownTemplate"
-          [state]="hasError() ? 'error' : undefined"
-          [(ngModel)]="currentInput"
-          (inputTextChange)="inputChange($event)"
-          (itemClicked)="itemClicked($event.item)"
+    <div class="add-form-row">
+      <div class="add-form-field">
+        <ui5-label
+          for="user-search-input"
+          i18n="user|Label for the user search input"
+          >User:</ui5-label
         >
+        <ui5-input
+          autofocus
+          data-testid="app-iam-member-add-dialog-user-search-input"
+          id="user-search-input"
+          noTypeahead
+          placeholder="Enter name or email address"
+          showClearIcon
+          showSuggestions
+          type="Search"
+          [value]="currentInput"
+          [valueState]="hasError() ? 'Negative' : 'None'"
+          (ui5Change)="onSuggestionAccepted($any($event).target)"
+          (ui5Input)="
+            previewedSuggestionIdx = undefined;
+            inputChange($any($event.target).value)
+          "
+          (ui5SelectionChange)="onSuggestionPreview($any($event).detail.item)"
+        >
+          <ui5-icon name="search" slot="icon" />
           @if (filteredUsersCollectionLength) {
-            <li fd-list-message type="information">
-              {{ filteredUsersCollectionLength }}
-              {{ filteredUsersCollectionLength > 1 ? 'users' : 'user' }} found
-            </li>
+            <ui5-suggestion-item-group [headerText]="suggestionHeaderText">
+              @for (item of dropDownValues; track $index) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    suggestion;
+                    context: { $implicit: item, idx: $index }
+                  "
+                />
+              }
+            </ui5-suggestion-item-group>
+          } @else {
+            @for (item of dropDownValues; track $index) {
+              <ng-container
+                *ngTemplateOutlet="
+                  suggestion;
+                  context: { $implicit: item, idx: $index }
+                "
+              />
+            }
           }
-        </fd-combobox>
-
+        </ui5-input>
         @if (hasError()) {
-          <fd-form-message type="error">
-            <span
-              i18n="
-                No user was selected|Error when adding no users through the add
-                members dialog
-              "
-            >
-              Specify at least one user to be added to your {{ currentEntity }}
-            </span>
-          </fd-form-message>
+          <p
+            class="error-message"
+            i18n="
+              No user was selected|Error when adding no users through the add
+              members dialog
+            "
+          >
+            Specify at least one user to be added to your {{ currentEntity }}
+          </p>
         }
       </div>
     </div>
 
-    <ng-template #dropDownTemplate let-dropDownValue>
-      @let user = dropDownValue.user;
-      @if (user) {
-        <span fd-list-thumbnail>
-          <iam-avatar class="add-member-avatar" size="s" [user]="user" />
-        </span>
-        <div
-          fd-list-content
-          [attr.data-testid]="
-            'app-iam-member-add-dialog-user-' + user.userId + '-entity'
-          "
-        >
-          <div fd-list-title>
-            {{ user.firstName }} {{ user.lastName }}
-            @if (!user.lastName) {
-              <span>{{ user.userId }}</span>
-            }
-          </div>
-          @if (user.lastName) {
-            <div fd-list-byline>
-              {{ user.userId }}
+    <ng-template #suggestion let-idx="idx" let-item>
+      <ui5-suggestion-item-custom
+        [attr.data-idx]="idx"
+        [text]="getSuggestionText(item)"
+      >
+        <div class="suggestion-row">
+          @if (item.user; as user) {
+            <iam-avatar size="s" [disablePopover]="true" [user]="user" />
+            <div
+              class="suggestion-text"
+              [attr.data-testid]="
+                'app-iam-member-add-dialog-user-' + user.userId + '-entity'
+              "
+            >
+              <div>
+                {{ user.firstName }} {{ user.lastName }}
+                @if (!user.lastName) {
+                  <span>{{ user.userId }}</span>
+                }
+              </div>
+              @if (user.lastName) {
+                <div class="suggestion-byline">{{ user.userId }}</div>
+              }
+            </div>
+          }
+          @if (item.noData) {
+            <div class="suggestion-text suggestion-no-data">
+              <div>No user found</div>
+              <div class="suggestion-byline">
+                Enter an email to invite people to Hyperspace Portal
+              </div>
+            </div>
+          }
+          @if (item.email) {
+            <ui5-avatar class="invite-avatar" icon="paper-plane" size="S" />
+            <div class="suggestion-text invite-text">
+              <div><b>Invite</b> {{ item.email }}</div>
             </div>
           }
         </div>
-      }
-      @if (dropDownValue.noData) {
-        <div fd-list-content>
-          <div class="center" fd-list-title>No user found</div>
-          <div class="center" fd-list-byline>
-            Enter an email to invite people to Hyperspace Portal
-          </div>
-        </div>
-      }
-      @if (dropDownValue.email) {
-        <span fd-list-thumbnail>
-          <fd-avatar
-            glyph="paper-plane"
-            size="s"
-            [circle]="true"
-            [transparent]="true"
-          />
-        </span>
-        <div fd-list-content>
-          <div fd-list-title><b>Invite</b> {{ dropDownValue.email }}</div>
-        </div>
-      }
+      </ui5-suggestion-item-custom>
     </ng-template>
 
-    <br />
-    <br />
-    <table fd-table fdCompact="true" [noBorderY]="true">
-      <thead fd-table-header>
-        <tr fd-table-row>
-          <th fd-table-cell [fitContent]="true"></th>
-          <th fd-table-cell i18n="User|Column title of a table for user names">
-            User
-          </th>
-          <th fd-table-cell i18n="Role|Column title of a table for user role">
-            Role
-          </th>
-          <th
-            fd-table-cell
-            i18n="actions|Column title of a table for possible actions"
-            [fitContent]="true"
-          >
-            Actions
-          </th>
-        </tr>
-      </thead>
+    <ui5-table class="add-table" [noDataText]="noDataText">
+      <ui5-table-header-row slot="headerRow">
+        <!-- Avatar column fits a size S avatar; User and Role share the rest equally (UI5 default). -->
+        <ui5-table-header-cell width="4.5rem" />
+        <ui5-table-header-cell
+          i18n="User|Column title of a table for user names"
+          >User</ui5-table-header-cell
+        >
+        <ui5-table-header-cell i18n="Role|Column title of a table for user role"
+          >Role</ui5-table-header-cell
+        >
+        <ui5-table-header-cell
+          horizontal-align="End"
+          i18n="actions|Column title of a table for possible actions"
+          width="62px"
+          >Actions</ui5-table-header-cell
+        >
+      </ui5-table-header-row>
 
-      <ng-container>
-        @if (selectedMembers.length || selectedInvitees.length) {
-          <tbody fd-table-body>
-            @if (selectedMembers.length && selectedInvitees.length) {
-              <tr fd-table-row>
-                <td class="group-header" colspan="4" fd-table-cell>
-                  <b>Invite</b>
-                </td>
-              </tr>
-            }
-            @for (invitee of selectedInvitees; track invitee.user.email) {
-              <tr fd-table-row>
-                <td fd-table-cell>
-                  <fd-avatar
-                    glyph="paper-plane"
-                    size="s"
-                    [circle]="true"
-                    [transparent]="true"
-                  />
-                </td>
-                <td fd-table-cell>
-                  <ul fd-list [compact]="true" [noBorder]="true">
-                    <li fd-list-item>
-                      <div fd-list-content>
-                        <div fd-list-title>
-                          {{ invitee.user.email }}
-                        </div>
-                      </div>
-                    </li>
-                  </ul>
-                </td>
-                <td fd-table-cell>
-                  <!-- TODO remove $any -->
-                  <fd-multi-combobox
-                    displayKey="displayName"
-                    lookupKey="id"
-                    placeholder=""
-                    [attr.data-testid]="
-                      invitee.user
-                        ? 'app-iam-member-add-dialog-user-' +
-                          invitee.user.userId +
-                          '-role-select'
-                        : 'app-iam-member-add-dialog-team-' +
-                          $any(invitee).team?.name +
-                          '-role-select'
-                    "
-                    [dataSource]="availableRoles"
-                    [selectedItems]="invitee.roles"
-                    (selectionChange)="onRoleChange($event, invitee)"
-                  />
-                </td>
-                <td class="actions" fd-table-cell>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="sys-cancel"
-                    (click)="deleteInviteeFromList(invitee.user.email)"
-                  ></button>
-                </td>
-              </tr>
-            }
-            @if (selectedMembers.length && selectedInvitees.length) {
-              <tr fd-table-row>
-                <td class="group-header" colspan="4" fd-table-cell>
-                  <b>Add</b>
-                </td>
-              </tr>
-            }
-            @for (member of selectedMembers; track member.user.userId) {
-              <tr fd-table-row>
-                <td fd-table-cell>
-                  <iam-avatar size="s" [user]="member.user" />
-                </td>
-                <td fd-table-cell>
-                  <ul
-                    fd-list
-                    [byline]="true"
-                    [compact]="true"
-                    [noBorder]="true"
-                  >
-                    <li fd-list-item id="add-member-dialog-user-info">
-                      <div fd-list-content>
-                        <div fd-list-title>
-                          {{ member.user.firstName }}
-                          {{ member.user.lastName }}
-                          @if (!member.user.lastName) {
-                            <span>{{ member.user.userId }}</span>
-                          }
-                        </div>
-                        @if (member.user.lastName) {
-                          <div fd-list-byline>
-                            {{ member.user.userId }}
-                          </div>
-                        }
-                      </div>
-                    </li>
-                  </ul>
-                </td>
-                <td fd-table-cell>
-                  <!-- TODO remove $any -->
-                  <fd-multi-combobox
-                    displayKey="displayName"
-                    lookupKey="id"
-                    placeholder=""
-                    [attr.data-testid]="
-                      'app-iam-member-add-dialog-user-' +
-                      member.user.userId +
-                      '-role-select'
-                    "
-                    [dataSource]="availableRoles"
-                    [selectedItems]="member.roles"
-                    (selectionChange)="onRoleChange($event, member)"
-                  />
-                </td>
-                <td class="actions" fd-table-cell>
-                  <button
-                    fd-button
-                    fdType="transparent"
-                    glyph="sys-cancel"
-                    (click)="deleteMemberFromList(member.user.userId)"
-                  ></button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        } @else {
-          <tbody fd-table-body>
-            <tr fd-table-row>
-              <td
-                colspan="4"
-                fd-table-cell
-                i18n="
-                  No new members added yet|text when no members are selected to
-                  be added
-                "
-                id="emptyTableMessage"
-              >
-                No new members added yet
-              </td>
-            </tr>
-          </tbody>
-        }
-      </ng-container>
-    </table>
-  </fd-dynamic-page-content>
+      @if (selectedMembers.length && selectedInvitees.length) {
+        <ui5-table-row class="group-header">
+          <ui5-table-cell><b>Invite</b></ui5-table-cell>
+          <ui5-table-cell />
+          <ui5-table-cell />
+          <ui5-table-cell />
+        </ui5-table-row>
+      }
+      @for (invitee of selectedInvitees; track invitee.user.email) {
+        <ui5-table-row>
+          <ui5-table-cell>
+            <ui5-avatar class="invite-avatar" icon="paper-plane" size="S" />
+          </ui5-table-cell>
+          <ui5-table-cell>
+            <div class="user-info">{{ invitee.user.email }}</div>
+          </ui5-table-cell>
+          <ui5-table-cell>
+            <ui5-multi-combobox
+              [attr.data-testid]="
+                'app-iam-member-add-dialog-user-' +
+                invitee.user.userId +
+                '-role-select'
+              "
+              [selectedValues]="getSelectedRoleValues(invitee)"
+              (ui5SelectionChange)="
+                onRoleChange(
+                  selectedRoles($event.detail.items, availableRoles),
+                  invitee
+                )
+              "
+            >
+              @for (role of availableRoles; track role.id) {
+                <ui5-mcb-item [text]="role.displayName" [value]="role.id" />
+              }
+            </ui5-multi-combobox>
+          </ui5-table-cell>
+          <ui5-table-cell horizontal-align="End">
+            <ui5-button
+              design="Transparent"
+              icon="sys-cancel"
+              (click)="deleteInviteeFromList(invitee.user.email)"
+            />
+          </ui5-table-cell>
+        </ui5-table-row>
+      }
 
-  <fd-dynamic-page-footer>
-    <div fd-bar>
-      <div fd-bar-right>
-        <fd-bar-element>
-          <button
-            data-testid="app-iam-member-add-dialog-add-button"
-            fd-button
-            fdType="emphasized"
-            label="Add"
-            i18n-label="add button|Add button text on the add member dialog"
-            (click)="addMembers()"
-          ></button>
-        </fd-bar-element>
-        <fd-bar-element>
-          <button
-            fd-button
-            fdType="transparent"
-            label="Cancel"
-            i18n-label="
-              cancel button|Cancel button text on the add member dialog
-            "
-            (click)="closeDialogError()"
-          ></button>
-        </fd-bar-element>
-      </div>
-    </div>
-  </fd-dynamic-page-footer>
-</fd-dynamic-page>
+      @if (selectedMembers.length && selectedInvitees.length) {
+        <ui5-table-row class="group-header">
+          <ui5-table-cell><b>Add</b></ui5-table-cell>
+          <ui5-table-cell />
+          <ui5-table-cell />
+          <ui5-table-cell />
+        </ui5-table-row>
+      }
+      @for (member of selectedMembers; track member.user.userId) {
+        <ui5-table-row>
+          <ui5-table-cell>
+            <iam-avatar size="s" [user]="member.user" />
+          </ui5-table-cell>
+          <ui5-table-cell>
+            <div class="user-info" id="add-member-dialog-user-info">
+              <div>
+                {{ member.user.firstName }}
+                {{ member.user.lastName }}
+                @if (!member.user.lastName) {
+                  <span>{{ member.user.userId }}</span>
+                }
+              </div>
+              @if (member.user.lastName) {
+                <div class="suggestion-byline">{{ member.user.userId }}</div>
+              }
+            </div>
+          </ui5-table-cell>
+          <ui5-table-cell>
+            <ui5-multi-combobox
+              [attr.data-testid]="
+                'app-iam-member-add-dialog-user-' +
+                member.user.userId +
+                '-role-select'
+              "
+              [selectedValues]="getSelectedRoleValues(member)"
+              (ui5SelectionChange)="
+                onRoleChange(
+                  selectedRoles($event.detail.items, availableRoles),
+                  member
+                )
+              "
+            >
+              @for (role of availableRoles; track role.id) {
+                <ui5-mcb-item [text]="role.displayName" [value]="role.id" />
+              }
+            </ui5-multi-combobox>
+          </ui5-table-cell>
+          <ui5-table-cell horizontal-align="End">
+            <ui5-button
+              design="Transparent"
+              icon="sys-cancel"
+              (click)="deleteMemberFromList(member.user.userId)"
+            />
+          </ui5-table-cell>
+        </ui5-table-row>
+      }
+    </ui5-table>
+  </div>
+
+  <ui5-bar design="Footer">
+    <ui5-button
+      data-testid="app-iam-member-add-dialog-add-button"
+      design="Emphasized"
+      i18n="add button|Add button text on the add member dialog"
+      slot="endContent"
+      (click)="addMembers()"
+      >Add</ui5-button
+    >
+    <ui5-button
+      design="Transparent"
+      i18n="cancel button|Cancel button text on the add member dialog"
+      slot="endContent"
+      (click)="closeDialogError()"
+      >Cancel</ui5-button
+    >
+  </ui5-bar>
+</div>

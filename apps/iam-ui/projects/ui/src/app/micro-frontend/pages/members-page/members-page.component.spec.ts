@@ -12,7 +12,6 @@ import {
 } from './string-variables';
 import { TestBed } from '@angular/core/testing';
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { MultiComboboxSelectionChangeEvent } from '@fundamental-ngx/core';
 import {
   ClaimEntityService,
   IamLuigiContextService,
@@ -22,8 +21,10 @@ import {
   NotificationService,
   Role,
   RoutingService,
+  SortDirection,
   User,
   UserConnection,
+  UserSortField,
 } from '@platform-mesh/iam-lib';
 import { Observable, of, throwError } from 'rxjs';
 import { MockedObject } from 'vitest';
@@ -189,13 +190,6 @@ describe('MembersPageComponent', () => {
     });
   });
 
-  describe('selectedRoles', () => {
-    it('returns roles from rolesForEntity matching member roles', () => {
-      const result = component.selectedRoles(mockMember);
-      expect(result).toEqual([mockRoles[0], mockRoles[1]]);
-    });
-  });
-
   describe('openRemoveMemberDialog', () => {
     it('calls removeRole for each role and refreshes on confirm', () => {
       let thenCallback:
@@ -281,64 +275,44 @@ describe('MembersPageComponent', () => {
   });
 
   describe('saveMember', () => {
-    const makeEvent = (selectedItems: Role[]) =>
-      ({
-        selectedItems,
-        source: {
-          selectedItems,
-          setValue: vi.fn(),
-        } as unknown as MultiComboboxSelectionChangeEvent['source'],
-      }) as MultiComboboxSelectionChangeEvent;
-
     beforeEach(() => {
       component['lockView'] = false;
     });
 
     it('does nothing when selection is unchanged', () => {
-      const event = makeEvent([mockRoles[0], mockRoles[1]]);
-      component.saveMember(event, mockMember);
+      const roles: Role[] = [mockRoles[0], mockRoles[1]];
+      component.saveMember(roles, mockMember);
       expect(memberService.removeRole).not.toHaveBeenCalled();
       expect(memberService.assignRolesToUser).not.toHaveBeenCalled();
     });
 
-    it('shows error when no roles selected', async () => {
-      const event = makeEvent([]);
-      component.saveMember(event, mockMember);
-
-      await Promise.resolve();
+    it('shows error and restores the roles when no roles selected', () => {
+      const savedRoles = [...mockMember.roles];
+      const setMembers = vi.spyOn(component.members, 'set');
+      component.saveMember([], mockMember);
 
       expect(notificationService.openErrorStrip).toHaveBeenCalledWith(
         ERROR_MUST_HAVE_AT_LEAST_ONE_ROLE,
       );
-      expect(event.source.setValue).toHaveBeenCalledWith(mockMember.roles);
+      expect(setMembers).toHaveBeenCalled();
+      expect(mockMember.roles).toEqual(savedRoles);
       expect(memberService.removeRole).not.toHaveBeenCalled();
       expect(memberService.assignRolesToUser).not.toHaveBeenCalled();
     });
 
-    it('ignores a transient empty selection during combobox initialization', async () => {
-      const event = makeEvent([]);
-
-      component.saveMember(event, mockMember);
-      event.source.selectedItems = mockMember.roles;
-
-      await Promise.resolve();
-
-      expect(notificationService.openErrorStrip).not.toHaveBeenCalled();
-      expect(event.source.setValue).not.toHaveBeenCalled();
-      expect(memberService.removeRole).not.toHaveBeenCalled();
-      expect(memberService.assignRolesToUser).not.toHaveBeenCalled();
-    });
-
-    it('shows error when current user tries to remove only owner', () => {
+    it('shows error and restores the roles when current user tries to remove only owner', () => {
       const ownerOnlyMember: Member = {
         user: mockUser,
         roles: [mockRoles[0]],
       } as Member;
-      const event = makeEvent([mockRoles[1]]);
-      component.saveMember(event, ownerOnlyMember);
+      const setMembers = vi.spyOn(component.members, 'set');
+      const roles: Role[] = [mockRoles[1]];
+      component.saveMember(roles, ownerOnlyMember);
       expect(notificationService.openErrorStrip).toHaveBeenCalledWith(
         ERROR_MUST_HAVE_AT_LEAST_ONE_OWNER,
       );
+      expect(setMembers).toHaveBeenCalled();
+      expect(ownerOnlyMember.roles).toEqual([mockRoles[0]]);
     });
 
     it('calls removeRole when a role is removed', () => {
@@ -346,8 +320,8 @@ describe('MembersPageComponent', () => {
         user: { userId: 'other-user' } as User,
         roles: [mockRoles[0], mockRoles[1]],
       } as Member;
-      const event = makeEvent([mockRoles[1]]);
-      component.saveMember(event, otherMember);
+      const roles: Role[] = [mockRoles[1]];
+      component.saveMember(roles, otherMember);
       expect(memberService.removeRole).toHaveBeenCalledWith(
         'other-user',
         'owner',
@@ -359,8 +333,8 @@ describe('MembersPageComponent', () => {
         user: mockUser,
         roles: [mockRoles[1]],
       } as Member;
-      const event = makeEvent([mockRoles[0], mockRoles[1]]);
-      component.saveMember(event, singleRoleMember);
+      const roles: Role[] = [mockRoles[0], mockRoles[1]];
+      component.saveMember(roles, singleRoleMember);
       expect(memberService.assignRolesToUser).toHaveBeenCalledWith({
         changes: [{ userId: 'user-123', roles: ['owner', 'member'] }],
       });
@@ -371,8 +345,8 @@ describe('MembersPageComponent', () => {
         user: mockUser,
         roles: [mockRoles[1]],
       } as Member;
-      const event = makeEvent([mockRoles[0], mockRoles[1]]);
-      component.saveMember(event, singleRoleMember);
+      const roles: Role[] = [mockRoles[0], mockRoles[1]];
+      component.saveMember(roles, singleRoleMember);
       expect(notificationService.openSuccessToast).toHaveBeenCalledWith(
         SUCCESS_CHANGING_MEMBERS_ROLE,
       );
@@ -385,11 +359,25 @@ describe('MembersPageComponent', () => {
         user: mockUser,
         roles: [mockRoles[1]],
       } as Member;
-      const event = makeEvent([mockRoles[0], mockRoles[1]]);
-      component.saveMember(event, singleRoleMember);
+      const roles: Role[] = [mockRoles[0], mockRoles[1]];
+      component.saveMember(roles, singleRoleMember);
       expect(notificationService.openErrorStrip).toHaveBeenCalledWith(
         ERROR_CHANGING_MEMBERS_ROLE,
       );
+    });
+  });
+
+  describe('getSelectedRoleValues', () => {
+    it('keeps the same role ids until the members change', () => {
+      component.members.set([mockMember]);
+      const roleIds = component.getSelectedRoleValues(mockMember);
+
+      expect(roleIds).toEqual(mockMember.roles.map((r) => r.id));
+      expect(component.getSelectedRoleValues(mockMember)).toBe(roleIds);
+
+      component.members.set([...component.members()]);
+
+      expect(component.getSelectedRoleValues(mockMember)).not.toBe(roleIds);
     });
   });
 
@@ -477,6 +465,63 @@ describe('MembersPageComponent', () => {
       const spy = vi.spyOn(component, 'readMembers');
       component.newPageClicked(3);
       expect(component.currentPage).toBe(3);
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('pageButtons', () => {
+    const buttonsFor = (totalItems: number, currentPage: number) => {
+      component.totalItems.set(totalItems);
+      component.itemsPerPage = 10;
+      component.currentPage = currentPage;
+      return component.pageButtons;
+    };
+
+    it('lists every page when there are at most 9', () => {
+      expect(buttonsFor(50, 1)).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('collapses the end near the first page', () => {
+      expect(buttonsFor(200, 1)).toEqual([1, 2, 3, 4, 5, 6, 7, 'ellipsis', 20]);
+    });
+
+    it('collapses the start near the last page', () => {
+      expect(buttonsFor(200, 20)).toEqual([
+        1,
+        'ellipsis',
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+      ]);
+    });
+
+    it('collapses both sides in the middle', () => {
+      expect(buttonsFor(200, 10)).toEqual([
+        1,
+        'ellipsis',
+        8,
+        9,
+        10,
+        11,
+        12,
+        'ellipsis',
+        20,
+      ]);
+    });
+  });
+
+  describe('sortChange', () => {
+    it('sorts by userId descending and reloads members', () => {
+      const spy = vi.spyOn(component, 'readMembers');
+      component.sortChange();
+      expect(component.sortBy).toEqual({
+        field: UserSortField.userId,
+        direction: SortDirection.desc,
+      });
       expect(spy).toHaveBeenCalled();
     });
   });

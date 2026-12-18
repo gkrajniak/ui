@@ -35,7 +35,7 @@ describe('DashboardComponent', () => {
 
       // then
       expect(component.sidebarEnabled).toBeTruthy();
-      expect(component.layout).toEqual('TwoColumnsStartExpanded');
+      expect(component.layout()).toEqual('TwoColumnsStartExpanded');
       expect(component.sidebarTitle).toEqual('sidebar title');
     });
 
@@ -53,33 +53,33 @@ describe('DashboardComponent', () => {
 
       // then
       expect(component.sidebarEnabled).toBeFalsy();
-      expect(component.layout).toEqual('OneColumnStartFullScreen');
+      expect(component.layout()).toEqual('OneColumn');
     });
   });
 
   describe('Handle layout', () => {
     it('should set layout to the provided value if the value is not TwoColumnsMidExpanded', function () {
       // given
-      component.layout = 'TwoColumnsStartExpanded';
-      const layout = 'ThreeColumnsStartMinimized';
+      component.layout.set('TwoColumnsStartExpanded');
+      const layout = 'ThreeColumnsMidExpanded';
 
       // when
       component.layoutChange(layout);
 
       // then
-      expect(component.layout).toEqual(layout);
+      expect(component.layout()).toEqual(layout);
     });
 
-    it('should set layout to OneColumnStartFullScreen if the value is TwoColumnsMidExpanded', function () {
+    it('should set layout to OneColumn if the value is TwoColumnsMidExpanded', function () {
       // given
-      component.layout = 'ThreeColumnsStartMinimized';
+      component.layout.set('ThreeColumnsMidExpanded');
       const layout = 'TwoColumnsMidExpanded';
 
       // when
       component.layoutChange(layout);
 
       // then
-      expect(component.layout).toEqual('OneColumnStartFullScreen');
+      expect(component.layout()).toEqual('OneColumn');
     });
 
     it('should set layout to TwoColumnsStartExpanded', function () {
@@ -87,99 +87,41 @@ describe('DashboardComponent', () => {
       component.closeSidebar();
 
       // then
-      expect(component.layout).toEqual('OneColumnStartFullScreen');
+      expect(component.layout()).toEqual('OneColumn');
     });
   });
 
-  describe('Handle buttons', () => {
-    it('should return true if showEditButton is true and secondaryButtonText is a string', function () {
-      // given
-      const showEditButton = true;
-      const secondaryButtonText = 'secondary button text';
+  describe('onWidthChange', () => {
+    it('should close the sidebar when the dashboard shrinks to phone width', () => {
+      component.layout.set('TwoColumnsStartExpanded');
 
-      // when
-      const result = component.showEditWithSecondaryButton(
-        showEditButton,
-        secondaryButtonText,
-      );
+      component.onWidthChange(1200);
+      expect(component.layout()).toEqual('TwoColumnsStartExpanded');
 
-      // then
-      expect(result).toBeTruthy();
+      component.onWidthChange(599);
+      expect(component.layout()).toEqual('OneColumn');
     });
 
-    it('should return false if showEditButton is false', function () {
-      // given
-      const showEditButton = false;
-      const secondaryButtonText = 'secondary button text';
+    it('should keep the sidebar opened again at phone width', () => {
+      component.onWidthChange(500);
+      component.layout.set('TwoColumnsStartExpanded');
 
-      // when
-      const result = component.showEditWithSecondaryButton(
-        showEditButton,
-        secondaryButtonText,
-      );
+      component.onWidthChange(450);
 
-      // then
-      expect(result).toBeFalsy();
+      expect(component.layout()).toEqual('TwoColumnsStartExpanded');
     });
 
-    it('should return false if secondaryButtonText is an empty string', function () {
-      // given
-      const showEditButton = true;
-      const secondaryButtonText = '';
+    it('should start with the sidebar closed at phone width', () => {
+      luigiContextService.contextObservable = () =>
+        of({
+          context: { dashboard: { sidebar: { title: 'sidebar title' } } },
+        } as unknown as IContextMessage);
+      component.onWidthChange(500);
 
-      // when
-      const result = component.showEditWithSecondaryButton(
-        showEditButton,
-        secondaryButtonText,
-      );
+      component.ngOnInit();
 
-      // then
-      expect(result).toBeFalsy();
-    });
-
-    it('should return false if secondaryButtonText is not a string', function () {
-      // given
-      const showEditButton = true;
-      const secondaryButtonText = 123;
-
-      // when
-      const result = component.showEditWithSecondaryButton(
-        showEditButton,
-        secondaryButtonText as unknown as string,
-      );
-
-      // then
-      expect(result).toBeFalsy();
-    });
-
-    it('should return true if showEditButton is true and secondaryButtonText is an empty string', function () {
-      // given
-      const showEditButton = true;
-      const secondaryButtonText = '';
-
-      // when
-      const result = component.showStandardEditButton(
-        showEditButton,
-        secondaryButtonText,
-      );
-
-      // then
-      expect(result).toBeTruthy();
-    });
-
-    it('should return true if showEditButton is true and secondaryButtonText is not a string', function () {
-      // given
-      const showEditButton = true;
-      const secondaryButtonText = 123;
-
-      // when
-      const result = component.showStandardEditButton(
-        showEditButton,
-        secondaryButtonText as unknown as string,
-      );
-
-      // then
-      expect(result).toBeTruthy();
+      expect(component.sidebarEnabled).toBeTruthy();
+      expect(component.layout()).toEqual('OneColumn');
     });
   });
 });

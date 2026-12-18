@@ -1,11 +1,14 @@
 import { NodeWithLuigi } from '../dashboard-grid/models/node-with-luigi';
 import { DashboardSidebarComponent } from './dashboard-sidebar.component';
+import { TestBed } from '@angular/core/testing';
 
 describe('DashboardSidebarComponent', () => {
   let component: DashboardSidebarComponent;
 
   beforeEach(() => {
-    component = new DashboardSidebarComponent();
+    component = TestBed.runInInjectionContext(
+      () => new DashboardSidebarComponent(),
+    );
   });
 
   describe('handle closing', () => {

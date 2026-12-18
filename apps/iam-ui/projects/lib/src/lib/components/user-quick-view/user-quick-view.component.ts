@@ -4,52 +4,23 @@ import {
   IamLuigiContextService,
   LuigiClient,
 } from '../../services';
-import { AsyncPipe } from '@angular/common';
+import { UserUtils } from '../../utils';
 import {
   ChangeDetectionStrategy,
   Component,
   inject,
   input,
-  viewChild,
+  resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  ButtonComponent,
-  CardComponent,
-  CardContentComponent,
-  IconComponent,
-  LinkComponent,
-  PopoverBodyComponent,
-  PopoverBodyDirective,
-  PopoverComponent,
-  PopoverControlComponent,
-  QuickViewComponent,
-  QuickViewGroupComponent,
-  QuickViewSubheaderComponent,
-  QuickViewSubheaderSubtitleComponent,
-  QuickViewSubheaderTitleComponent,
-} from '@fundamental-ngx/core';
-import { AvatarComponent } from '@fundamental-ngx/core/avatar';
+import { Avatar } from '@fundamental-ngx/ui5-webcomponents/avatar';
+import { Button } from '@fundamental-ngx/ui5-webcomponents/button';
+import { Link } from '@fundamental-ngx/ui5-webcomponents/link';
+import { ResponsivePopover } from '@fundamental-ngx/ui5-webcomponents/responsive-popover';
 
 @Component({
   selector: 'app-user-quick-view[user]',
-  imports: [
-    PopoverComponent,
-    PopoverControlComponent,
-    PopoverBodyDirective,
-    CardComponent,
-    CardContentComponent,
-    QuickViewComponent,
-    QuickViewSubheaderComponent,
-    AvatarComponent,
-    QuickViewSubheaderTitleComponent,
-    LinkComponent,
-    QuickViewSubheaderSubtitleComponent,
-    QuickViewGroupComponent,
-    IconComponent,
-    ButtonComponent,
-    AsyncPipe,
-  ],
+  imports: [ResponsivePopover, Avatar, Button, Link],
   standalone: true,
   templateUrl: './user-quick-view.component.html',
   styleUrl: './user-quick-view.component.scss',
@@ -57,7 +28,6 @@ import { AvatarComponent } from '@fundamental-ngx/core/avatar';
 })
 export class UserQuickViewComponent {
   private luigiClient = inject(LuigiClient);
-
   private avatarProviderService = inject(AvatarProviderService);
   private iamLuigiContextService = inject(IamLuigiContextService);
   /**
@@ -66,7 +36,17 @@ export class UserQuickViewComponent {
   user = input.required<User>();
   ctx = toSignal(this.iamLuigiContextService.contextObservable());
 
-  popover = viewChild.required<PopoverBodyComponent>(PopoverBodyComponent);
+  /** Avatar URL, reloaded when the user or the context changes. */
+  protected avatarImgUrl = resource({
+    params: () => ({ user: this.user(), ctx: this.ctx() }),
+    loader: () => this.getUserAvatarImgUrl(),
+  });
+
+  protected popoverOpen = false;
+
+  togglePopover(): void {
+    this.popoverOpen = !this.popoverOpen;
+  }
 
   public getUserAvatarImgUrl(): Promise<string | undefined> {
     return this.avatarProviderService.getAvatarImageUrl(
@@ -84,6 +64,11 @@ export class UserQuickViewComponent {
     return `${user.firstName || ''} ${user.lastName || ''}`;
   }
 
+  /** Initials shown by the avatar when the user has no image. */
+  public getInitials(user: User): string {
+    return UserUtils.getInitials(user);
+  }
+
   public callUserViaTeams(email: string, withVideo = false): void {
     const url = `msteams:/l/call/0/0?users=${email}&withVideo=${withVideo}`;
     this.openNewWindow(url);
@@ -96,14 +81,6 @@ export class UserQuickViewComponent {
 
   public emailUser(email: string): void {
     window.location.href = `mailto:${email}`;
-  }
-
-  public isOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      setTimeout(() => {
-        this.popover()._focusFirstTabbableElement();
-      }, 0);
-    }
   }
 
   private openNewWindow(url: string): void {

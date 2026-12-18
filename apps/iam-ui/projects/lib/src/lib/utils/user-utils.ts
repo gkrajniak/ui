@@ -12,4 +12,10 @@ export class UserUtils {
     }
     return defaultValue;
   };
+
+  static getInitials = (user: User): string => {
+    const first = user.firstName?.[0]?.toUpperCase() ?? '';
+    const last = user.lastName?.[0]?.toUpperCase() ?? '';
+    return first + last;
+  };
 }

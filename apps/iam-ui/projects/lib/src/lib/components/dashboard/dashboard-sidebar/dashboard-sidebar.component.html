@@ -1,25 +1,18 @@
-<fd-dynamic-page>
-  <fd-dynamic-page-header [title]="title">
-    <fd-dynamic-page-layout-actions>
-      <fd-toolbar fdType="transparent" [clearBorder]="true">
-        <button
-          ariaLabel="Close"
-          fd-button
-          fdCompact
-          fdType="transparent"
-          title="Close"
-          (click)="close()"
-        >
-          <i class="sap-icon--decline"></i>
-        </button>
-      </fd-toolbar>
-    </fd-dynamic-page-layout-actions>
-  </fd-dynamic-page-header>
-  <fd-dynamic-page-content>
-    <div class="sidebar">
-      <div class="grid">
-        <slot name="sidebar" (slotchange)="onSlotChange($event)"></slot>
-      </div>
+<ui5-dynamic-page>
+  <ui5-dynamic-page-title slot="titleArea">
+    <div slot="heading">{{ title() }}</div>
+    <ui5-toolbar design="Transparent" slot="actionsBar">
+      <ui5-toolbar-button
+        design="Transparent"
+        icon="decline"
+        tooltip="Close"
+        (click)="close()"
+      />
+    </ui5-toolbar>
+  </ui5-dynamic-page-title>
+  <div class="sidebar">
+    <div class="grid">
+      <slot name="sidebar" (slotchange)="onSlotChange($event)"></slot>
     </div>
-  </fd-dynamic-page-content>
-</fd-dynamic-page>
+  </div>
+</ui5-dynamic-page>

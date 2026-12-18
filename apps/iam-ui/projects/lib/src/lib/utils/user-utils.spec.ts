@@ -109,4 +109,16 @@ describe('UserUtils', () => {
       },
     );
   });
+
+  describe('getInitials', () => {
+    it.each([
+      { firstName: 'jane', lastName: 'doe', expected: 'JD' },
+      { firstName: 'Jane', lastName: undefined, expected: 'J' },
+      { firstName: undefined, lastName: undefined, expected: '' },
+    ])('should return "$expected"', ({ firstName, lastName, expected }) => {
+      expect(
+        UserUtils.getInitials({ userId: 'u1', email: '', firstName, lastName }),
+      ).toBe(expected);
+    });
+  });
 });

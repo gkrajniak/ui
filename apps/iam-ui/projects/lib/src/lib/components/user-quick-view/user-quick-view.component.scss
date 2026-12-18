@@ -1,10 +1,19 @@
 .quick-view-card {
   display: inline-block;
   max-width: 350px;
+  padding: 1rem;
+}
+
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
 }
 
 .group {
   display: block;
+  padding-top: 0.5rem;
 }
 
 .group-title {
@@ -19,11 +28,17 @@
 .link {
   cursor: pointer;
 
-  &.name {
-    color: var(--sapLinkColor);
-  }
-
   &:hover {
     text-decoration: underline;
   }
+}
+
+// The name link sits in a group title but is not bold.
+.avatar-row ui5-link {
+  font-weight: normal;
+}
+
+.quick-view-opener {
+  display: inline-block;
+  vertical-align: middle;
 }
