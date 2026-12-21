@@ -70,17 +70,11 @@ export type DashboardCustomAction =
 export interface DashboardCardAction
   extends CardTemplateAction, Omit<DashboardAction, 'text'> {}
 
-export interface DashboardCardTemplateConfig extends Omit<
-  CardTemplateConfig,
-  'actions'
-> {
+export interface DashboardCardTemplateConfig extends CardTemplateConfig {
   actions?: DashboardCardAction[];
 }
 
-export interface DashboardCardConfig extends Omit<
-  CardConfig,
-  'componentTemplate'
-> {
+export interface DashboardCardConfig extends CardConfig {
   componentTemplate?: DashboardCardTemplateConfig;
 }
 
