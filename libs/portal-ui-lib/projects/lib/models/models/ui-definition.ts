@@ -2,7 +2,6 @@ import {
   ButtonSettings,
   CardConfig,
   CardTemplateAction,
-  CardTemplateConfig,
   DashboardConfig,
   FieldFilterDefinition,
   FormFieldDefinition,
@@ -61,29 +60,15 @@ export interface DashboardAction extends ButtonSettings {
   reloadOnSubmit?: boolean;
 }
 
-export type DashboardDownloadKubeconfigFromSecretRefAction = DashboardAction &
-  DownloadKubeconfigFromSecretRefButtonSettings;
-
-export type DashboardCustomAction =
-  DashboardAction | DashboardDownloadKubeconfigFromSecretRefAction;
-
 export interface DashboardCardAction
   extends CardTemplateAction, Omit<DashboardAction, 'text'> {}
-
-export interface DashboardCardTemplateConfig extends CardTemplateConfig {
-  actions?: DashboardCardAction[];
-}
-
-export interface DashboardCardConfig extends CardConfig {
-  componentTemplate?: DashboardCardTemplateConfig;
-}
 
 export interface DashboardDefinition {
   config?: DashboardConfig;
   sections?: SectionConfig[];
-  cards?: DashboardCardConfig[];
-  availableCards?: DashboardCardConfig[];
-  customActions?: DashboardCustomAction[];
+  cards?: CardConfig[];
+  availableCards?: CardConfig[];
+  customActions?: DashboardAction[];
 }
 
 export interface UiView {

@@ -1,18 +1,45 @@
 import {
   DashboardAction,
   DashboardCardAction,
-  DashboardCardConfig,
-  DashboardCustomAction,
   DashboardDefinition,
-  DashboardDownloadKubeconfigFromSecretRefAction,
   DetailView,
+  DownloadKubeconfigFromSecretRefButtonSettings,
   ListView,
   UIDefinition,
   UiView,
 } from './ui-definition';
-import { CardConfig, DashboardConfig, SectionConfig } from '@openmfp/ngx';
+import {
+  CardConfig,
+  CardTemplateAction,
+  DashboardConfig,
+  SectionConfig,
+} from '@openmfp/ngx';
 
 describe('DashboardDefinition', () => {
+  const cardActions: DashboardCardAction[] = [
+    {
+      key: 'create',
+      text: 'Create component',
+      action: 'openInModal',
+      path: '/workspaces/{context.accountPath}/components/create',
+      modalSettings: { title: 'Create component', size: 'm' },
+      reloadOnSubmit: true,
+      requirePermission: 'create',
+    },
+    {
+      key: 'open',
+      text: 'Open all',
+      action: 'navigate',
+      path: '/workspaces/{context.accountPath}/components',
+    },
+  ];
+
+  const kubeconfigButton: DownloadKubeconfigFromSecretRefButtonSettings = {
+    action: 'download-kubeconfig-from-secret-ref',
+    text: 'Download cluster kubeconfig',
+    resourceProperty: 'status.kubeconfig.secretRef.name',
+  };
+
   const detailView: DetailView = {
     dashboard: {
       config: { editable: true },
@@ -26,11 +53,7 @@ describe('DashboardDefinition', () => {
           modalSettings: { title: 'Create component', size: 'm' },
           requirePermission: 'create',
         },
-        {
-          action: 'download-kubeconfig-from-secret-ref',
-          text: 'Download cluster kubeconfig',
-          resourceProperty: 'status.kubeconfig.secretRef.name',
-        },
+        kubeconfigButton,
       ],
       cards: [
         {
@@ -40,25 +63,7 @@ describe('DashboardDefinition', () => {
           sectionId: 'overview',
           type: 'angular',
           component: 'mfp-data-fetch-list-card',
-          componentTemplate: {
-            actions: [
-              {
-                key: 'create',
-                text: 'Create component',
-                action: 'openInModal',
-                path: '/workspaces/{context.accountPath}/components/create',
-                modalSettings: { title: 'Create component', size: 'm' },
-                reloadOnSubmit: true,
-                requirePermission: 'create',
-              },
-              {
-                key: 'open',
-                text: 'Open all',
-                action: 'navigate',
-                path: '/workspaces/{context.accountPath}/components',
-              },
-            ],
-          },
+          componentTemplate: { actions: cardActions },
           componentInputs: {
             data: {
               request: {
@@ -92,14 +97,26 @@ describe('DashboardDefinition', () => {
     expect(listView.dashboard?.sections).toHaveLength(1);
   });
 
-  it('passes configured cards and sections to the mfp-dashboard inputs', () => {
-    expectTypeOf<DashboardCardConfig>().toExtend<CardConfig>();
-    expectTypeOf<NonNullable<DashboardDefinition['sections']>>().toEqualTypeOf<
-      SectionConfig[]
-    >();
+  it('uses the types of the mfp-dashboard inputs', () => {
     expectTypeOf<
       NonNullable<DashboardDefinition['config']>
     >().toEqualTypeOf<DashboardConfig>();
+    expectTypeOf<NonNullable<DashboardDefinition['sections']>>().toEqualTypeOf<
+      SectionConfig[]
+    >();
+    expectTypeOf<NonNullable<DashboardDefinition['cards']>>().toEqualTypeOf<
+      CardConfig[]
+    >();
+    expectTypeOf<
+      NonNullable<DashboardDefinition['availableCards']>
+    >().toEqualTypeOf<CardConfig[]>();
+    expectTypeOf<
+      NonNullable<DashboardDefinition['customActions']>
+    >().toEqualTypeOf<DashboardAction[]>();
+  });
+
+  it('fits card actions into the card template of ngx', () => {
+    expectTypeOf<DashboardCardAction>().toExtend<CardTemplateAction>();
   });
 
   it('requires key and text on card actions', () => {
@@ -119,13 +136,10 @@ describe('DashboardDefinition', () => {
     expectTypeOf<DashboardCardAction>().toExtend<
       Omit<DashboardAction, 'text'>
     >();
-    expectTypeOf<DashboardAction>().toExtend<DashboardCustomAction>();
   });
 
-  it('requires resourceProperty on the kubeconfig header button', () => {
-    expectTypeOf<{
-      action: 'download-kubeconfig-from-secret-ref';
-    }>().not.toExtend<DashboardDownloadKubeconfigFromSecretRefAction>();
+  it('accepts the kubeconfig button as a header button', () => {
+    expectTypeOf<DownloadKubeconfigFromSecretRefButtonSettings>().toExtend<DashboardAction>();
   });
 
   it('offers a dashboard only on the list and detail views', () => {
