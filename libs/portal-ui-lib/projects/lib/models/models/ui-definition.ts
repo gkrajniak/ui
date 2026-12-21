@@ -1,7 +1,12 @@
 import {
   ButtonSettings,
+  CardConfig,
+  CardTemplateAction,
+  CardTemplateConfig,
+  DashboardConfig,
   FieldFilterDefinition,
   FormFieldDefinition,
+  SectionConfig,
   TableFieldDefinition,
 } from '@openmfp/ngx';
 
@@ -48,6 +53,43 @@ export interface DownloadKubeconfigFromSecretRefButtonSettings extends ButtonSet
    * resource's own namespace, then the node context namespace.
    */
   namespaceProperty?: string;
+}
+
+export interface DashboardAction extends ButtonSettings {
+  path?: string;
+  requirePermission?: string;
+  reloadOnSubmit?: boolean;
+}
+
+export type DashboardDownloadKubeconfigFromSecretRefAction = DashboardAction &
+  DownloadKubeconfigFromSecretRefButtonSettings;
+
+export type DashboardCustomAction =
+  DashboardAction | DashboardDownloadKubeconfigFromSecretRefAction;
+
+export interface DashboardCardAction
+  extends CardTemplateAction, Omit<DashboardAction, 'text'> {}
+
+export interface DashboardCardTemplateConfig extends Omit<
+  CardTemplateConfig,
+  'actions'
+> {
+  actions?: DashboardCardAction[];
+}
+
+export interface DashboardCardConfig extends Omit<
+  CardConfig,
+  'componentTemplate'
+> {
+  componentTemplate?: DashboardCardTemplateConfig;
+}
+
+export interface DashboardDefinition {
+  config?: DashboardConfig;
+  sections?: SectionConfig[];
+  cards?: DashboardCardConfig[];
+  availableCards?: DashboardCardConfig[];
+  customActions?: DashboardCustomAction[];
 }
 
 export interface UiView {
@@ -99,6 +141,7 @@ export interface ListView extends UiView {
   accessReview?: boolean | AccessReviewOptions;
   /** Shows the sort settings button in the Search List toolbar. */
   showSortSettings?: boolean;
+  dashboard?: DashboardDefinition;
 }
 
 export interface AccessReviewOptions {
@@ -107,5 +150,8 @@ export interface AccessReviewOptions {
 }
 
 export interface DetailView extends UiView {
+  /** @deprecated Use `dashboard.customActions`. */
+  actions?: PlatformMeshFieldDefinition[];
   showDownloadKubeconfig?: boolean;
+  dashboard?: DashboardDefinition;
 }
