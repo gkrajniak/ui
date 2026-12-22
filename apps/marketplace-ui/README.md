@@ -26,7 +26,7 @@ To show the locally running marketplace-ui application in a local portal, add th
 http://localhost:4201/ui/marketplace/ui/assets/content-configuration.json
 ```
 
-This URL works only while marketplace-ui is running locally at http://localhost:4201/ui/marketplace/ui/. To start it, run `pnpm install` and then `pnpm --filter @platform-mesh/marketplace-ui start` from the repository root. For more information about the Development settings of the local portal, see Local development in the [root README](../../README.md#local-development).
+This URL works only while marketplace-ui is running locally at http://localhost:4201/ui/marketplace/ui/. To start it, run `pnpm install` and then `pnpm --filter @platform-mesh/marketplace-ui start` from the repository root. For more information about the Development settings of the local portal, see "Run the Platform Mesh portal, libraries and micro-frontends locally with pnpm dev" in the [root README](../../README.md#run-the-platform-mesh-portal-libraries-and-micro-frontends-locally-with-pnpm-dev).
 
 ---
 
