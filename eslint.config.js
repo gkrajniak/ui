@@ -27,6 +27,10 @@ const vitestSpecConfig = defineConfig({
   files: ['**/*.spec.ts'],
   rules: {
     'jest/no-deprecated-functions': 'off',
+    'jest/expect-expect': [
+      'warn',
+      { assertFunctionNames: ['expect', 'expectTypeOf'] },
+    ],
   },
 });
 

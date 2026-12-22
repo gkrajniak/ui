@@ -1,7 +1,10 @@
 import {
   ButtonSettings,
+  CardConfig,
+  DashboardConfig,
   FieldFilterDefinition,
   FormFieldDefinition,
+  SectionConfig,
   TableFieldDefinition,
 } from '@openmfp/ngx';
 
@@ -48,6 +51,25 @@ export interface DownloadKubeconfigFromSecretRefButtonSettings extends ButtonSet
    * resource's own namespace, then the node context namespace.
    */
   namespaceProperty?: string;
+}
+
+export interface DashboardAction extends ButtonSettings {
+  path?: string;
+  requirePermission?: string;
+  reloadOnSubmit?: boolean;
+}
+
+export interface DashboardCardAction extends DashboardAction {
+  key: string;
+  text: string;
+}
+
+export interface DashboardDefinition {
+  config?: DashboardConfig;
+  sections?: SectionConfig[];
+  cards?: CardConfig[];
+  availableCards?: CardConfig[];
+  customActions?: DashboardAction[];
 }
 
 export interface UiView {
@@ -99,6 +121,7 @@ export interface ListView extends UiView {
   accessReview?: boolean | AccessReviewOptions;
   /** Shows the sort settings button in the Search List toolbar. */
   showSortSettings?: boolean;
+  dashboard?: DashboardDefinition;
 }
 
 export interface AccessReviewOptions {
@@ -107,5 +130,8 @@ export interface AccessReviewOptions {
 }
 
 export interface DetailView extends UiView {
+  /** @deprecated Use `dashboard.customActions`. */
+  actions?: PlatformMeshFieldDefinition[];
   showDownloadKubeconfig?: boolean;
+  dashboard?: DashboardDefinition;
 }
