@@ -2,6 +2,7 @@ import {
   downloadFile,
   executeButtonAction,
   processGroupFields,
+  resolveAllPlaceholders,
   withRouteNamespace,
 } from '../../../utils';
 import { ErrorState } from '../../error/error-state.component';
@@ -37,6 +38,7 @@ import {
   ButtonSettings,
   CardConfig,
   Dashboard,
+  DashboardConfig,
   DeleteConfirmationDialog,
   DeleteResourceConfirmationConfig,
   EN_DEFAULTS,
@@ -46,6 +48,9 @@ import {
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
 import {
   DOWNLOAD_KUBECONFIG_FROM_SECRET_REF_ACTION,
+  DashboardAction,
+  DashboardDefinition,
+  ModalResult,
   PlatformMeshFieldDefinition,
   Resource,
 } from '@platform-mesh/portal-ui-lib/models';
@@ -169,6 +174,17 @@ export class DetailView {
   });
 
   resourceDefinition = computed(() => this.context().resourceDefinition);
+  private dashboardDefinition = computed<DashboardDefinition>(() => {
+    const dashboard = this.resourceDefinition()?.ui?.detailView?.dashboard;
+    return this.isRecord(dashboard) ? dashboard : {};
+  });
+  private configuredDashboardConfig = computed<DashboardConfig>(() => {
+    const config = this.dashboardDefinition().config;
+    return this.isRecord(config) ? config : {};
+  });
+  private usesDashboardActions = computed(() =>
+    Array.isArray(this.dashboardDefinition().customActions),
+  );
   defaultTitle = computed(
     () => this.resource()?.spec?.displayName || this.resourceId() || '',
   );
@@ -180,11 +196,13 @@ export class DetailView {
   resourceTitleDefinition = computed(
     () =>
       this.resourceDefinition()?.ui?.detailView?.resourceTitle?.label ??
+      this.configuredDashboardConfig().title ??
       this.defaultTitle(),
   );
   resourceDescriptionDefinition = computed(
     () =>
       this.resourceDefinition()?.ui?.detailView?.resourceDescription?.label ??
+      this.configuredDashboardConfig().description ??
       this.defaultDescription(),
   );
 
@@ -206,7 +224,11 @@ export class DetailView {
   );
   configuredActions = computed<PlatformMeshFieldDefinition[]>(() => {
     // Content configuration is runtime JSON, so guard the shape.
-    const actions = this.resourceDefinition()?.ui?.detailView?.actions;
+    const actions = this.usesDashboardActions()
+      ? this.dashboardDefinition().customActions?.map((action) =>
+          this.dashboardActionField(action),
+        )
+      : this.resourceDefinition()?.ui?.detailView?.actions;
     return Array.isArray(actions)
       ? actions.filter(
           (action) =>
@@ -293,15 +315,18 @@ export class DetailView {
     };
   });
 
-  dashboardConfig = computed(() => {
+  dashboardConfig = computed<DashboardConfig>(() => {
+    const config = this.configuredDashboardConfig();
     const backgroundImageUrl = this.isDemoEnabled()
       ? ''
-      : this.resourceDefinition()?.ui?.detailView?.backgroundImageUrl;
+      : (this.resourceDefinition()?.ui?.detailView?.backgroundImageUrl ??
+        config.backgroundImageUrl);
 
     return {
+      ...config,
       title: this.resourceTitleDefinition(),
       description: this.resourceDescriptionDefinition(),
-      editable: this.isDemoEnabled(),
+      editable: config.editable ?? this.isDemoEnabled(),
       backgroundImageUrl,
     };
   });
@@ -315,7 +340,11 @@ export class DetailView {
       seed: this.isDemoEnabled() ? 'demo' : '',
     });
 
-    return c?.sections ?? (this.isDemoEnabled() ? SECTIONS : []);
+    return (
+      c?.sections ??
+      this.configuredList(this.dashboardDefinition().sections) ??
+      (this.isDemoEnabled() ? SECTIONS : [])
+    );
   });
   cards = computed<CardConfig[]>(() => {
     const c = this.dashboardConfigService.read({
@@ -326,10 +355,16 @@ export class DetailView {
       seed: this.isDemoEnabled() ? 'demo' : '',
     });
 
-    return c?.cards ?? (this.isDemoEnabled() ? CARDS : []);
+    return (
+      c?.cards ??
+      this.configuredList(this.dashboardDefinition().cards) ??
+      (this.isDemoEnabled() ? CARDS : [])
+    );
   });
-  availableCards = computed<CardConfig[]>(() =>
-    this.isDemoEnabled() ? AVAILABLE_CARDS : [],
+  availableCards = computed<CardConfig[]>(
+    () =>
+      this.configuredList(this.dashboardDefinition().availableCards) ??
+      (this.isDemoEnabled() ? AVAILABLE_CARDS : []),
   );
 
   onActionButtonClick({
@@ -811,10 +846,67 @@ export class DetailView {
     }
 
     try {
-      executeButtonAction(this.LuigiClient(), action, resource, this.context());
+      executeButtonAction<Resource | undefined>(
+        this.LuigiClient(),
+        this.withResourcePlaceholders(action, resource),
+        resource,
+        this.context(),
+        (result) => {
+          this.reloadAfterSubmit(buttonSettings, result);
+        },
+      );
     } catch {
       this.showConfiguredActionError();
     }
+  }
+
+  private dashboardActionField(
+    action: DashboardAction,
+  ): PlatformMeshFieldDefinition {
+    return {
+      value: action?.path,
+      requirePermission: action?.requirePermission,
+      uiSettings: { buttonSettings: action },
+    };
+  }
+
+  private withResourcePlaceholders(
+    action: PlatformMeshFieldDefinition,
+    resource: Resource | undefined,
+  ): PlatformMeshFieldDefinition {
+    if (
+      !this.usesDashboardActions() ||
+      !resource ||
+      typeof action.value !== 'string'
+    ) {
+      return action;
+    }
+
+    return {
+      ...action,
+      value: resolveAllPlaceholders(action.value, resource, this.context()),
+    };
+  }
+
+  private reloadAfterSubmit(
+    buttonSettings: DashboardAction,
+    result: ModalResult | undefined,
+  ): void {
+    if (
+      this.usesDashboardActions() &&
+      buttonSettings.reloadOnSubmit &&
+      result?.data?.status === 'submit'
+    ) {
+      this.readResource();
+    }
+  }
+
+  private configuredList<T>(list: T[] | undefined): T[] | undefined {
+    return Array.isArray(list) ? list : undefined;
+  }
+
+  private isRecord<T extends object>(value: T | undefined): value is T {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
   private showConfiguredActionError(): void {

@@ -258,12 +258,15 @@ The full sorting behaviour is described in [Sort Search List results with showSo
 `context.resourceDefinition.ui.detailView` defines the page that `generic-detail-view` renders for an individual resource. It accepts:
 
 - `"fields"`: Array of `FieldDefinition` objects defining which properties to display. Supports field grouping for a compact display of related data.
-- `"actions"`: Array of `FieldDefinition` objects for action buttons in the detail view header. See [detailView.actions](#detailviewactions-header-buttons-of-the-generic-detail-view).
+- `"actions"`: **Deprecated**, use `dashboard.customActions`. Array of `FieldDefinition` objects for action buttons in the detail view header. See [detailView.actions](#detailviewactions-header-buttons-of-the-generic-detail-view).
 - `"showDownloadKubeconfig"`: Boolean to enable/disable the download kubeconfig button (default: `false`).
 - `"resourceTitle"`: A `FieldDefinition` object for rendering the resource title. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, defaults to the resource ID or display name.
 - `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition properties. If not provided, a default description is generated.
+- `"dashboard"`: The cards, sections and header buttons of the detail view. See [detailView.dashboard](#detailviewdashboard-cards-sections-and-header-buttons-of-the-generic-detail-view).
 
 #### detailView.actions: header buttons of the generic detail view
+
+> **Deprecated:** use [`detailView.dashboard.customActions`](#detailviewdashboardcustomactions-header-buttons-of-the-generic-detail-view) instead. `detailView.actions` is ignored when `dashboard.customActions` is set, and it will be removed in a later release ([#100](https://github.com/platform-mesh/ui/issues/100)). To move an entry, put its `uiSettings.buttonSettings` into `customActions`, and add its `value` as `path` and its `requirePermission`; a path read from a resource `property` becomes a `{resource.<property>}` placeholder.
 
 `detailView.actions` is an array of `FieldDefinition` objects whose `uiSettings.buttonSettings` render as action buttons in the header of `generic-detail-view`, exactly as configured.
 
@@ -301,7 +304,149 @@ The `download-kubeconfig-from-secret-ref` action in `detailView.actions` of `gen
 | `dataKey`            | no       | `kubeconfig`                                          | Data key of the Secret to download                                   |
 | `filename`           | no       | `kubeconfig.yaml`                                     | File name of the download                                            |
 
+The action works the same in `detailView.dashboard.customActions`, where the keys of the table are set on the entry itself instead of under `uiSettings.buttonSettings`.
+
 For example, a namespace-local SimpleCluster reference uses `"resourceProperty": "status.kubeconfigSecretRef.name"` and omits `namespaceProperty`. The configured reference fields are included in the detail query automatically, and the action stays hidden until the Secret name and effective namespace resolve. The gateway and workspace RBAC must authorize reading the referenced Secret; use a dedicated kubeconfig Secret and least-privilege Secret-read RBAC.
+
+#### detailView.dashboard: cards, sections and header buttons of the generic detail view
+
+`generic-detail-view` renders its content with `<mfp-dashboard>` from `@openmfp/ngx`. `detailView.dashboard` sets the inputs of the same name; their properties are described in the [Dashboard documentation of `@openmfp/ngx`](https://github.com/openmfp/webcomponents/blob/main/docs/dashboard.md).
+
+| `dashboard` key  | Type                | Meaning                                                                                                                                                                                                                  |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `config`         | `DashboardConfig`   | Dashboard settings such as `editable`, `editButtonFirst` or `buttonsSettings`. See [detailView.dashboard.config](#detailviewdashboardconfig-title-description-background-image-and-edit-mode-of-the-generic-detail-view) |
+| `sections`       | `SectionConfig[]`   | Sections of the dashboard                                                                                                                                                                                                |
+| `cards`          | `CardConfig[]`      | Cards shown while the user has not saved a layout. See [cards and sections](#detailviewdashboard-cards-and-sections-saved-layout-configuration-or-demo-cards)                                                            |
+| `availableCards` | `CardConfig[]`      | Cards the user can add in edit mode                                                                                                                                                                                      |
+| `customActions`  | `DashboardAction[]` | Header buttons. See [detailView.dashboard.customActions](#detailviewdashboardcustomactions-header-buttons-of-the-generic-detail-view)                                                                                    |
+
+#### detailView.dashboard.config: title, description, background image and edit mode of the generic detail view
+
+`generic-detail-view` combines `detailView.dashboard.config` with its own settings. A setting of the detail view wins when it is set:
+
+- Title: `detailView.resourceTitle`, then `config.title`, then the display name or the ID of the resource.
+- Description: `detailView.resourceDescription`, then `config.description`, then a generated description.
+- Background image: `detailView.backgroundImageUrl`, then `config.backgroundImageUrl`.
+- Edit mode: `config.editable`; without it, the dashboard is editable only in the demo mode (`neoNephosDemo` feature toggle).
+
+The other keys of `config` are passed to the dashboard as they are.
+
+#### detailView.dashboard cards and sections: saved layout, configuration or demo cards
+
+`generic-detail-view` takes its cards and sections from the first source that has them:
+
+1. The layout the user saved in edit mode. It is stored in the browser per user and resource, and replaces the configured cards and sections as a whole.
+2. `detailView.dashboard.cards` and `detailView.dashboard.sections`.
+3. The demo cards, when the `neoNephosDemo` feature toggle is on.
+
+`detailView.dashboard.availableCards` is used when it is set; otherwise the demo mode offers the demo cards.
+
+#### detailView.dashboard.customActions: header buttons of the generic detail view
+
+`detailView.dashboard.customActions` lists the header buttons of `generic-detail-view`. They follow the Edit, Delete and Download kubeconfig buttons of the detail view. Each entry is a `ButtonSettings` object (`action`, `text`, `icon`, `endIcon`, `design`, `tooltip`, `modalSettings`) with these keys:
+
+| Key                 | Meaning                                                                                                                                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`              | Target of `navigate` and `openInModal`, with `{resource.<dot.path>}` and `{context.<dot.path>}` placeholders. Properties read with `{resource.*}` must also be in `detailView.fields`, because only those are part of the detail query. A path without a leading `/` is relative to the detail view node, so it can point at a child node |
+| `requirePermission` | Hides the button when the user lacks this permission on the resource, for example `update`                                                                                                                                                                                                                                                |
+| `reloadOnSubmit`    | For `openInModal`: reads the resource again when the modal closes with `status: "submit"`. See [Return a result from a micro frontend](#return-a-result-from-a-micro-frontend-opened-with-the-generic-ui-openinmodal-action)                                                                                                              |
+
+Supported actions are `navigate`, `openInModal` and [`download-kubeconfig-from-secret-ref`](#detailview-action-download-kubeconfig-from-secret-ref-download-a-kubeconfig-from-a-secret). An action that cannot be executed shows an error alert when clicked.
+
+#### Example: detailView.dashboard with a header button that opens a provider node in a modal
+
+The `generic-detail-view` node below has a section with one card and two header buttons. "Edit labels" opens the hidden child node `edit-labels` in a modal and reads the resource again after a submit. "Download cluster kubeconfig" downloads the kubeconfig from the Secret the resource references.
+
+```json
+{
+  "name": "clusters",
+  "luigiConfigFragment": {
+    "data": {
+      "nodes": [
+        {
+          "entityType": "main.account.cluster",
+          "pathSegment": "overview",
+          "label": "Overview",
+          "url": "/assets/platform-mesh-portal-ui-wc.js#generic-detail-view",
+          "webcomponent": {
+            "selfRegistered": true,
+            "type": "module"
+          },
+          "context": {
+            "resourceDefinition": {
+              "apiGroup": "core_k8s_io",
+              "version": "v1alpha1",
+              "entityCollection": "clusters",
+              "entity": "Cluster",
+              "scope": "Cluster",
+              "ui": {
+                "detailView": {
+                  "resourceTitle": { "property": "spec.displayName" },
+                  "fields": [
+                    { "label": "Display Name", "property": "spec.displayName" }
+                  ],
+                  "dashboard": {
+                    "config": { "editable": true },
+                    "sections": [{ "id": "overview", "title": "Overview" }],
+                    "cards": [
+                      {
+                        "id": "news",
+                        "label": "What's new",
+                        "sectionId": "overview",
+                        "w": 6,
+                        "type": "angular",
+                        "component": "mfp-whats-new"
+                      }
+                    ],
+                    "availableCards": [],
+                    "customActions": [
+                      {
+                        "action": "openInModal",
+                        "text": "Edit labels",
+                        "icon": "tag",
+                        "path": "edit-labels",
+                        "modalSettings": {
+                          "title": "Edit labels",
+                          "size": "m"
+                        },
+                        "requirePermission": "update",
+                        "reloadOnSubmit": true
+                      },
+                      {
+                        "action": "download-kubeconfig-from-secret-ref",
+                        "text": "Download cluster kubeconfig",
+                        "icon": "download-from-cloud",
+                        "resourceProperty": "status.kubeconfig.secretRef.name",
+                        "namespaceProperty": "status.kubeconfig.secretRef.namespace"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "pathSegment": "edit-labels",
+              "label": "Edit labels",
+              "hideFromNav": true,
+              "url": "https://clusters.provider.example/edit-labels"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+The micro frontend of `edit-labels` belongs to the provider. After saving, it closes the modal with a result, and the detail view reads the cluster again:
+
+```ts
+LuigiClient.linkManager().goBack({ status: 'submit' });
+```
+
+Closing the modal in any other way (the close button, ESC, or `goBack` with `status: 'cancelled'`) keeps the current resource.
 
 ### Create View Configuration: the create and edit form of the generic UI
 

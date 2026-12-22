@@ -1,4 +1,5 @@
 import { ResourceFormModal } from '../resource-form-modal/resource-form-modal.component';
+import { AVAILABLE_CARDS, CARDS, SECTIONS } from './cards';
 import { DetailView } from './detail-view.component';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -14,7 +15,12 @@ import {
   EnvConfigService,
   LuigiCoreService,
 } from '@openmfp/portal-ui-lib';
-import { Resource } from '@platform-mesh/portal-ui-lib/models';
+import {
+  DashboardAction,
+  DashboardDefinition,
+  PlatformMeshFieldDefinition,
+  Resource,
+} from '@platform-mesh/portal-ui-lib/models';
 import {
   AccountInfo,
   ResourceDefinition,
@@ -2685,6 +2691,358 @@ describe('DetailViewComponent', () => {
       expect(fields).toContain('detailOnlyField');
       expect(fields).toContain('name');
       expect(fields).not.toContain('createOnlyField');
+    });
+  });
+
+  describe('dashboard definition', () => {
+    const savedLayoutKey =
+      'pm.workspace:https://example.com.resourceType:Cluster.resourceId:cluster-1.user:undefined';
+    const configuredSection = { id: 'overview', title: 'Overview' };
+    const configuredCard = {
+      id: 'components',
+      component: 'mfp-data-fetch-list-card',
+      type: 'angular' as const,
+      sectionId: 'overview',
+    };
+    const availableCard = { id: 'extra', component: 'pm-extra-card' };
+    let openAsModal: Mock;
+    let navigate: Mock;
+
+    const createView = (
+      detailView: {
+        dashboard?: DashboardDefinition;
+        actions?: PlatformMeshFieldDefinition[];
+        resourceTitle?: PlatformMeshFieldDefinition;
+        resourceDescription?: PlatformMeshFieldDefinition;
+        backgroundImageUrl?: string;
+      },
+      options: {
+        demo?: boolean;
+        permissions?: string[];
+        resource?: Resource;
+      } = {},
+    ) => {
+      mockResourceService.read.mockReturnValue(
+        of(
+          options.resource ??
+            ({ metadata: { name: 'cluster-1' }, spec: {} } as Resource),
+        ),
+      );
+      const view = TestBed.createComponent(DetailView);
+      const viewComponent = view.componentInstance;
+      viewComponent.context = signal({
+        ...component.context(),
+        ...(options.permissions
+          ? { portalPermissions: { 'clusters/cluster-1': options.permissions } }
+          : {}),
+        resourceDefinition: {
+          ...component.context().resourceDefinition,
+          permissionsDefinition: { resource: 'clusters' },
+          ui: { detailView: { fields: [], ...detailView } },
+        },
+      }) as unknown as InputSignal<ResourceNodeContext>;
+      viewComponent.LuigiClient = (() => ({
+        linkManager: () => ({
+          fromContext: vi.fn().mockReturnThis(),
+          navigate,
+          openAsModal,
+        }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
+        getNodeParams: vi.fn(),
+        getActiveFeatureToggles: () => (options.demo ? ['neoNephosDemo'] : []),
+      })) as unknown as InputSignal<LuigiClient>;
+      view.detectChanges();
+      return viewComponent;
+    };
+
+    const click = (view: DetailView, action: DashboardAction) => {
+      view.onActionButtonClick({
+        event: new MouseEvent('click'),
+        action,
+      });
+    };
+
+    beforeEach(() => {
+      openAsModal = vi.fn().mockResolvedValue(undefined);
+      navigate = vi.fn();
+      localStorage.removeItem(savedLayoutKey);
+    });
+
+    afterEach(() => {
+      localStorage.removeItem(savedLayoutKey);
+    });
+
+    it('takes sections, cards and available cards from the configuration', () => {
+      const view = createView({
+        dashboard: {
+          sections: [configuredSection],
+          cards: [configuredCard],
+          availableCards: [availableCard],
+        },
+      });
+
+      expect(view.sections()).toEqual([configuredSection]);
+      expect(view.cards()).toEqual([configuredCard]);
+      expect(view.availableCards()).toEqual([availableCard]);
+    });
+
+    it('prefers the saved layout over the configuration', () => {
+      localStorage.setItem(
+        savedLayoutKey,
+        JSON.stringify({
+          cards: [{ id: 'saved', component: 'pm-saved-card' }],
+          sections: [{ id: 'saved-section' }],
+        }),
+      );
+
+      const view = createView({
+        dashboard: { sections: [configuredSection], cards: [configuredCard] },
+      });
+
+      expect(view.cards().map((card) => card.id)).toEqual(['saved']);
+      expect(view.sections().map((section) => section.id)).toEqual([
+        'saved-section',
+      ]);
+    });
+
+    it('prefers the configuration over the demo defaults', () => {
+      const view = createView(
+        {
+          dashboard: {
+            sections: [configuredSection],
+            cards: [configuredCard],
+            availableCards: [availableCard],
+          },
+        },
+        { demo: true },
+      );
+
+      expect(view.sections()).toEqual([configuredSection]);
+      expect(view.cards()).toEqual([configuredCard]);
+      expect(view.availableCards()).toEqual([availableCard]);
+    });
+
+    it('falls back to the demo defaults without a configuration', () => {
+      const view = createView({}, { demo: true });
+
+      expect(view.sections()).toEqual(SECTIONS);
+      expect(view.cards()).toEqual(CARDS);
+      expect(view.availableCards()).toEqual(AVAILABLE_CARDS);
+    });
+
+    it('ignores a dashboard, config or card list that is not of the expected shape', () => {
+      const view = createView({
+        dashboard: {
+          config: [] as unknown as DashboardDefinition['config'],
+          cards: {} as unknown as DashboardDefinition['cards'],
+        },
+      });
+      const viewWithoutDashboard = createView({
+        dashboard: 'cards' as unknown as DashboardDefinition,
+      });
+
+      expect(view.cards()).toEqual([]);
+      expect(view.dashboardConfig().editable).toBe(false);
+      expect(viewWithoutDashboard.cards()).toEqual([]);
+    });
+
+    it('merges the configured config with the settings of the view', () => {
+      const view = createView({
+        dashboard: {
+          config: {
+            editable: true,
+            editButtonFirst: true,
+            backgroundImageUrl: '/config.png',
+          },
+        },
+      });
+
+      expect(view.dashboardConfig()).toEqual({
+        editable: true,
+        editButtonFirst: true,
+        backgroundImageUrl: '/config.png',
+        title: 'cluster-1',
+        description: 'The Cluster for cluster-1',
+      });
+    });
+
+    it('lets the background image of the view win over the configured one', () => {
+      const view = createView({
+        backgroundImageUrl: '/view.png',
+        dashboard: { config: { backgroundImageUrl: '/config.png' } },
+      });
+
+      expect(view.dashboardConfig().backgroundImageUrl).toBe('/view.png');
+    });
+
+    it('uses the configured title and description when the view sets none', () => {
+      const view = createView({
+        dashboard: {
+          config: { title: 'Configured title', description: 'Configured text' },
+        },
+      });
+
+      expect(view.dashboardConfig().title).toBe('Configured title');
+      expect(view.i18n().title).toBe('Configured title');
+      expect(view.i18n().description).toBe('Configured text');
+    });
+
+    it('lets resourceTitle and resourceDescription win over the configured ones', () => {
+      const view = createView({
+        resourceTitle: { label: 'View title' },
+        resourceDescription: { label: 'View text' },
+        dashboard: {
+          config: { title: 'Configured title', description: 'Configured text' },
+        },
+      });
+
+      expect(view.i18n().title).toBe('View title');
+      expect(view.i18n().description).toBe('View text');
+    });
+
+    it('renders the configured header buttons instead of the deprecated actions', () => {
+      const docs: DashboardAction = {
+        action: 'navigate',
+        text: 'Docs',
+        path: '/docs',
+      };
+      const view = createView({
+        actions: [
+          {
+            value: '/legacy',
+            uiSettings: { buttonSettings: { action: 'navigate', text: 'Old' } },
+          },
+        ],
+        dashboard: { customActions: [docs] },
+      });
+
+      expect(view.customActions()).toContain(docs);
+      expect(view.customActions().map((action) => action.text)).not.toContain(
+        'Old',
+      );
+    });
+
+    it('falls back to the deprecated actions without configured header buttons', () => {
+      const legacy = { action: 'navigate', text: 'Old' };
+      const view = createView({
+        actions: [{ value: '/legacy', uiSettings: { buttonSettings: legacy } }],
+        dashboard: {},
+      });
+
+      expect(view.customActions()).toContain(legacy);
+    });
+
+    it('hides a configured header button without the required permission', () => {
+      const view = createView(
+        {
+          dashboard: {
+            customActions: [
+              {
+                action: 'navigate',
+                text: 'Update',
+                path: '/update',
+                requirePermission: 'update',
+              },
+              { action: 'navigate', text: 'Read', path: '/read' },
+            ],
+          },
+        },
+        { permissions: ['get'] },
+      );
+
+      expect(view.customActions().map((action) => action.text)).toEqual([
+        'Read',
+      ]);
+    });
+
+    it('resolves resource and context placeholders in the path', () => {
+      const action: DashboardAction = {
+        action: 'navigate',
+        text: 'Open',
+        path: '/accounts/{context.accountPath}/clusters/{resource.metadata.name}',
+      };
+      const view = createView({ dashboard: { customActions: [action] } });
+
+      click(view, action);
+
+      expect(navigate).toHaveBeenCalledWith(
+        '/accounts/account-123/clusters/cluster-1',
+      );
+    });
+
+    it('opens a configured header button in a modal', () => {
+      const action: DashboardAction = {
+        action: 'openInModal',
+        text: 'Create',
+        path: '/create',
+        modalSettings: { title: 'Create', size: 'm' },
+      };
+      const view = createView({ dashboard: { customActions: [action] } });
+
+      click(view, action);
+
+      expect(openAsModal).toHaveBeenCalledWith('/create', {
+        title: 'Create',
+        size: 'm',
+      });
+    });
+
+    it('reads the resource again when a modal with reloadOnSubmit is submitted', async () => {
+      openAsModal.mockResolvedValue({ data: { status: 'submit' } });
+      const action: DashboardAction = {
+        action: 'openInModal',
+        text: 'Edit',
+        path: '/edit',
+        reloadOnSubmit: true,
+      };
+      const view = createView({ dashboard: { customActions: [action] } });
+      mockResourceService.read.mockClear();
+
+      click(view, action);
+      await vi.waitFor(() => {
+        expect(mockResourceService.read).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('keeps the resource when the modal is cancelled or reloadOnSubmit is not set', async () => {
+      const reloading: DashboardAction = {
+        action: 'openInModal',
+        text: 'Edit',
+        path: '/edit',
+        reloadOnSubmit: true,
+      };
+      const notReloading: DashboardAction = {
+        action: 'openInModal',
+        text: 'View',
+        path: '/view',
+      };
+      const view = createView({
+        dashboard: { customActions: [reloading, notReloading] },
+      });
+      mockResourceService.read.mockClear();
+
+      openAsModal.mockResolvedValueOnce({ data: { status: 'cancelled' } });
+      click(view, reloading);
+      openAsModal.mockResolvedValueOnce({ data: { status: 'submit' } });
+      click(view, notReloading);
+      await Promise.all(openAsModal.mock.results.map((result) => result.value));
+      await Promise.resolve();
+
+      expect(mockResourceService.read).not.toHaveBeenCalled();
+    });
+
+    it('queries the Secret reference of a configured kubeconfig button', () => {
+      kubeconfigSecretServiceMock.secretReferenceQueryFields.mockClear();
+      const kubeconfigButton = secretAction.uiSettings.buttonSettings;
+
+      const view = createView({
+        dashboard: { customActions: [kubeconfigButton] },
+      });
+
+      expect(
+        kubeconfigSecretServiceMock.secretReferenceQueryFields,
+      ).toHaveBeenCalledWith(kubeconfigButton);
+      expect(view.customActions()).toContain(kubeconfigButton);
     });
   });
 });
