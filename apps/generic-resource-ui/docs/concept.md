@@ -1,10 +1,10 @@
 # Generic Resource UI - Concept Document
 
-## Overview
+## Overview of the Generic Resource UI
 
-The Generic Resource UI is an Angular microfrontend application that automatically generates list, detail, and create views for any Kubernetes resource. It leverages the Platform Mesh kubernetes-graphql-gateway and uses GraphQL introspection to discover resource schemas, then renders the best possible UI without requiring manual configuration.
+The Generic Resource UI is an Angular microfrontend application. It automatically generates list, detail, and create views for any Kubernetes resource. It uses the Platform Mesh kubernetes-graphql-gateway and discovers resource schemas through GraphQL introspection. From these schemas it renders the best possible UI without manual configuration.
 
-## Problem Statement
+## Problem Statement: why Platform Mesh needs a Generic Resource UI
 
 Currently, viewing and managing Kubernetes resources in Platform Mesh requires:
 
@@ -12,24 +12,24 @@ Currently, viewing and managing Kubernetes resources in Platform Mesh requires:
 2. Detailed Content Configuration definitions with field-level specifications
 3. Significant development effort to support new resource types
 
-The generic resource UI addresses this by:
+The Generic Resource UI addresses this by:
 
 - Requiring only a minimal `resourceDefinition` (group, version, kind, plural, scope)
 - Using GraphQL introspection to discover the resource schema
 - Automatically generating optimal list/detail/create views based on the schema
-- No manual field configuration needed
+- Needing no manual field configuration
 
-## Goals
+## Goals of the Generic Resource UI
 
-1. **Zero Configuration Views** - Generate list, detail, and create views automatically from schema
+1. **Zero Configuration Views** - Generate list, detail, and create views automatically from the schema
 2. **Schema-Driven** - Use GraphQL introspection to discover available fields and their types
-3. **Smart Field Selection** - Intelligently select which fields to display in list vs detail views
+3. **Smart Field Selection** - Intelligently select which fields to display in list vs. detail views
 4. **Required Field Detection** - Identify required fields for create forms
 5. **Generic CRUD Operations** - List, view, create, update, and delete any resource
 6. **Real-Time Updates** - Subscribe to resource changes via GraphQL subscriptions
 7. **Luigi Context Integration** - Use Luigi context for `resourceDefinition` and portal context
 
-## Non-Goals (MVP)
+## Non-Goals of the Generic Resource UI (MVP)
 
 - Manual field configuration (`ui.listView`, `ui.detailView`, `ui.createView`)
 - Custom uiSettings (secret masking, links, icons, etc.)
@@ -39,28 +39,28 @@ The generic resource UI addresses this by:
 
 ---
 
-## Research Summary
+## Research Summary for the Generic Resource UI
 
-### 1. Platform Mesh / OpenMFP Architecture
+### 1. Platform Mesh / OpenMFP architecture
 
-Platform Mesh (OpenMFP) is an open multi-tenant platform framework built on:
+Platform Mesh (OpenMFP), on which the Generic Resource UI runs, is an open multi-tenant platform framework built on:
 
 - **Luigi Micro Frontend Framework** - For composing technology-agnostic micro frontends
 - **Kubernetes/KCP** - For multi-cluster and multi-tenant resource management
 - **GraphQL Gateway** - Exposing Kubernetes resources via GraphQL APIs
 
-### 2. Luigi Micro Frontend Framework
+### 2. Luigi Micro Frontend Framework context for the Generic Resource UI
 
-Luigi passes context to micro frontends containing:
+Luigi passes context to micro frontends such as the Generic Resource UI. The context contains:
 
 - Current workspace/cluster endpoint (`portalContext.crdGatewayApiUrl`)
 - User authentication token
 - Entity IDs (account, namespace, etc.)
 - Custom context data (resourceDefinition)
 
-### 3. Kubernetes GraphQL Gateway
+### 3. Kubernetes GraphQL Gateway operations and schema features
 
-The gateway generates GraphQL schemas from OpenAPI specs. Each resource type has:
+The Kubernetes GraphQL Gateway, which the Generic Resource UI calls, generates GraphQL schemas from OpenAPI specs. Each resource type has:
 
 **Operations:**
 
@@ -84,12 +84,12 @@ subscribe<Kind>s(namespace, labelselector, resourceVersion)
 
 - Types are generated from OpenAPI definitions
 - Input types (`<Kind>Input`) define writable fields
-- Required fields are marked as `NonNull` in GraphQL schema
+- Required fields are marked as `NonNull` in the GraphQL schema
 - Nested objects have their own types
 
-### 4. Headlamp Patterns
+### 4. Headlamp patterns for generic Kubernetes resource handling
 
-Headlamp provides useful patterns for generic resource handling:
+As part of the research for the Generic Resource UI, Headlamp ([kubernetes-sigs/headlamp](https://github.com/kubernetes-sigs/headlamp)) provides useful patterns for generic resource handling:
 
 - Standard columns: Name, Namespace, Age
 - Status conditions display with icons
@@ -98,9 +98,9 @@ Headlamp provides useful patterns for generic resource handling:
 
 ---
 
-## Architecture
+## Architecture of the Generic Resource UI
 
-### High-Level Architecture
+### High-level architecture of the Generic Resource UI
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -133,9 +133,9 @@ Headlamp provides useful patterns for generic resource handling:
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### Required Configuration
+### Required resourceDefinition configuration in the Luigi context
 
-The only configuration needed is the basic `resourceDefinition` in Luigi context:
+The only configuration the Generic Resource UI needs is the basic `resourceDefinition` in the Luigi context:
 
 ```json
 {
@@ -152,11 +152,11 @@ The only configuration needed is the basic `resourceDefinition` in Luigi context
 
 Everything else is discovered from the GraphQL schema.
 
-### Component Architecture
+### Component architecture of the Generic Resource UI
 
-#### 1. Context Service
+#### 1. Context Service: read the resourceDefinition and portal context from Luigi
 
-Resolves configuration from Luigi context:
+The ContextService of the Generic Resource UI resolves configuration from the Luigi context:
 
 ```typescript
 class ContextService {
@@ -166,9 +166,9 @@ class ContextService {
 }
 ```
 
-#### 2. Schema Service
+#### 2. Schema Service: discover the resource schema via GraphQL introspection
 
-Discovers resource schema via GraphQL introspection:
+The SchemaService of the Generic Resource UI discovers the resource schema via GraphQL introspection:
 
 ```typescript
 class SchemaService {
@@ -203,9 +203,9 @@ interface FieldInfo {
 }
 ```
 
-#### 3. Resource Service
+#### 3. Resource Service: CRUD operations for Kubernetes resources
 
-CRUD operations:
+The ResourceService of the Generic Resource UI runs list, get, create, update, delete and subscribe operations for any Kubernetes resource through the kubernetes-graphql-gateway:
 
 ```typescript
 class ResourceService {
@@ -247,7 +247,9 @@ class ResourceService {
 }
 ```
 
-### State Management (NgRx)
+### NgRx state management structure of the Generic Resource UI
+
+The Generic Resource UI manages its state with NgRx in the following folder structure:
 
 ```
 state/
@@ -274,11 +276,11 @@ state/
 
 ---
 
-## Schema-Driven View Generation
+## Schema-Driven View Generation in the Generic Resource UI
 
-### GraphQL Introspection
+### GraphQL introspection queries for a resource type
 
-Use introspection to discover the schema for a resource type:
+The Generic Resource UI uses introspection to discover the schema of a resource type (output type) and its input type:
 
 ```graphql
 query IntrospectResourceType($typeName: String!) {
@@ -320,9 +322,9 @@ query IntrospectInputType($typeName: String!) {
 }
 ```
 
-### Field Analysis & Categorization
+### Field analysis and categorization of the resource schema
 
-Analyze the schema to categorize fields:
+The Generic Resource UI analyzes the introspected schema to categorize fields into core metadata, scalar spec, complex spec, status and required fields. Required fields are the input fields of the input type that are marked as NonNull; their path is the input field name:
 
 ```typescript
 interface FieldAnalysis {
@@ -422,14 +424,20 @@ function analyzeFields(
 }
 ```
 
-### List View Generation
+### List view column generation from the resource schema
 
-Select fields for list view based on analysis:
+The Generic Resource UI selects the list view columns from the field analysis:
+
+- The Name column (`metadata.name`) is always shown.
+- The Namespace column (`metadata.namespace`) is shown for namespaced resources.
+- Up to 3 scalar spec fields are added. Fields with common names are prioritized in this order: `displayName`, `type`, `status`, `phase`, `state`, `description`, `provider`, `version`.
+- The `metadata.creationTimestamp` column is labeled 'Created', has the type `date`, and is only added when `config.includeMetadata` is set.
 
 ```typescript
 function generateListColumns(
   analysis: FieldAnalysis,
   scope: KubernetesScope,
+  config: { includeMetadata?: boolean },
 ): ListColumn[] {
   const columns: ListColumn[] = [];
 
@@ -457,6 +465,8 @@ function generateListColumns(
     'phase',
     'state',
     'description',
+    'provider',
+    'version',
   ];
   const sortedScalarFields = analysis.scalarSpecFields.sort((a, b) => {
     const aIndex = priorityFields.indexOf(a.name);
@@ -475,21 +485,23 @@ function generateListColumns(
     });
   }
 
-  // Always show age
-  columns.push({
-    label: 'Age',
-    path: 'metadata.creationTimestamp',
-    sortable: true,
-    format: 'relativeTime',
-  });
+  // Show the creation timestamp only when metadata columns are included
+  if (config.includeMetadata) {
+    columns.push({
+      label: 'Created',
+      path: 'metadata.creationTimestamp',
+      sortable: true,
+      type: 'date',
+    });
+  }
 
   return columns;
 }
 ```
 
-### Detail View Generation
+### Detail view section generation from the resource schema
 
-Generate detail sections based on analysis:
+The Generic Resource UI generates the detail view sections (Metadata, Spec, Status) from the field analysis:
 
 ```typescript
 function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
@@ -570,9 +582,14 @@ function generateDetailSections(analysis: FieldAnalysis): DetailSection[] {
 }
 ```
 
-### Create Form Generation
+### Create form generation from required fields of the input type
 
-Generate create form based on required fields from input type:
+The Generic Resource UI generates the create form from the name field and the required fields of the input type. Only required fields are included in the form:
+
+- The name field (`metadata.name`) is always required and has the `required` and `pattern` validators (pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`). There is no `maxLength` validator.
+- Required fields whose path starts with `spec.` or `metadata.` are skipped. Every other required field is added with the name `spec.<field name>`.
+- GraphQL types map to form types: `String` → `text`, `Int` → `number`, `Float` → `number`, `Boolean` → `boolean`, lists and objects → `yaml`.
+- A YAML editor is shown for advanced configuration.
 
 ```typescript
 function generateCreateForm(
@@ -589,21 +606,10 @@ function generateCreateForm(
     required: true,
     validation: {
       pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$',
-      maxLength: 253,
     },
   });
 
-  // Namespace for namespaced resources
-  if (definition.scope === 'Namespaced') {
-    fields.push({
-      name: 'metadata.namespace',
-      label: 'Namespace',
-      type: 'text',
-      required: true,
-    });
-  }
-
-  // Add required spec fields
+  // Only include required fields in the form
   for (const field of analysis.requiredFields) {
     if (field.path.startsWith('spec.') || field.path.startsWith('metadata.')) {
       continue; // Skip already added
@@ -612,23 +618,9 @@ function generateCreateForm(
     fields.push({
       name: `spec.${field.name}`,
       label: humanize(field.name),
-      type: mapGraphQLTypeToFormType(field.type),
+      type: mapGraphQLTypeToFormType(field),
       required: true,
     });
-  }
-
-  // Add commonly expected optional fields
-  const commonOptionalFields = ['displayName', 'description', 'type'];
-  for (const fieldName of commonOptionalFields) {
-    const field = analysis.scalarSpecFields.find((f) => f.name === fieldName);
-    if (field && !fields.some((f) => f.name === `spec.${fieldName}`)) {
-      fields.push({
-        name: `spec.${fieldName}`,
-        label: humanize(fieldName),
-        type: mapGraphQLTypeToFormType(field.type),
-        required: false,
-      });
-    }
   }
 
   return {
@@ -639,8 +631,13 @@ function generateCreateForm(
   };
 }
 
-function mapGraphQLTypeToFormType(graphqlType: string): FormFieldType {
-  switch (graphqlType) {
+function mapGraphQLTypeToFormType(field: FieldInfo): FormFieldType {
+  // Lists and objects are edited as YAML
+  if (!field.isScalar) {
+    return 'yaml';
+  }
+
+  switch (field.type) {
     case 'String':
       return 'text';
     case 'Int':
@@ -648,7 +645,7 @@ function mapGraphQLTypeToFormType(graphqlType: string): FormFieldType {
     case 'Float':
       return 'number';
     case 'Boolean':
-      return 'checkbox';
+      return 'boolean';
     default:
       return 'text';
   }
@@ -672,9 +669,18 @@ spec:
 }
 ```
 
-### Ready Status Detection
+### Ready status detection from resource status fields
 
-Auto-detect ready status from status fields:
+The Generic Resource UI auto-detects the ready status of a resource from its status fields. It checks these patterns in order:
+
+| Pattern | Status field             | Resource is ready when                                                                    |
+| ------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| 1       | `status.conditions`      | A condition with type `Ready` or `Available` has status `True`                            |
+| 2       | `status.phase`           | The phase is `Ready`, `Running`, `Active`, `Bound`, `Succeeded`, `Available` or `Healthy` |
+| 3       | `status.ready` (boolean) | The value is `true`                                                                       |
+| 4       | `status.state`           | The lowercased state is `ready`, `active`, `running`, `available` or `healthy`            |
+
+When no pattern matches, the detector returns an unknown status that is not ready (`isReady: false`).
 
 ```typescript
 function detectReadyStatus(
@@ -697,7 +703,15 @@ function detectReadyStatus(
 
   // Pattern 2: status.phase
   if (resource.status?.phase) {
-    const readyPhases = ['Ready', 'Running', 'Active', 'Bound', 'Succeeded'];
+    const readyPhases = [
+      'Ready',
+      'Running',
+      'Active',
+      'Bound',
+      'Succeeded',
+      'Available',
+      'Healthy',
+    ];
     return {
       ready: readyPhases.includes(resource.status.phase),
       reason: resource.status.phase,
@@ -713,25 +727,27 @@ function detectReadyStatus(
 
   // Pattern 4: status.state
   if (resource.status?.state) {
-    const readyStates = ['ready', 'active', 'running', 'available'];
+    const readyStates = ['ready', 'active', 'running', 'available', 'healthy'];
     return {
       ready: readyStates.includes(resource.status.state.toLowerCase()),
       reason: resource.status.state,
     };
   }
 
-  // Default: consider ready if resource exists
-  return { ready: true };
+  // Default: unknown status, not ready
+  return { ready: false };
 }
 ```
 
 ---
 
-## UI Design
+## UI Design of the Generic Resource UI
 
-The UI follows SAP Fiori design patterns using UI5 Web Components.
+The UI of the Generic Resource UI follows SAP Fiori design patterns using UI5 Web Components.
 
-### Resource List View (Fiori List Report)
+### Resource list view design (Fiori List Report)
+
+The list view of the Generic Resource UI follows the Fiori List Report pattern:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -749,7 +765,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 ├────────────────────────────────────────────────────────────────────┤
 │ <ui5-table>                                                        │
 │   ┌───────┬───────────────┬───────────────┬──────────┬──────────┐ │
-│   │Status │ Name          │ Display Name  │ Type     │ Age      │ │
+│   │Status │ Name          │ Display Name  │ Type     │ Created  │ │
 │   ├───────┼───────────────┼───────────────┼──────────┼──────────┤ │
 │   │ ●     │ my-account    │ My Account    │ standard │ 2d       │ │
 │   │ ●     │ dev-account   │ Development   │ trial    │ 5d       │ │
@@ -765,7 +781,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-**UI5 Components:**
+**UI5 components of the list view:**
 
 - `ui5-bar` - Header, subheader, footer bars
 - `ui5-table` - Data table with sortable columns
@@ -774,7 +790,9 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 - `ui5-select` / `ui5-input` - Filters
 - `ui5-menu` - Row actions (View, Edit, Delete, YAML)
 
-### Resource Detail View (Fiori Object Page)
+### Resource detail view design (Fiori Object Page)
+
+The detail view of the Generic Resource UI follows the Fiori Object Page pattern:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -847,7 +865,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-**UI5 Components:**
+**UI5 components of the detail view:**
 
 - `ui5-panel` - Collapsible sections (Metadata, Spec, Status)
 - `ui5-form` / `ui5-form-item` - Key-value field display
@@ -856,7 +874,9 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 - `ui5-table` - Conditions display
 - `ui5-icon` - Status icons (status-positive, status-negative)
 
-### Create/Edit View (Fiori Dialog)
+### Create/edit view design (Fiori Dialog)
+
+The create/edit view of the Generic Resource UI is a Fiori dialog. The form contains only the name field and the required spec fields:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -870,19 +890,6 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 │                  placeholder="Resource name"                       │
 │                  value-state="None">                               │
 │       </ui5-input>                                                 │
-│     </ui5-form-item>                                               │
-│   </ui5-form>                                                      │
-│ </ui5-panel>                                                       │
-│                                                                    │
-│ <ui5-panel header-text="Optional Fields">                          │
-│   <ui5-form>                                                       │
-│     <ui5-form-item>                                                │
-│       <ui5-label>Display Name</ui5-label>                          │
-│       <ui5-input placeholder="Human-readable name"></ui5-input>    │
-│     </ui5-form-item>                                               │
-│     <ui5-form-item>                                                │
-│       <ui5-label>Description</ui5-label>                           │
-│       <ui5-textarea placeholder="Description..."></ui5-textarea>   │
 │     </ui5-form-item>                                               │
 │   </ui5-form>                                                      │
 │ </ui5-panel>                                                       │
@@ -911,7 +918,7 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-**UI5 Components:**
+**UI5 components of the create/edit dialog:**
 
 - `ui5-dialog` - Modal dialog container
 - `ui5-panel` - Collapsible form sections
@@ -921,9 +928,20 @@ The UI follows SAP Fiori design patterns using UI5 Web Components.
 - `ui5-checkbox` - Dry run option
 - `ui5-button` - Cancel (Transparent) and Create (Emphasized)
 
-### YAML Slide-Out Panel
+#### Auto-generated features of the create/edit dialog
 
-The detail view includes a slide-out side panel to view and edit the raw YAML representation of the resource.
+The create/edit dialog of the Generic Resource UI provides these auto-generated features:
+
+- Required fields section (from schema NonNull types)
+- Collapsible YAML editor for full control
+- Dry-run validation option
+- Form syncs with YAML editor bidirectionally
+- Fiori-style validation states and feedback
+- YAML slide-out panel for raw resource view
+
+### YAML slide-out panel in the detail view
+
+The detail view of the Generic Resource UI includes a slide-out side panel to view and edit the raw YAML representation of the resource.
 
 ```
 ┌─────────────────────────────────────────┬──────────────────────────────┐
@@ -959,29 +977,31 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 └─────────────────────────────────────────┴──────────────────────────────┘
 ```
 
-**Implementation:**
+**Implementation of the YAML slide-out panel:**
 
-```typescript
-// Component template
+```html
+<!-- Component template -->
 <ui5-dynamic-side-content>
   <!-- Main content -->
   <div slot="main">
-    <app-resource-detail-content [resource]="resource"></app-resource-detail-content>
+    <app-resource-detail-content
+      [resource]="resource"
+    ></app-resource-detail-content>
   </div>
 
   <!-- Side panel with YAML -->
   <div slot="side" *ngIf="showYamlPanel">
     <ui5-bar design="Header">
       <ui5-title slot="startContent">Raw YAML</ui5-title>
-      <ui5-button slot="endContent" icon="decline"
-                  (click)="toggleYamlPanel()">
+      <ui5-button slot="endContent" icon="decline" (click)="toggleYamlPanel()">
       </ui5-button>
     </ui5-bar>
 
     <monaco-editor
       [value]="resourceYaml"
       language="yaml"
-      [options]="{ readOnly: true, minimap: { enabled: false } }">
+      [options]="{ readOnly: true, minimap: { enabled: false } }"
+    >
     </monaco-editor>
 
     <ui5-bar design="Footer">
@@ -995,13 +1015,13 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
   </div>
 </ui5-dynamic-side-content>
 
-// Toggle button in detail header
+<!-- Toggle button in detail header -->
 <ui5-button icon="syntax" (click)="toggleYamlPanel()">
   {{ showYamlPanel ? 'Hide YAML' : 'Show YAML' }}
 </ui5-button>
 ```
 
-**Features:**
+**Features of the YAML slide-out panel:**
 
 - Slide-out panel using `ui5-dynamic-side-content`
 - Monaco editor with YAML syntax highlighting (read-only in view mode)
@@ -1010,23 +1030,25 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 - Toggle button in header bar
 - Responsive: panel overlays on mobile, side-by-side on desktop
 
-### Feedback Components
+### Success toast, error message, loading indicator and delete confirmation in the Generic Resource UI
 
-```typescript
-// Success toast
+The Generic Resource UI gives feedback with a success toast, an error message strip, a loading indicator and a delete confirmation dialog:
+
+```html
+<!-- Success toast -->
 <ui5-toast>Account created successfully</ui5-toast>
 
-// Error message strip
+<!-- Error message strip -->
 <ui5-message-strip design="Negative">
   Failed to create resource: name already exists
 </ui5-message-strip>
 
-// Loading indicator
+<!-- Loading indicator -->
 <ui5-busy-indicator active size="Medium">
   Loading resources...
 </ui5-busy-indicator>
 
-// Delete confirmation
+<!-- Delete confirmation -->
 <ui5-dialog header-text="Delete Account">
   <ui5-message-strip design="Warning">
     Are you sure you want to delete "my-account"? This action cannot be undone.
@@ -1038,21 +1060,13 @@ The detail view includes a slide-out side panel to view and edit the raw YAML re
 </ui5-dialog>
 ```
 
-**Auto-Generated Features:**
-
-- Required fields section (from schema NonNull types)
-- Optional fields section (common fields like displayName, description)
-- Collapsible YAML editor for full control
-- Dry-run validation option
-- Form syncs with YAML editor bidirectionally
-- Fiori-style validation states and feedback
-- YAML slide-out panel for raw resource view
-
 ---
 
-## Luigi Integration
+## Luigi Integration of the Generic Resource UI
 
-### Web Component Registration
+### Web component registration of the list and detail views
+
+The Generic Resource UI registers its list and detail views as custom elements for Luigi:
 
 ```typescript
 const listViewElement = createCustomElement(GenericListViewComponent, {
@@ -1066,7 +1080,9 @@ const detailViewElement = createCustomElement(GenericDetailViewComponent, {
 customElements.define('generic-resource-detail-view', detailViewElement);
 ```
 
-### Minimal Content Configuration
+### Minimal Content Configuration for the Generic Resource UI
+
+A minimal Content Configuration that shows Account resources with the Generic Resource UI list and detail views:
 
 ```json
 {
@@ -1108,7 +1124,9 @@ customElements.define('generic-resource-detail-view', detailViewElement);
 }
 ```
 
-### Context Data Flow
+### Luigi context data flow into the Generic Resource UI
+
+The Generic Resource UI reads these values from the Luigi node context. All `resourceDefinition` properties are required:
 
 ```
 Luigi Node Context
@@ -1119,7 +1137,7 @@ Luigi Node Context
     ├─ namespaceId                     → Current namespace (if applicable)
     │
     └─ resourceDefinition (required)
-        ├─ group       (optional for core resources)
+        ├─ group       (required)
         ├─ version     (required)
         ├─ kind        (required)
         ├─ plural      (required)
@@ -1129,17 +1147,17 @@ Luigi Node Context
 
 ---
 
-## Development Phases
+## Development Phases of the Generic Resource UI
 
-### Phase 1: Core Framework (MVP)
+### Phase 1 of the Generic Resource UI: core framework (MVP)
 
-- [ ] Project setup (Angular 19, NgRx, Apollo Client, Luigi Client)
+- [ ] Project setup (Angular 22, NgRx, Apollo Client, Luigi Client)
 - [ ] Context service with Luigi integration
 - [ ] Schema service with GraphQL introspection
 - [ ] Field analysis and categorization
 - [ ] Resource service (list, get, getAsYAML)
 
-### Phase 2: List View
+### Phase 2 of the Generic Resource UI: list view
 
 - [ ] Auto-generated columns from schema
 - [ ] Ready status auto-detection
@@ -1148,7 +1166,7 @@ Luigi Node Context
 - [ ] Label selector filter
 - [ ] Real-time subscriptions (ADDED/MODIFIED/DELETED)
 
-### Phase 3: Detail View
+### Phase 3 of the Generic Resource UI: detail view
 
 - [ ] Auto-generated sections (Metadata, Spec, Status)
 - [ ] Scalar fields as key-value pairs
@@ -1158,7 +1176,7 @@ Luigi Node Context
 - [ ] YAML slide-out panel (ui5-dynamic-side-content)
 - [ ] Copy/Download YAML actions
 
-### Phase 4: Create/Edit
+### Phase 4 of the Generic Resource UI: create/edit
 
 - [ ] Auto-generated form from required fields
 - [ ] Optional fields section
@@ -1168,7 +1186,7 @@ Luigi Node Context
 - [ ] Create mutation
 - [ ] Update mutation
 
-### Phase 5: Polish
+### Phase 5 of the Generic Resource UI: polish
 
 - [ ] Delete with confirmation modal
 - [ ] Error handling and display
@@ -1178,27 +1196,27 @@ Luigi Node Context
 
 ---
 
-## Design System & Styling
+## Design System & Styling of the Generic Resource UI
 
-### SAP Fiori Design System
+### SAP Fiori Design System in the Generic Resource UI
 
-The UI follows the [SAP Fiori Design System](https://www.sap.com/design-system/fiori-design-web/) guidelines:
+The Generic Resource UI follows the [SAP Fiori Design System](https://www.sap.com/design-system/fiori-design-web/) guidelines:
 
 - **Consistent Visual Language** - Fiori design principles for enterprise applications
 - **Responsive Layout** - Adapts to different screen sizes
 - **Accessibility** - WCAG 2.1 compliant components
 - **Theming** - Support for Fiori themes (Horizon, Quartz)
 
-### Fundamental NGX
+### Fundamental NGX in the Generic Resource UI
 
-Implementation uses [Fundamental NGX](https://sap.github.io/fundamental-ngx/) - the Angular implementation of SAP Fiori design system:
+The Generic Resource UI is implemented with [Fundamental NGX](https://sap.github.io/fundamental-ngx/), the Angular implementation of the SAP Fiori design system. Install it with:
 
 ```bash
 npm install @fundamental-ngx/core @fundamental-ngx/platform @fundamental-ngx/i18n
 npm install @sap-theming/theming-base-content @sap-ui5/webcomponents-theming
 ```
 
-**Why Fundamental NGX:**
+**Why the Generic Resource UI uses Fundamental NGX:**
 
 - Native Angular components with proper data binding
 - Built-in form integration with Angular Reactive Forms
@@ -1206,7 +1224,7 @@ npm install @sap-theming/theming-base-content @sap-ui5/webcomponents-theming
 - Easier testing with Angular testing utilities
 - Consistent with other platform-mesh UIs (marketplace-ui, iam-ui, portal)
 
-**Key Components Used:**
+**Fundamental NGX components used per view of the Generic Resource UI:**
 
 | View        | Fundamental NGX Components                                                                          |
 | ----------- | --------------------------------------------------------------------------------------------------- |
@@ -1215,24 +1233,27 @@ npm install @sap-theming/theming-base-content @sap-ui5/webcomponents-theming
 | Create/Edit | `fd-dialog`, `fd-form`, `fd-form-item`, `fd-input`, `fd-textarea`, `fd-checkbox`, `fd-button`       |
 | Common      | `fd-toolbar`, `fd-title`, `fd-busy-indicator`, `fd-message-strip`, `fd-message-toast`               |
 
-**Angular Module Setup:**
+**Fundamental NGX setup in app.config.ts of the Generic Resource UI:**
+
+`app.config.ts` uses `provideNoopAnimations()` and `provideTheming()` from `@fundamental-ngx/core`, with the theme query parameter `sap-theme` and the default theme `sap_horizon`:
 
 ```typescript
 // app.config.ts
-import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideFundamentalNgx } from '@fundamental-ngx/core/config';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTheming } from '@fundamental-ngx/core';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideAnimations(),
-    provideFundamentalNgx({
-      theme: 'sap_horizon',
+    provideNoopAnimations(),
+    provideTheming({
+      themeQueryParam: 'sap-theme',
+      defaultTheme: 'sap_horizon',
     }),
   ],
 };
 ```
 
-**Component Import Example:**
+**Fundamental NGX component import example for a standalone component:**
 
 ```typescript
 // In standalone components
@@ -1259,31 +1280,31 @@ export class ResourceListComponent {}
 
 ---
 
-## Dependencies
+## Dependencies of the Generic Resource UI
 
-### Required
+### Required npm dependencies of the Generic Resource UI
 
-- Angular 19+
+- Angular 22.2.x (`@angular/core` 22.2.6)
 - Apollo Angular (GraphQL client)
 - NgRx (state management)
 - @fundamental-ngx/core (Fiori UI components)
 - @fundamental-ngx/platform (advanced components)
 - @luigi-project/client (microfrontend integration)
 - yaml (YAML parsing/formatting)
-- ngx-monaco-editor-v2 (YAML editor)
+- monaco-editor (^0.57.0) (YAML editor)
 
 ---
 
-## Open Questions
+## Open Questions about the Generic Resource UI
 
 1. **Schema Caching**: Should we cache introspection results per resource type?
-2. **Field Priority**: What heuristics should we use to prioritize which spec fields to show in list view?
-3. **Edit Mode**: Should edit use a form or just YAML editor?
-4. **Events**: Should detail view show Kubernetes events related to the resource?
+2. **Field Priority**: What heuristics should we use to prioritize which spec fields to show in the list view?
+3. **Edit Mode**: Should edit use a form or just the YAML editor?
+4. **Events**: Should the detail view show Kubernetes events related to the resource?
 
 ---
 
-## References
+## References for the Generic Resource UI
 
 - [Kubernetes GraphQL Gateway](../kubernetes-graphql-gateway/CLAUDE.local.md)
 - [Portal UI Library Generic UI](../../../libs/portal-ui-lib/docs/readme-generic-ui.md)
