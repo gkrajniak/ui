@@ -1,7 +1,6 @@
 import {
   ButtonSettings,
   CardConfig,
-  CardTemplateAction,
   DashboardConfig,
   FieldFilterDefinition,
   FormFieldDefinition,
@@ -60,8 +59,10 @@ export interface DashboardAction extends ButtonSettings {
   reloadOnSubmit?: boolean;
 }
 
-export interface DashboardCardAction
-  extends CardTemplateAction, Omit<DashboardAction, 'text'> {}
+export interface DashboardCardAction extends DashboardAction {
+  key: string;
+  text: string;
+}
 
 export interface DashboardDefinition {
   config?: DashboardConfig;

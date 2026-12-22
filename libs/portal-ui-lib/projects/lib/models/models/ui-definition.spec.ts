@@ -132,10 +132,8 @@ describe('DashboardDefinition', () => {
     }>().toExtend<DashboardCardAction>();
   });
 
-  it('shares the action fields between header buttons and card actions', () => {
-    expectTypeOf<DashboardCardAction>().toExtend<
-      Omit<DashboardAction, 'text'>
-    >();
+  it('runs card actions like header buttons', () => {
+    expectTypeOf<DashboardCardAction>().toExtend<DashboardAction>();
   });
 
   it('accepts the kubeconfig button as a header button', () => {
