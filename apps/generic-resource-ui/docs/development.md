@@ -1,16 +1,27 @@
 # Development Guide
 
-Setup and development instructions for the Generic Resource UI.
+Setup and development instructions for the Generic Resource UI of Platform Mesh.
 
-## Prerequisites
+## Prerequisites for developing the Generic Resource UI
 
 - Node.js and pnpm, see the root [package.json](../../../package.json) for the pnpm version
 - Local Kubernetes cluster (Kind) for testing
 - mkcert for local SSL certificates
 
-## Initial Setup
+## Set up the Generic Resource UI for local development
 
-### Clone and Install
+To set up the Generic Resource UI for local development, follow these steps in order:
+
+1. Clone the repository and install the workspace dependencies.
+2. Generate local SSL certificates with mkcert in `certs/`.
+3. Create `src/assets/config.json` from a config file in `.config/` and edit it.
+4. Start the dev server with `pnpm start`.
+
+Each step is described in its own section below.
+
+### Step 1 of setting up the Generic Resource UI: clone the repository and install dependencies
+
+Clone the Platform Mesh UI repository and install the workspace dependencies with pnpm:
 
 ```bash
 # Clone the repository
@@ -21,9 +32,9 @@ cd ui/apps/generic-resource-ui
 pnpm install
 ```
 
-### SSL Certificates
+### Step 2 of setting up the Generic Resource UI: generate local SSL certificates with mkcert
 
-The UI requires HTTPS for Luigi integration. Generate local certificates:
+The Generic Resource UI requires HTTPS for Luigi integration. The `start` script and the serve options in `angular.json` expect the certificates at `certs/localhost+2.pem` and `certs/localhost+2-key.pem` in `apps/generic-resource-ui`. Generate the local certificates in `apps/generic-resource-ui`:
 
 ```bash
 # Install mkcert if not already installed
@@ -35,23 +46,27 @@ choco install mkcert  # Windows
 mkcert -install
 
 # Generate certificates
-mkdir -p .certs
-mkcert -key-file .certs/localhost-key.pem -cert-file .certs/localhost.pem localhost 127.0.0.1 ::1
+mkdir -p certs
+mkcert -key-file certs/localhost+2-key.pem -cert-file certs/localhost+2.pem localhost 127.0.0.1 ::1
 ```
 
-### Configuration
+### Step 3 of setting up the Generic Resource UI: create src/assets/config.json
 
-Copy a config file for local development:
+For local development, the Generic Resource UI reads its settings from `src/assets/config.json`. The template config files `config.kind.json` and `config.local.json` are in the `.config/` folder of `apps/generic-resource-ui`. Copy one of them to `src/assets/config.json`:
 
 ```bash
 # For Kind cluster
-cp src/assets/config.kind.json src/assets/config.json
+cp .config/config.kind.json src/assets/config.json
 
 # For local GraphQL endpoint
-cp src/assets/config.local.json src/assets/config.json
+cp .config/config.local.json src/assets/config.json
 ```
 
-Edit `src/assets/config.json` with your settings:
+Then edit `src/assets/config.json` as described in the next section.
+
+#### Configure the Generic Resource UI for local development in src/assets/config.json
+
+Edit `src/assets/config.json` with your settings. The file sets the resource definition to display, the GraphQL gateway URL (`portalContext.crdGatewayApiUrl`), the namespace (`namespaceId`) and the JWT (`token`):
 
 ```json
 {
@@ -71,31 +86,35 @@ Edit `src/assets/config.json` with your settings:
 }
 ```
 
-## Development Server
+Replace `your-jwt-token` with a valid JWT.
 
-### Start Dev Server
+### Step 4 of setting up the Generic Resource UI: start the dev server
+
+Start the Generic Resource UI dev server with SSL in `apps/generic-resource-ui`:
 
 ```bash
 pnpm start
 ```
 
-Opens at `https://localhost:4200`
+The UI opens at `https://localhost:4200/ui/generic-resource/`.
 
-`pnpm dev` in the workspace root also serves the UI without SSL at `http://localhost:4202/ui/generic-resource/`, see Local development in the [root README](../../../README.md#local-development).
+## Serve the Generic Resource UI without SSL for the local portal
 
-### Available Scripts
+`pnpm dev` in the workspace root also serves the Generic Resource UI without SSL at `http://localhost:4202/ui/generic-resource/`, see "Run the Platform Mesh portal, libraries and micro-frontends locally with pnpm dev" in the [root README](../../../README.md#run-the-platform-mesh-portal-libraries-and-micro-frontends-locally-with-pnpm-dev).
+
+## Available pnpm scripts for the Generic Resource UI
 
 | Command                    | Description                                        |
 | -------------------------- | -------------------------------------------------- |
 | `pnpm start`               | Start dev server with SSL                          |
 | `pnpm dev`                 | Start dev server for the local portal, without SSL |
-| `pnpm run build`           | Production build                                   |
+| `pnpm run build`           | Production build (default build configuration)     |
 | `pnpm test`                | Run unit tests with coverage                       |
 | `pnpm run lint`            | Run ESLint                                         |
 | `pnpm exec eslint . --fix` | Fix lint issues                                    |
 | `pnpm run test:e2e`        | Run Playwright tests                               |
 
-## Project Structure
+## Project structure of the Generic Resource UI
 
 ```
 generic-resource-ui/
@@ -107,44 +126,49 @@ generic-resource-ui/
 │   │   ├── state/             # NgRx state management
 │   │   └── utils/             # Utility functions
 │   ├── assets/
-│   │   └── config*.json       # Configuration files
-│   └── styles/                # Global styles
+│   │   ├── config.json        # Local configuration file
+│   │   ├── configs/           # Configuration files
+│   │   └── content-configuration.json
+│   └── styles.scss            # Global styles
+├── .config/                   # Config templates (config.kind.json, config.local.json)
 ├── docs/                      # Documentation
 ├── e2e/                       # E2E tests
-├── .certs/                    # SSL certificates (local)
+├── certs/                     # SSL certificates (local)
 ├── angular.json               # Angular CLI config
 ├── tsconfig.json              # TypeScript config
 └── package.json               # Dependencies
 ```
 
-## Code Style
+## Code style for the Generic Resource UI
 
-### TypeScript
+### TypeScript code style rules for the Generic Resource UI
 
 - Use strict mode
 - Prefer interfaces over types
 - Use `readonly` for immutable properties
-- Avoid `any` - use proper types
+- Avoid `any`; use proper types
 
-### Angular
+### Angular component conventions for the Generic Resource UI
 
 - Standalone components only
 - OnPush change detection
 - Signals for reactive state
 - New control flow syntax (`@if`, `@for`)
 
-### Imports
+### Import order in Generic Resource UI source files
 
-Follow this import order:
+Follow this import order in Generic Resource UI source files:
 
 1. Angular core
 2. Angular modules
 3. Third-party libraries
 4. Local imports (relative paths)
 
-## State Management
+## NgRx state management in the Generic Resource UI
 
-### Adding a New Feature
+### Add a new NgRx state feature (actions, reducer, effects, selectors) to the Generic Resource UI
+
+In the Generic Resource UI, NgRx state management lives in `src/app/state/`. To add a new state feature, create the following files, replacing "feature" with your feature name:
 
 1. **Actions** (`feature.actions.ts`):
 
@@ -192,11 +216,11 @@ export const selectFeatureData = createSelector(
 );
 ```
 
-## Testing
+## Testing the Generic Resource UI
 
-### Unit Tests
+### Run unit tests for the Generic Resource UI with Vitest
 
-Run unit tests with Vitest:
+Run the Generic Resource UI unit tests with Vitest:
 
 ```bash
 # Run once with coverage
@@ -206,16 +230,16 @@ pnpm test
 pnpm exec ng test
 ```
 
-### E2E Tests
+### Run Playwright E2E tests for the Generic Resource UI
 
-Run Playwright tests:
+Run the Generic Resource UI Playwright tests:
 
 ```bash
 # Run all tests
 pnpm run test:e2e
 
 # Run specific test
-pnpm exec playwright test e2e/list-view.spec.ts
+pnpm exec playwright test e2e/visual-layout.spec.ts
 
 # Debug mode
 pnpm exec playwright test --debug
@@ -224,13 +248,17 @@ pnpm exec playwright test --debug
 pnpm exec playwright test --ui
 ```
 
-### Test Configuration
+The spec files include `visual-layout.spec.ts`, `namespace-switching.spec.ts`, `detail-view-rendering.spec.ts` and others.
 
-E2E tests use config from `.config/config.kind.json`. Ensure your Kind cluster is running.
+### Configure the Kind cluster for Playwright E2E tests
 
-## Building
+The Generic Resource UI E2E tests use the config from `.config/config.kind.json`. Ensure your Kind cluster is running.
 
-### Development Build
+## Building the Generic Resource UI
+
+### Production build of the Generic Resource UI with pnpm run build
+
+The default build configuration in `angular.json` is `production`, so a plain `pnpm run build` already makes a production build of the Generic Resource UI:
 
 ```bash
 pnpm run build
@@ -238,13 +266,15 @@ pnpm run build
 
 Output: `dist/`
 
-### Production Build
+To name the production configuration explicitly:
 
 ```bash
 pnpm run build --configuration=production
 ```
 
-### Docker Build
+### Build the Generic Resource UI Docker image and load it into Kind
+
+Build the Generic Resource UI Docker image and load it into the Kind cluster named `platform-mesh`. Run the commands in `apps/generic-resource-ui`, because the build context `../..` is the workspace root:
 
 ```bash
 # Build Docker image
@@ -254,79 +284,84 @@ docker build -t generic-resource-ui:local --file Dockerfile ../..
 kind load docker-image generic-resource-ui:local --name platform-mesh
 ```
 
-### Task Commands
+### Build and validate the Generic Resource UI with Taskfile commands
 
-If using Taskfile:
+If you use Taskfile (Task CLI):
 
 ```bash
-# Build and load into Kind
+# Build the image, load it into Kind and restart the deployment
 task docker:kind
 
 # Full validation
 task validate
 ```
 
-## Debugging
+## Debugging the Generic Resource UI
 
-### Browser DevTools
+### Debug the Generic Resource UI with Chrome DevTools source maps
 
 1. Open Chrome DevTools
-2. Go to Sources tab
+2. Go to the Sources tab
 3. Find source maps under `webpack://`
 4. Set breakpoints in TypeScript files
 
-### NgRx DevTools
+### Inspect NgRx state of the Generic Resource UI with Redux DevTools
 
-Install Redux DevTools browser extension to inspect:
+Install the Redux DevTools browser extension to inspect the Generic Resource UI NgRx store:
 
 - Action history
 - State changes
 - Time-travel debugging
 
-### Console Logging
+### Console log prefixes in the Generic Resource UI
 
-Key log prefixes:
+Key log prefixes in the Generic Resource UI browser console:
 
 - `[ContextService]` - Context initialization
 - `[SchemaEffects]` - Schema loading
 - `[GenericResourceService]` - GraphQL queries
 - `[DetailView]` - Detail view lifecycle
 
-## Common Issues
+## Common issues in Generic Resource UI development
 
-### CORS Errors
+### CORS errors from the GraphQL gateway in the Generic Resource UI
 
-Ensure GraphQL gateway allows requests from `https://localhost:4200`.
+Ensure the GraphQL gateway allows requests from `https://localhost:4200`, the origin of the Generic Resource UI dev server.
 
-### SSL Certificate Errors
+### SSL certificate errors in the Generic Resource UI dev server
 
-1. Regenerate certificates with mkcert
+1. Regenerate the certificates with mkcert in `apps/generic-resource-ui`:
+
+   ```bash
+   mkcert -key-file certs/localhost+2-key.pem -cert-file certs/localhost+2.pem localhost 127.0.0.1 ::1
+   ```
+
 2. Trust the local CA in your browser
-3. Restart the dev server
+3. Restart the dev server (`pnpm start`)
 
-### Luigi Context Not Received
+### Luigi context not received when running the Generic Resource UI standalone
 
-If running standalone (not in portal):
+If you run the Generic Resource UI standalone (not in the portal):
 
-1. Check `config.json` exists
-2. Verify token is valid
-3. Check console for context service logs
+1. Check that `src/assets/config.json` exists (copy it from `.config/config.kind.json` or `.config/config.local.json`)
+2. Verify that its `"token"` field holds a valid JWT
+3. Look for `[ContextService]` log lines in the browser console
 
-### GraphQL Errors
+### GraphQL errors in the Generic Resource UI
 
-1. Verify gateway URL is correct
-2. Check bearer token is valid
-3. Inspect network tab for response details
+1. Verify `portalContext.crdGatewayApiUrl` in `src/assets/config.json` (for example `https://localhost:8443/api/kubernetes-graphql-gateway/root:platform-mesh/graphql`)
+2. Check that the `"token"` value in `src/assets/config.json` is a valid bearer token
+3. Inspect the network tab for response details
 
-## Contributing
+## Contributing to the Generic Resource UI
 
-### Branch Naming
+### Branch naming for Generic Resource UI contributions
 
 - `feature/description` - New features
 - `fix/description` - Bug fixes
 - `docs/description` - Documentation
 
-### Commit Messages
+### Commit message format (conventional commits) for the Generic Resource UI
 
 Follow conventional commits:
 
@@ -337,17 +372,19 @@ docs: update configuration guide
 refactor: simplify component logic
 ```
 
-### Pull Requests
+### Pull request process for the Generic Resource UI
 
-1. Create feature branch
+1. Create a feature branch
 2. Make changes with tests
 3. Run `pnpm run lint` and `pnpm test`
-4. Create PR with description
+4. Create a PR with a description
 5. Address review feedback
 
-## Deployment
+## Deploying the Generic Resource UI
 
-### Kind Cluster
+### Deploy the Generic Resource UI to a local Kind cluster
+
+Build the Generic Resource UI image, load it into your local Kind cluster and restart its deployment with the Taskfile command `task docker:kind` (requires Taskfile, the Task CLI), then check the deployment status:
 
 ```bash
 # Build and deploy
@@ -357,6 +394,6 @@ task docker:kind
 kubectl get pods -n platform-mesh-system -l app=generic-resource-ui
 ```
 
-### Production
+### Deploy the Generic Resource UI to production with the Platform Mesh Helm chart
 
-The UI is deployed as part of the Platform Mesh Helm chart. See the main repository for deployment instructions.
+In production, the Generic Resource UI is deployed as part of the Platform Mesh Helm chart. See the main Platform Mesh repository for deployment instructions.
