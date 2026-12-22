@@ -1,6 +1,9 @@
 import {
+  hasUnresolvedPlaceholders,
+  resolveActionPathPlaceholders,
   resolveAllPlaceholders,
   resolveContextPlaceholders,
+  resourcePlaceholderPaths,
 } from './resolve-context-placeholders';
 
 describe('resolveContextPlaceholders', () => {
@@ -153,5 +156,71 @@ describe('resolveAllPlaceholders', () => {
         {},
       ),
     ).toBe('/x/{resource.missing}/{context.gone}');
+  });
+});
+
+describe('resolveActionPathPlaceholders', () => {
+  it('encodes {resource.*} values as path segments', () => {
+    expect(
+      resolveActionPathPlaceholders(
+        '/clusters/{resource.spec.displayName}/edit',
+        { spec: { displayName: 'a/b c?d#e' } },
+        {},
+      ),
+    ).toBe('/clusters/a%2Fb%20c%3Fd%23e/edit');
+  });
+
+  it('keeps {context.*} values as they are', () => {
+    expect(
+      resolveActionPathPlaceholders(
+        '/workspaces/{context.workspace}/{resource.metadata.name}',
+        { metadata: { name: 'c1' } },
+        { workspace: 'root:org' },
+      ),
+    ).toBe('/workspaces/root:org/c1');
+  });
+
+  it('does not resolve a {context.*} placeholder that comes from a resource value', () => {
+    expect(
+      resolveActionPathPlaceholders(
+        '/x/{resource.spec.name}',
+        { spec: { name: '{context.secret}' } },
+        { secret: 's3cr3t' },
+      ),
+    ).toBe('/x/%7Bcontext.secret%7D');
+  });
+
+  it('leaves unresolved placeholders literal', () => {
+    expect(resolveActionPathPlaceholders('/x/{resource.missing}', {}, {})).toBe(
+      '/x/{resource.missing}',
+    );
+  });
+});
+
+describe('hasUnresolvedPlaceholders', () => {
+  it('detects a remaining {resource.*} placeholder', () => {
+    expect(hasUnresolvedPlaceholders('/x/{resource.spec.name}')).toBe(true);
+  });
+
+  it('detects a remaining {context.*} placeholder', () => {
+    expect(hasUnresolvedPlaceholders('/x/{context.org}')).toBe(true);
+  });
+
+  it('returns false for a resolved path', () => {
+    expect(hasUnresolvedPlaceholders('/x/%7Bcontext.org%7D/y')).toBe(false);
+  });
+});
+
+describe('resourcePlaceholderPaths', () => {
+  it('returns the property paths of {resource.*} placeholders', () => {
+    expect(
+      resourcePlaceholderPaths(
+        '/x/{resource.metadata.name}/{context.org}/{resource.spec.id}',
+      ),
+    ).toEqual(['metadata.name', 'spec.id']);
+  });
+
+  it('returns an empty list for a value that is not a string', () => {
+    expect(resourcePlaceholderPaths(undefined)).toEqual([]);
   });
 });

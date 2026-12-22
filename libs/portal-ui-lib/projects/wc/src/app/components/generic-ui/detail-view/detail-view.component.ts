@@ -1,8 +1,11 @@
 import {
   downloadFile,
   executeButtonAction,
+  getFieldValue,
+  hasUnresolvedPlaceholders,
   processGroupFields,
-  resolveAllPlaceholders,
+  resolveActionPathPlaceholders,
+  resourcePlaceholderPaths,
   withRouteNamespace,
 } from '../../../utils';
 import { ErrorState } from '../../error/error-state.component';
@@ -195,13 +198,17 @@ export class DetailView {
 
   resourceTitleDefinition = computed(
     () =>
-      this.resourceDefinition()?.ui?.detailView?.resourceTitle?.label ??
+      this.fieldText(
+        this.resourceDefinition()?.ui?.detailView?.resourceTitle,
+      ) ??
       this.configuredDashboardConfig().title ??
       this.defaultTitle(),
   );
   resourceDescriptionDefinition = computed(
     () =>
-      this.resourceDefinition()?.ui?.detailView?.resourceDescription?.label ??
+      this.fieldText(
+        this.resourceDefinition()?.ui?.detailView?.resourceDescription,
+      ) ??
       this.configuredDashboardConfig().description ??
       this.defaultDescription(),
   );
@@ -225,9 +232,9 @@ export class DetailView {
   configuredActions = computed<PlatformMeshFieldDefinition[]>(() => {
     // Content configuration is runtime JSON, so guard the shape.
     const actions = this.usesDashboardActions()
-      ? this.dashboardDefinition().customActions?.map((action) =>
-          this.dashboardActionField(action),
-        )
+      ? this.dashboardDefinition()
+          .customActions?.filter((action) => this.isRecord(action))
+          .map((action) => this.dashboardActionField(action))
       : this.resourceDefinition()?.ui?.detailView?.actions;
     return Array.isArray(actions)
       ? actions.filter(
@@ -775,6 +782,14 @@ export class DetailView {
     }
 
     this.configuredActions().forEach((action) => {
+      if (this.usesDashboardActions()) {
+        additionalFields.push(
+          ...resourcePlaceholderPaths(action.value).map((property) => ({
+            property,
+          })),
+        );
+      }
+
       if (
         isDownloadKubeconfigButtonSettings(action.uiSettings?.buttonSettings)
       ) {
@@ -845,14 +860,29 @@ export class DetailView {
       return;
     }
 
+    const resolvedAction = this.withResourcePlaceholders(action, resource);
+    if (
+      typeof resolvedAction.value === 'string' &&
+      this.usesDashboardActions() &&
+      hasUnresolvedPlaceholders(resolvedAction.value)
+    ) {
+      this.showConfiguredActionError();
+      return;
+    }
+
+    const resourceReadGeneration = this.resourceReadGeneration;
     try {
       executeButtonAction<Resource | undefined>(
         this.LuigiClient(),
-        this.withResourcePlaceholders(action, resource),
+        resolvedAction,
         resource,
         this.context(),
         (result) => {
-          this.reloadAfterSubmit(buttonSettings, result);
+          this.reloadAfterSubmit(
+            buttonSettings,
+            result,
+            resourceReadGeneration,
+          );
         },
       );
     } catch {
@@ -884,21 +914,36 @@ export class DetailView {
 
     return {
       ...action,
-      value: resolveAllPlaceholders(action.value, resource, this.context()),
+      value: resolveActionPathPlaceholders(
+        action.value,
+        resource,
+        this.context(),
+      ),
     };
   }
 
   private reloadAfterSubmit(
     buttonSettings: DashboardAction,
     result: ModalResult | undefined,
+    resourceReadGeneration: number,
   ): void {
     if (
+      resourceReadGeneration === this.resourceReadGeneration &&
       this.usesDashboardActions() &&
       buttonSettings.reloadOnSubmit &&
       result?.data?.status === 'submit'
     ) {
       this.readResource();
     }
+  }
+
+  private fieldText(
+    field: PlatformMeshFieldDefinition | undefined,
+  ): string | undefined {
+    if (!this.isRecord(field)) return undefined;
+    const value: unknown = getFieldValue(field, this.resource()) ?? field.label;
+    if (typeof value === 'number') return String(value);
+    return typeof value === 'string' && value !== '' ? value : undefined;
   }
 
   private configuredList<T>(list: T[] | undefined): T[] | undefined {

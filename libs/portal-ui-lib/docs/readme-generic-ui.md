@@ -260,13 +260,13 @@ The full sorting behaviour is described in [Sort Search List results with showSo
 - `"fields"`: Array of `FieldDefinition` objects defining which properties to display. Supports field grouping for a compact display of related data.
 - `"actions"`: **Deprecated**, use `dashboard.customActions`. Array of `FieldDefinition` objects for action buttons in the detail view header. See [detailView.actions](#detailviewactions-header-buttons-of-the-generic-detail-view).
 - `"showDownloadKubeconfig"`: Boolean to enable/disable the download kubeconfig button (default: `false`).
-- `"resourceTitle"`: A `FieldDefinition` object for rendering the resource title. Supports all field definition properties including `property`, `jsonPathExpression`, `uiSettings`, etc. If not provided, defaults to the resource ID or display name.
-- `"resourceDescription"`: A `FieldDefinition` object for rendering the subtitle description. Supports all field definition properties. If not provided, a default description is generated.
+- `"resourceTitle"`: A `FieldDefinition` object for the resource title. The title is the value of its `jsonPathExpression` or `property` on the resource, then its `value`, then its `label`; `uiSettings` are not applied. If none resolves, the title is `dashboard.config.title`, then the display name or the ID of the resource.
+- `"resourceDescription"`: A `FieldDefinition` object for the subtitle description, resolved the same way as `resourceTitle`. If none resolves, the description is `dashboard.config.description`, then a generated description.
 - `"dashboard"`: The cards, sections and header buttons of the detail view. See [detailView.dashboard](#detailviewdashboard-cards-sections-and-header-buttons-of-the-generic-detail-view).
 
 #### detailView.actions: header buttons of the generic detail view
 
-> **Deprecated:** use [`detailView.dashboard.customActions`](#detailviewdashboardcustomactions-header-buttons-of-the-generic-detail-view) instead. `detailView.actions` is ignored when `dashboard.customActions` is set, and it will be removed in a later release ([#100](https://github.com/platform-mesh/ui/issues/100)). To move an entry, put its `uiSettings.buttonSettings` into `customActions`, and add its `value` as `path` and its `requirePermission`; a path read from a resource `property` becomes a `{resource.<property>}` placeholder.
+> **Deprecated:** use [`detailView.dashboard.customActions`](#detailviewdashboardcustomactions-header-buttons-of-the-generic-detail-view) instead. `detailView.actions` is ignored when `dashboard.customActions` is a list, and it will be removed in a later release ([#100](https://github.com/platform-mesh/ui/issues/100)). To move an entry, put its `uiSettings.buttonSettings` into `customActions`, and add its `value` as `path` and its `requirePermission`; a path read from a resource `property` becomes a `{resource.<property>}` placeholder. The placeholder value is URL-encoded, so it fills one path segment; a property that holds a whole path cannot be moved this way.
 
 `detailView.actions` is an array of `FieldDefinition` objects whose `uiSettings.buttonSettings` render as action buttons in the header of `generic-detail-view`, exactly as configured.
 
@@ -324,9 +324,9 @@ For example, a namespace-local SimpleCluster reference uses `"resourceProperty":
 
 `generic-detail-view` combines `detailView.dashboard.config` with its own settings. A setting of the detail view wins when it is set:
 
-- Title: `detailView.resourceTitle`, then `config.title`, then the display name or the ID of the resource.
-- Description: `detailView.resourceDescription`, then `config.description`, then a generated description.
-- Background image: `detailView.backgroundImageUrl`, then `config.backgroundImageUrl`.
+- Title: `detailView.resourceTitle` (the value of its `jsonPathExpression` or `property` on the resource, then its `value`, then its `label`), then `config.title`, then the display name or the ID of the resource.
+- Description: `detailView.resourceDescription`, resolved the same way, then `config.description`, then a generated description.
+- Background image: `detailView.backgroundImageUrl`, then `config.backgroundImageUrl`. The demo mode (`neoNephosDemo` feature toggle) shows no background image, whatever is configured.
 - Edit mode: `config.editable`; without it, the dashboard is editable only in the demo mode (`neoNephosDemo` feature toggle).
 
 The other keys of `config` are passed to the dashboard as they are.
@@ -343,13 +343,13 @@ The other keys of `config` are passed to the dashboard as they are.
 
 #### detailView.dashboard.customActions: header buttons of the generic detail view
 
-`detailView.dashboard.customActions` lists the header buttons of `generic-detail-view`. They follow the Edit, Delete and Download kubeconfig buttons of the detail view. Each entry is a `ButtonSettings` object (`action`, `text`, `icon`, `endIcon`, `design`, `tooltip`, `modalSettings`) with these keys:
+`detailView.dashboard.customActions` lists the header buttons of `generic-detail-view`. They follow the Download kubeconfig, Edit and Delete buttons of the detail view. The action names `download-kubeconfig`, `edit` and `delete` are reserved for these buttons. Each entry is a `ButtonSettings` object (`action`, `text`, `icon`, `endIcon`, `design`, `tooltip`, `modalSettings`) with these keys:
 
-| Key                 | Meaning                                                                                                                                                                                                                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`              | Target of `navigate` and `openInModal`, with `{resource.<dot.path>}` and `{context.<dot.path>}` placeholders. Properties read with `{resource.*}` must also be in `detailView.fields`, because only those are part of the detail query. A path without a leading `/` is relative to the detail view node, so it can point at a child node |
-| `requirePermission` | Hides the button when the user lacks this permission on the resource, for example `update`                                                                                                                                                                                                                                                |
-| `reloadOnSubmit`    | For `openInModal`: reads the resource again when the modal closes with `status: "submit"`. See [Return a result from a micro frontend](#return-a-result-from-a-micro-frontend-opened-with-the-generic-ui-openinmodal-action)                                                                                                              |
+| Key                 | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`              | Target of `navigate` and `openInModal`, with `{resource.<dot.path>}` and `{context.<dot.path>}` placeholders. The properties of `{resource.*}` placeholders are added to the detail query, and their values are URL-encoded. When a placeholder stays unresolved, the button shows an error alert instead of navigating. A path without a leading `/` is relative to the detail view node, so it can point at a child node |
+| `requirePermission` | Hides the button when the user lacks this permission on the resource, for example `update`                                                                                                                                                                                                                                                                                                                                 |
+| `reloadOnSubmit`    | For `openInModal`: reads the resource again when the modal closes with `status: "submit"`. See [Return a result from a micro frontend](#return-a-result-from-a-micro-frontend-opened-with-the-generic-ui-openinmodal-action)                                                                                                                                                                                               |
 
 Supported actions are `navigate`, `openInModal` and [`download-kubeconfig-from-secret-ref`](#detailview-action-download-kubeconfig-from-secret-ref-download-a-kubeconfig-from-a-secret). An action that cannot be executed shows an error alert when clicked.
 

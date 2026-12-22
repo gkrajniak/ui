@@ -18,6 +18,7 @@ import {
 import {
   DashboardAction,
   DashboardDefinition,
+  ModalResult,
   PlatformMeshFieldDefinition,
   Resource,
 } from '@platform-mesh/portal-ui-lib/models';
@@ -2707,6 +2708,8 @@ describe('DetailViewComponent', () => {
     const availableCard = { id: 'extra', component: 'pm-extra-card' };
     let openAsModal: Mock;
     let navigate: Mock;
+    let showAlert: Mock;
+    let viewFixture: ComponentFixture<DetailView>;
 
     const createView = (
       detailView: {
@@ -2729,6 +2732,7 @@ describe('DetailViewComponent', () => {
         ),
       );
       const view = TestBed.createComponent(DetailView);
+      viewFixture = view;
       const viewComponent = view.componentInstance;
       viewComponent.context = signal({
         ...component.context(),
@@ -2747,7 +2751,7 @@ describe('DetailViewComponent', () => {
           navigate,
           openAsModal,
         }),
-        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert: vi.fn() }),
+        uxManager: () => ({ setDirtyStatus: vi.fn(), showAlert }),
         getNodeParams: vi.fn(),
         getActiveFeatureToggles: () => (options.demo ? ['neoNephosDemo'] : []),
       })) as unknown as InputSignal<LuigiClient>;
@@ -2765,6 +2769,7 @@ describe('DetailViewComponent', () => {
     beforeEach(() => {
       openAsModal = vi.fn().mockResolvedValue(undefined);
       navigate = vi.fn();
+      showAlert = vi.fn();
       localStorage.removeItem(savedLayoutKey);
     });
 
@@ -2900,6 +2905,38 @@ describe('DetailViewComponent', () => {
       expect(view.i18n().description).toBe('View text');
     });
 
+    it('reads resourceTitle and resourceDescription from the resource', () => {
+      const view = createView(
+        {
+          resourceTitle: { property: 'spec.displayName', label: 'Static' },
+          resourceDescription: { jsonPathExpression: 'spec.description' },
+          dashboard: {
+            config: { title: 'Configured title', description: 'Configured' },
+          },
+        },
+        {
+          resource: {
+            metadata: { name: 'cluster-1' },
+            spec: { displayName: 'Cluster One', description: 'From spec' },
+          } as Resource,
+        },
+      );
+
+      expect(view.i18n().title).toBe('Cluster One');
+      expect(view.i18n().description).toBe('From spec');
+    });
+
+    it('uses the value of resourceTitle when the property is not set on the resource', () => {
+      const view = createView({
+        resourceTitle: { property: 'spec.missing', value: 'Fixed title' },
+        resourceDescription: { property: 'spec.missing' },
+        dashboard: { config: { description: 'Configured text' } },
+      });
+
+      expect(view.i18n().title).toBe('Fixed title');
+      expect(view.i18n().description).toBe('Configured text');
+    });
+
     it('renders the configured header buttons instead of the deprecated actions', () => {
       const docs: DashboardAction = {
         action: 'navigate',
@@ -2970,6 +3007,88 @@ describe('DetailViewComponent', () => {
       );
     });
 
+    it('encodes resource values in the path', () => {
+      const action: DashboardAction = {
+        action: 'navigate',
+        text: 'Open',
+        path: '/clusters/{resource.spec.displayName}',
+      };
+      const view = createView(
+        { dashboard: { customActions: [action] } },
+        {
+          resource: {
+            metadata: { name: 'cluster-1' },
+            spec: { displayName: 'a b/c' },
+          } as Resource,
+        },
+      );
+
+      click(view, action);
+
+      expect(navigate).toHaveBeenCalledWith('/clusters/a%20b%2Fc');
+    });
+
+    it('shows an error instead of navigating when a placeholder stays unresolved', () => {
+      const action: DashboardAction = {
+        action: 'navigate',
+        text: 'Open',
+        path: '/clusters/{resource.spec.clusterId}',
+      };
+      const view = createView({ dashboard: { customActions: [action] } });
+
+      click(view, action);
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(showAlert).toHaveBeenCalledWith({
+        text: 'Configured action could not be executed',
+        type: 'error',
+      });
+    });
+
+    it('adds the properties of {resource.*} placeholders to the detail query', () => {
+      mockResourceService.read.mockClear();
+
+      createView({
+        dashboard: {
+          customActions: [
+            {
+              action: 'navigate',
+              text: 'Open',
+              path: '/clusters/{resource.spec.clusterId}',
+            },
+          ],
+        },
+      });
+
+      expect(mockResourceService.read.mock.calls[0][2]).toContainEqual({
+        spec: ['clusterId'],
+      });
+    });
+
+    it('ignores configured header buttons that are not objects', () => {
+      const action: DashboardAction = {
+        action: 'navigate',
+        text: 'Docs',
+        path: '/docs',
+      };
+      const view = createView({
+        dashboard: {
+          customActions: [
+            'foo',
+            42,
+            null,
+            action,
+          ] as unknown as DashboardAction[],
+        },
+      });
+
+      expect(
+        view
+          .customActions()
+          .filter(({ action }) => action !== 'edit' && action !== 'delete'),
+      ).toEqual([action]);
+    });
+
     it('opens a configured header button in a modal', () => {
       const action: DashboardAction = {
         action: 'openInModal',
@@ -3002,6 +3121,31 @@ describe('DetailViewComponent', () => {
       await vi.waitFor(() => {
         expect(mockResourceService.read).toHaveBeenCalledTimes(1);
       });
+    });
+
+    it('does not read the resource again when the view is destroyed before the modal is submitted', async () => {
+      let submitModal: (result: ModalResult) => void = () => undefined;
+      openAsModal.mockReturnValue(
+        new Promise<ModalResult>((resolve) => {
+          submitModal = resolve;
+        }),
+      );
+      const action: DashboardAction = {
+        action: 'openInModal',
+        text: 'Edit',
+        path: '/edit',
+        reloadOnSubmit: true,
+      };
+      const view = createView({ dashboard: { customActions: [action] } });
+      mockResourceService.read.mockClear();
+
+      click(view, action);
+      viewFixture.destroy();
+      submitModal({ data: { status: 'submit' } } as ModalResult);
+      await openAsModal.mock.results[0].value;
+      await Promise.resolve();
+
+      expect(mockResourceService.read).not.toHaveBeenCalled();
     });
 
     it('keeps the resource when the modal is cancelled or reloadOnSubmit is not set', async () => {
