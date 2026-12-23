@@ -8,6 +8,7 @@ function resolvePlaceholders(
   value: string | undefined,
   prefix: string,
   source: object,
+  format: (resolved: string) => string = (resolved) => resolved,
 ): string {
   if (typeof value !== 'string') return '';
 
@@ -20,7 +21,7 @@ function resolvePlaceholders(
           acc == null ? acc : (acc as Record<string, unknown>)[key],
         source,
       );
-    return resolved == null ? match : String(resolved);
+    return resolved == null ? match : format(String(resolved));
   });
 }
 
@@ -56,4 +57,26 @@ export function resolveAllPlaceholders(
     'context',
     ctx,
   );
+}
+
+export function resolveActionPathPlaceholders(
+  value: string | undefined,
+  resource: object,
+  ctx: object,
+): string {
+  return resolvePlaceholders(
+    resolvePlaceholders(value, 'resource', resource, encodeURIComponent),
+    'context',
+    ctx,
+  );
+}
+
+export function hasUnresolvedPlaceholders(value: string): boolean {
+  return /\{(resource|context)\.[\w.]+\}/.test(value);
+}
+
+export function resourcePlaceholderPaths(value: string | undefined): string[] {
+  return typeof value === 'string'
+    ? Array.from(value.matchAll(/\{resource\.([\w.]+)\}/g), ([, path]) => path)
+    : [];
 }
