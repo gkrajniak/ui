@@ -26,6 +26,8 @@ export class HttpBinPage {
     HttpBinPage.status,
   ];
 
+  readonly dataFetchListCard: Locator;
+  readonly dataFetchTableCard: Locator;
   readonly errorState: Locator;
   readonly namespaceSelect: Locator;
   readonly namespaceRefreshButton: Locator;
@@ -33,6 +35,8 @@ export class HttpBinPage {
 
   constructor(page: Page) {
     this.page = page;
+    this.dataFetchListCard = page.locator('mfp-data-fetch-list-card');
+    this.dataFetchTableCard = page.locator('mfp-data-fetch-table-card');
     this.errorState = page.getByTestId('generic-detail-view-error-state');
     this.namespaceSelect = page.getByTestId(
       'generic-detail-view-namespace-select',

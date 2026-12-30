@@ -17,12 +17,18 @@ import {
   CARD_TYPES,
   CardConfig,
   Dashboard,
+  DataFetchList,
+  DataFetchTable,
   EN_DEFAULTS,
   SectionConfig,
 } from '@openmfp/ngx';
 import { ResourceNodeContext } from '@platform-mesh/portal-ui-lib/services';
 
-Dashboard.registerAngularComponents([ResourceTableCard]);
+Dashboard.registerAngularComponents([
+  ResourceTableCard,
+  DataFetchList,
+  DataFetchTable,
+]);
 
 @Component({
   selector: 'pm-list-view',
