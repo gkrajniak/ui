@@ -313,9 +313,9 @@ Mutation checks: without the namespace restore (`preserveQueryParams` off and no
 
 ### Httpbin dashboard cards (`httpbin-dashboard-cards.spec.ts`)
 
-Opens `/home/accounts/account-gamma/orchestrate_platform-mesh_io_httpbins/httpbin-beta/dashboard?namespace=team-b` directly with the data-fetch card config and requires the list card to show the `path` of both rows of `card-data/httpbin-endpoints.json` and the table card to show their `path` and `method`; each card fetches the data once. Card content is in shadow DOM, so the assertions use `getByText` (which pierces it), not `toContainText`.
+Opens `/home/accounts/account-gamma/orchestrate_platform-mesh_io_httpbins/httpbin-beta/dashboard?namespace=team-b` directly with the data-fetch card config and requires a list item of the list card for the `path` of both rows of `card-data/httpbin-endpoints.json`, and a row of the table card with that `path` and its `method`. Each card fetches the data exactly once; the count is part of the test title on purpose. Card content is in shadow DOM, so the assertions use `getByRole` and `getByText` (which pierce it), not `toContainText`.
 
-Mutation checks: without `DataFetchList` and `DataFetchTable` in `Dashboard.registerAngularComponents` of the detail and list views, the dashboard logs `[DashboardCard] Angular component "mfp-data-fetch-list-card" is not registered`, renders no card and the test fails on the list card. Without only `DataFetchTable` it fails on the table card. One registration is enough at runtime: the web component bundle loads both views and the card registry of `@openmfp/ngx` is global.
+Mutation checks: without `DataFetchList` and `DataFetchTable` in `Dashboard.registerAngularComponents` of the detail view, the dashboard logs `[DashboardCard] Angular component "mfp-data-fetch-list-card" is not registered`, renders no card and the test fails on the list card. Without only `DataFetchTable` it fails on the table card.
 
 ### Httpbin read failures (`httpbin-navigation.spec.ts`, `when reading the httpbin fails`)
 

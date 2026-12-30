@@ -13,7 +13,7 @@ const endpoints = [
 ];
 
 test.describe('data-fetch cards configured on the httpbin dashboard', () => {
-  test('shows the fetched rows in the list card and the table card', async ({
+  test('shows the fetched rows in the list card and the table card and fetches the data once per card', async ({
     page,
     portalBackend,
   }) => {
@@ -36,14 +36,9 @@ test.describe('data-fetch cards configured on the httpbin dashboard', () => {
       .poll(() => portalShell.renderedViews())
       .toEqual([HttpBinPage.viewName]);
     for (const { path, method } of endpoints) {
+      await expect(httpBin.dataFetchListItem(path)).toBeVisible();
       await expect(
-        httpBin.dataFetchListCard.getByText(path, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        httpBin.dataFetchTableCard.getByText(path, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        httpBin.dataFetchTableCard.getByText(method, { exact: true }),
+        httpBin.dataFetchTableRow(path).getByText(method, { exact: true }),
       ).toBeVisible();
     }
     expect(

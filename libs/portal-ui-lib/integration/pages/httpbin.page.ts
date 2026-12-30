@@ -66,6 +66,18 @@ export class HttpBinPage {
     );
   }
 
+  dataFetchListItem(text: string): Locator {
+    return this.dataFetchListCard
+      .getByRole('listitem')
+      .filter({ has: this.page.getByText(text, { exact: true }) });
+  }
+
+  dataFetchTableRow(text: string): Locator {
+    return this.dataFetchTableCard
+      .getByRole('row')
+      .filter({ has: this.page.getByText(text, { exact: true }) });
+  }
+
   field(property: string): Locator {
     return this.page.getByTestId(`generic-detail-view-field-${property}`);
   }

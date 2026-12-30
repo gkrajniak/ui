@@ -296,10 +296,10 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
 ### httpbin-dashboard-cards.spec.ts
 
-- data-fetch cards configured on the httpbin dashboard › shows the fetched rows in the list card and the table card
+- data-fetch cards configured on the httpbin dashboard › shows the fetched rows in the list card and the table card and fetches the data once per card
 
   ```bash
-  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-dashboard-cards.spec.ts -g 'data-fetch cards configured on the httpbin dashboard shows the fetched rows in the list card and the table card' --debug
+  pnpm exec playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-dashboard-cards.spec.ts -g 'data-fetch cards configured on the httpbin dashboard shows the fetched rows in the list card and the table card and fetches the data once per card' --debug
   ```
 
 ### httpbin-navigation.spec.ts
